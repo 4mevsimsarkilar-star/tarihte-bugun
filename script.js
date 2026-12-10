@@ -48,7 +48,7 @@ async function loadPublishedDate(dateValue){
     const [issueResult,eventResult,peopleResult]=await Promise.all([
       db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).eq("status","published").maybeSingle(),
       db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("verification_status","verified").eq("is_published",true).eq("is_suppressed",false).order("created_at",{ascending:true}),
-      db.from("historical_people").select("id,event_date,person_name,record_type,description").eq("event_date",dateValue).order("person_name")
+      db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).eq("verification_status","verified").order("person_name")
     ]);
     if(issueResult.error)throw issueResult.error;
     if(eventResult.error)throw eventResult.error;
