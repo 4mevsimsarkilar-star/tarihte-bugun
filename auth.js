@@ -20,10 +20,16 @@ async function showSession() {
 }
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const { error } = await supabase.auth.signInWithPassword({ email: emailInput.value.trim(), password: passwordInput.value });
+  const { data, error } = await supabase.auth.signInWithPassword({ email: emailInput.value.trim(), password: passwordInput.value });
   if (error) return say(error.message);
   say("Giriş başarılı. Hesabınız açılıyor…");
-  window.location.href = destination;
+  const userId = data.user?.id;
+  let target = destination;
+  if (userId) {
+    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+    if (roles?.some(item => item.role === "admin")) target = "admin.html";
+  }
+  window.location.replace(target);
 });
 document.querySelector("#signup").addEventListener("click", async () => {
   const { data, error } = await supabase.auth.signUp({
