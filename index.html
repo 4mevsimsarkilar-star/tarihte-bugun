@@ -23,7 +23,7 @@
     </header>
 
     <nav class="main-nav" aria-label="Ana menü">
-      <a href="#ana-manset">Ana Sayfa</a><a href="#turkiye">Türkiye’de Bugün</a><a href="#dunya">Dünyada Bugün</a><a href="#kisiler">Tarihin İnsanları</a><a href="#arsiv">Günlük Arşiv</a><a href="#murekkep">Mürekkebin İzinde</a><a href="auth.html">Üye Girişi</a>
+      <a href="#ana-manset">Ana Sayfa</a><a href="#turkiye">Türkiye’de Bugün</a><a href="#dunya">Dünyada Bugün</a><a href="#kisiler">Tarihin İnsanları</a><a href="#tanik">O Günün Tanığı</a><a href="#arsiv">Günlük Arşiv</a><a href="#murekkep">Mürekkebin İzinde</a><a href="auth.html">Üye Girişi</a>
     </nav>
 
     <main>
@@ -67,9 +67,29 @@
         <div class="people-grid"><div><span class="mini-label">BUGÜN DOĞANLAR</span><h3>İnsan hikâyeleri</h3><p>Bu tarihte dünyaya gelen; düşünceye, bilime, sanata ve topluma iz bırakmış kişiler.</p></div><div><span class="mini-label">BUGÜN VEFAT EDENLER</span><h3>Ardında iz bırakanlar</h3><p>Bu tarihte hayatını kaybeden ve eserleriyle hatırlanan isimler.</p></div></div>
       </section>
 
-      <section class="witness" id="tanik">
-        <div class="witness-image"><div class="document"><span>ARŞİV BELGESİ</span><b>✧</b><small>GÖRSEL ALANI</small></div></div>
-        <div class="witness-copy"><p class="kicker">ARŞİVDEN BİR PARÇA</p><h2>O Günün Tanığı</h2><p>Bir fotoğraf, mektup, gazete kupürü veya resmî belge… Tarihi yalnızca okumayalım; mümkün olduğunda dönemin kendi izlerine de bakalım.</p><p class="demo-note">Yayımlanan her görselde eser sahibi, arşiv kaydı ve kullanım izni bilgisi belirtilecektir.</p></div>
+      <section class="witness" id="tanik" aria-labelledby="witness-title">
+        <div class="witness-archive" aria-label="Arşiv belgesi sunum alanı">
+          <div class="archive-stamp">ARŞİVDEN<br>BİR PARÇA</div>
+          <div class="archive-sheet" aria-hidden="true">
+            <span class="sheet-kicker">TARİHÎ TANIKLIK • BELGE NO: —</span>
+            <span class="sheet-rule"></span><span class="sheet-line long"></span><span class="sheet-line"></span><span class="sheet-line medium"></span>
+            <span class="sheet-seal">✧</span>
+            <span class="sheet-caption">GERÇEK BELGE GÖRSELİ</span>
+          </div>
+          <p class="archive-image-note">İlk arşiv seçkisi hazırlanıyor</p>
+        </div>
+        <div class="witness-copy">
+          <p class="kicker">ARŞİVDEN BİR PARÇA</p>
+          <h2 id="witness-title">O Günün Tanığı</h2>
+          <p>Bir fotoğraf, mektup, gazete kupürü veya resmî belge… Tarihi yalnızca okumayalım; mümkün olduğunda dönemin kendi izlerine de bakalım.</p>
+          <div class="witness-record">
+            <span class="record-label">ARŞİV KÜNYESİ</span>
+            <p><strong>Eser sahibi:</strong> Belgeyle birlikte belirtilecek</p>
+            <p><strong>Arşiv kaydı:</strong> Özgün katalog veya kayıt bağlantısı eklenecek</p>
+            <p><strong>Kullanım izni:</strong> Yayım öncesinde doğrulanacak</p>
+          </div>
+          <p class="demo-note">Yayımlanan her görselde eser sahibi, arşiv kaydı ve kullanım izni bilgisi belirtilecektir.</p>
+        </div>
       </section>
 
       <section class="archive-section" id="arsiv">
