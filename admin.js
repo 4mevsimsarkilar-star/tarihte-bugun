@@ -1,16 +1,106 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const supabase = createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
-const status = document.querySelector("#admin-status");
-const content = document.querySelector("#admin-content");
-const logout = document.querySelector("#logout");
-async function guard() {
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) { status.textContent = "Bu sayfayı görmek için giriş yapmalısınız."; setTimeout(() => location.replace("admin-login.html"), 900); return; }
-  const { data: roles, error: roleError } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
-  if (roleError || !roles?.some(item => item.role === "admin")) { status.textContent = "Bu hesap yönetici yetkisine sahip değil. Yönetim alanına erişim reddedildi."; return; }
-  status.textContent = "Yönetici yetkisi doğrulandı: " + user.email;
-  content.hidden = false; logout.hidden = false;
+const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
+const $=s=>document.querySelector(s), statusEl=$("#admin-status"), content=$("#admin-content"), workspace=$("#admin-workspace"), logout=$("#logout");
+const state={tab:"issues",issues:[],events:[],sources:[],people:[],submissions:[],user:null};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dateTR=v=>v?new Date(v+"T12:00:00").toLocaleDateString("tr-TR"): "Tarih yok";
+function say(msg,error=false){statusEl.textContent=msg;statusEl.style.borderLeftColor=error?"#a33225":"#783d2e";}
+async function guard(){
+ const {data:{user},error}=await supabase.auth.getUser();
+ if(error||!user){say("Oturum bulunamadı. Yönetici giriş sayfasına yönlendiriliyorsunuz.",true);setTimeout(()=>location.replace("admin-login.html"),700);return;}
+ const {data:roles,error:roleError}=await supabase.from("user_roles").select("role").eq("user_id",user.id);
+ if(roleError||!roles?.some(x=>x.role==="admin")){say("Bu hesapta yönetici yetkisi yok. Erişim reddedildi.",true);return;}
+ state.user=user;say("Yönetici yetkisi doğrulandı: "+user.email);content.hidden=false;logout.hidden=false;await refresh();
 }
-logout.addEventListener("click", async () => { await supabase.auth.signOut(); location.replace("index.html"); });
-supabase.auth.onAuthStateChange(() => guard());
+async function refresh(){
+ const jobs=await Promise.all([
+  supabase.from("issues").select("*").order("issue_date",{ascending:false}),
+  supabase.from("historical_events").select("*").order("event_date",{ascending:false}),
+  supabase.from("sources").select("*").order("created_at",{ascending:false}),
+  supabase.from("historical_people").select("*").order("event_date",{ascending:false}),
+  supabase.from("reader_submissions").select("*").order("created_at",{ascending:false})
+ ]);
+ const keys=["issues","events","sources","people","submissions"];
+ for(let i=0;i<jobs.length;i++){if(jobs[i].error){say("Veriler yüklenirken hata: "+jobs[i].error.message,true);return;}state[keys[i]]=jobs[i].data||[];}
+ render();
+}
+function tabs(){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));}
+function render(){
+ tabs();
+ if(state.tab==="issues")renderIssues();if(state.tab==="events")renderEvents();if(state.tab==="sources")renderSources();if(state.tab==="people")renderPeople();if(state.tab==="submissions")renderSubmissions();
+}
+function issueOptions(selected=""){return '<option value="">Sayıya bağlama (isteğe bağlı)</option>'+state.issues.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(dateTR(x.issue_date))+' — '+esc(x.title)+'</option>').join("");}
+function sourceOptions(selected=""){return '<option value="">Kaynak seç (isteğe bağlı)</option>'+state.sources.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(x.institution)+(x.source_title?" — "+esc(x.source_title):"")+'</option>').join("");}
+function shell(title,form,list){workspace.innerHTML='<div class="admin-grid"><section class="admin-panel"><h2>'+title+'</h2>'+form+'</section><section class="admin-panel"><h2>Kayıtlar</h2><div class="admin-list">'+(list||'<div class="admin-empty">Henüz kayıt yok.</div>')+'</div></section></div>';}
+function renderIssues(){
+ const form='<form class="admin-form" id="record-form" data-kind="issues"><input type="hidden" name="id"><label>Sayı tarihi</label><input name="issue_date" type="date" required><label>Sayı başlığı</label><input name="title" value="Tarihte Bugün" required maxlength="160><label>Durum</label><select name="status"><option value="draft">Taslak</option><option value="published">Yayında</option><option value="archived">Arşivlendi</option></select><button type="submit">Sayıyı kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button><p class="admin-note">Aynı tarih için tek sayı oluşturulur. Yayına almak, o sayıya bağlı doğrulanmış olayları ziyaretçilere açar.</p></form>';
+ const list=state.issues.map(x=>'<article class="admin-card"><h3>'+esc(x.title)+'</h3><p>'+dateTR(x.issue_date)+' • '+(x.status==="published"?"Yayında":x.status==="archived"?"Arşivlendi":"Taslak")+'</p><div class="actions"><button data-edit="issues" data-id="'+x.id+'">Düzenle</button><button class="secondary" data-toggle-issue="'+x.id+'" data-status="'+(x.status==="published"?"draft":"published")+'">'+(x.status==="published"?"Yayından kaldır":"Yayımla")+'</button><button class="danger" data-delete="issues" data-id="'+x.id+'">Sil</button></div></article>').join("");
+ shell("Günlük sayı oluştur / düzenle",form,list);
+}
+function renderEvents(){
+ const form='<form class="admin-form" id="record-form" data-kind="events"><input type="hidden" name="id"><label>Olay tarihi</label><input name="event_date" type="date" required><label>Başlık</label><input name="headline" required maxlength="220><label>Olayın anlatımı</label><textarea name="body" required minlength="20"></textarea><label>Bölüm</label><select name="country_scope"><option value="turkiye">Türkiye’de Bugün</option><option value="world">Dünyada Bugün</option></select><label>Kategori</label><input name="category" placeholder="Bilim, kültür, siyaset…"><label>Bağlı günlük sayı</label><select name="issue_id">'+issueOptions()+'</select><label>Kaynak</label><select name="source_id">'+sourceOptions()+'</select><label>Doğrulama</label><select name="verification_status"><option value="pending">İnceleme bekliyor</option><option value="verified">Doğrulandı</option><option value="rejected">Reddedildi</option></select><label class="checkline"><input type="checkbox" name="is_published"> Doğrulandıktan sonra yayımla</label><button type="submit">Olayı kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button><p class="admin-note">Yayımlanması için hem “Doğrulandı” seçilmeli hem de yayımlama kutusu işaretlenmelidir.</p></form>';
+ const list=state.events.map(x=>'<article class="admin-card"><h3>'+esc(x.headline)+'</h3><p>'+dateTR(x.event_date)+' • '+(x.country_scope==="turkiye"?"Türkiye":"Dünya")+' • '+(x.verification_status==="verified"?"Doğrulandı":x.verification_status==="rejected"?"Reddedildi":"İnceleniyor")+' • '+(x.is_published?"Yayında":"Yayında değil")+'</p><div class="actions"><button data-edit="events" data-id="'+x.id+'">Düzenle</button><button class="secondary" data-toggle-event="'+x.id+'" data-published="'+(!x.is_published)+'">'+(x.is_published?"Yayından kaldır":"Yayımla")+'</button><button class="danger" data-delete="events" data-id="'+x.id+'">Sil</button></div></article>').join("");
+ shell("Tarihî olay ekle / düzenle",form,list);
+}
+function renderSources(){
+ const form='<form class="admin-form" id="record-form" data-kind="sources"><input type="hidden" name="id"><label>Kurum / arşiv adı</label><input name="institution" required maxlength="180"><label>Belge veya sayfa başlığı</label><input name="source_title" maxlength="220"><label>Özgün kaynak bağlantısı</label><input name="source_url" type="url" required placeholder="https://…"><label>Arşiv / katalog numarası</label><input name="archive_identifier"><label>Editör notu</label><textarea name="notes"></textarea><button type="submit">Kaynağı kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button></form>';
+ const list=state.sources.map(x=>'<article class="admin-card"><h3>'+esc(x.institution)+'</h3><p>'+esc(x.source_title||"Başlık belirtilmedi")+'</p><p><a href="'+esc(x.source_url)+'" target="_blank" rel="noopener">Kaynağı aç ↗</a></p><p>'+esc(x.archive_identifier||"Arşiv numarası yok")+'</p><div class="actions"><button data-edit="sources" data-id="'+x.id+'">Düzenle</button><button class="danger" data-delete="sources" data-id="'+x.id+'">Sil</button></div></article>').join("");
+ shell("Kaynak kaydı ekle / düzenle",form,list);
+}
+function renderPeople(){
+ const form='<form class="admin-form" id="record-form" data-kind="people"><input type="hidden" name="id"><label>Tarih</label><input name="event_date" type="date" required><label>Kişinin adı</label><input name="person_name" required maxlength="180"><label>Kayıt türü</label><select name="record_type"><option value="born">Bugün doğan</option><option value="died">Bugün vefat eden</option></select><label>Kısa açıklama</label><textarea name="description"></textarea><label>Kaynak</label><select name="source_id">'+sourceOptions()+'</select><button type="submit">Kişi kaydını kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button></form>';
+ const list=state.people.map(x=>'<article class="admin-card"><h3>'+esc(x.person_name)+'</h3><p>'+dateTR(x.event_date)+' • '+(x.record_type==="born"?"Doğum":"Vefat")+'</p><p>'+esc(x.description||"")+'</p><div class="actions"><button data-edit="people" data-id="'+x.id+'">Düzenle</button><button class="danger" data-delete="people" data-id="'+x.id+'">Sil</button></div></article>').join("");
+ shell("Tarihin insanlarını ekle / düzenle",form,list);
+}
+function renderSubmissions(){
+ const list=state.submissions.map(x=>'<article class="admin-card"><h3>'+esc(x.title)+'</h3><p>'+esc(x.nickname)+' • '+new Date(x.created_at).toLocaleString("tr-TR")+' • '+esc(x.category||"Genel")+'</p><p>'+esc(x.body)+'</p><p>İletişim: '+esc(x.contact_email||"Belirtilmedi")+' • Durum: '+(x.status==="pending"?"Bekliyor":x.status==="approved"?"Onaylandı":"Reddedildi")+'</p><div class="actions"><button data-submission="'+x.id+'" data-status="approved">Onayla</button><button class="secondary" data-submission="'+x.id+'" data-status="rejected">Reddet</button><button class="danger" data-delete="submissions" data-id="'+x.id+'">Sil</button></div></article>').join("");
+ shell("Okur katkıları ve başvuruları",'<p class="admin-note">Okur gönderileri burada incelenir. Onaylamak, yalnızca başvurunun durumunu değiştirir; ziyaretçi sayfasında otomatik yayımlamaz.</p>',list);
+}
+function resetForm(){const f=$("#record-form");if(f){f.reset();f.elements.id.value="";if(f.elements.title&&f.dataset.kind==="issues")f.elements.title.value="Tarihte Bugün";}}
+function fillForm(kind,id){
+ const row=state[kind].find(x=>String(x.id)===String(id));if(!row)return;
+ const f=$("#record-form");if(!f)return;resetForm();
+ Object.entries(row).forEach(([k,v])=>{const el=f.elements[k];if(!el)return;if(el.type==="checkbox")el.checked=!!v;else if(v!==null)el.value=v;});
+ f.elements.id.value=row.id;
+ if(kind==="events"||kind==="people"){const rel=state.eventSourceLinks?.[row.id];if(rel&&f.elements.source_id)f.elements.source_id.value=rel;}
+ f.scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function audit(action,type,id,details={}){const {error}=await supabase.from("admin_audit_log").insert({action,target_type:type,target_id:id||null,details});if(error)console.warn("Audit kaydı eklenemedi:",error.message);}
+async function saveRecord(form){
+ const kind=form.dataset.kind,id=form.elements.id.value;
+ let payload={};
+ const fields={issues:["issue_date","title","status"],events:["event_date","country_scope","headline","body","category","verification_status","is_published","issue_id"],sources:["institution","source_title","source_url","archive_identifier","notes"],people:["event_date","person_name","record_type","description","source_id"]}[kind];
+ for(const key of fields){const el=form.elements[key];if(!el)continue;let val=el.type==="checkbox"?el.checked:el.value.trim();if(val==="")val=null;payload[key]=val;}
+ if(kind==="events"){payload.issue_id=payload.issue_id?Number(payload.issue_id):null;payload.is_suppressed=false;if(payload.verification_status!=="verified")payload.is_published=false;}
+ if(kind==="people")payload.source_id=payload.source_id?Number(payload.source_id):null;
+ if(kind==="issues"&&payload.status==="published")payload.published_at=new Date().toISOString();
+ if(kind==="issues"&&payload.status!=="published")payload.published_at=null;
+ let query=id?supabase.from(kind).update(payload).eq("id",Number(id)):supabase.from(kind).insert(payload);
+ const {data,error}=await query.select().single();
+ if(error){say("Kayıt hatası: "+error.message,true);return;}
+ if(kind==="events"&&data){
+  const sid=form.elements.source_id.value;
+  if(sid){const {error:linkError}=await supabase.from("event_sources").upsert({event_id:data.id,source_id:Number(sid)});if(linkError)say("Olay kaydedildi fakat kaynak bağlantısı kurulamadı: "+linkError.message,true);}
+ }
+ await audit(id?"update":"create",kind,data.id,{});
+ say("Kayıt başarıyla "+(id?"güncellendi.":"oluşturuldu."));await refresh();
+}
+async function removeRecord(kind,id){
+ if(!confirm("Bu kaydı silmek istediğinizden emin misiniz?"))return;
+ const {error}=await supabase.from(kind).delete().eq("id",Number(id));
+ if(error){say("Silme işlemi başarısız: "+error.message,true);return;}
+ await audit("delete",kind,Number(id));say("Kayıt silindi.");await refresh();
+}
+workspace.addEventListener("submit",async e=>{if(e.target.id!=="record-form")return;e.preventDefault();await saveRecord(e.target);});
+workspace.addEventListener("click",async e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.id==="reset-form"){resetForm();return;}
+ if(b.dataset.edit){fillForm(b.dataset.edit,b.dataset.id);return;}
+ if(b.dataset.delete){await removeRecord(b.dataset.delete,b.dataset.id);return;}
+ if(b.dataset.toggleIssue){const status=b.dataset.status;const {error}=await supabase.from("issues").update({status,published_at:status==="published"?new Date().toISOString():null}).eq("id",Number(b.dataset.toggleIssue));if(error){say(error.message,true);return;}await audit("status_change","issues",Number(b.dataset.toggleIssue),{status});await refresh();return;}
+ if(b.dataset.toggleEvent){const {error}=await supabase.from("historical_events").update({is_published:b.dataset.published==="true"}).eq("id",Number(b.dataset.toggleEvent));if(error){say(error.message,true);return;}await audit("publication_change","historical_events",Number(b.dataset.toggleEvent),{is_published:b.dataset.published==="true"});await refresh();return;}
+ if(b.dataset.submission){const {error}=await supabase.from("reader_submissions").update({status:b.dataset.status}).eq("id",Number(b.dataset.submission));if(error){say(error.message,true);return;}await audit("review_submission","reader_submissions",Number(b.dataset.submission),{status:b.dataset.status});say("Okur başvurusu güncellendi.");await refresh();}
+});
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{state.tab=b.dataset.tab;render();}));
+logout.addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("index.html");});
 guard();
