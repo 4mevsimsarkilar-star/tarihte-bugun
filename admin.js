@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
 const $=s=>document.querySelector(s), statusEl=$("#admin-status"), content=$("#admin-content"), workspace=$("#admin-workspace"), logout=$("#logout");
-const state={tab:"issues",issues:[],events:[],sources:[],people:[],submissions:[],eventSourceLinks:[],user:null};
+const state={tab:"issues",issues:[],events:[],sources:[],people:[],submissions:[],eventSourceLinks:[],automationRuns:[],user:null};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateTR=v=>v?new Date(v+"T12:00:00").toLocaleDateString("tr-TR"): "Tarih yok";
 function say(msg,error=false){statusEl.textContent=msg;statusEl.style.borderLeftColor=error?"#a33225":"#783d2e";}
@@ -19,16 +19,17 @@ async function refresh(){
   supabase.from("sources").select("*").order("created_at",{ascending:false}),
   supabase.from("historical_people").select("*").order("event_date",{ascending:false}),
   supabase.from("reader_submissions").select("*").order("created_at",{ascending:false}),
-  supabase.from("event_sources").select("*")
+  supabase.from("event_sources").select("*"),
+  supabase.from("automation_runs").select("*").order("started_at",{ascending:false}).limit(10)
  ]);
- const keys=["issues","events","sources","people","submissions","eventSourceLinks"];
+ const keys=["issues","events","sources","people","submissions","eventSourceLinks","automationRuns"];
  for(let i=0;i<jobs.length;i++){if(jobs[i].error){say("Veriler yüklenirken hata: "+jobs[i].error.message,true);return;}state[keys[i]]=jobs[i].data||[];}
  render();
 }
 function tabs(){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));}
 function render(){
  tabs();
- if(state.tab==="issues")renderIssues();if(state.tab==="events")renderEvents();if(state.tab==="sources")renderSources();if(state.tab==="people")renderPeople();if(state.tab==="submissions")renderSubmissions();
+ if(state.tab==="issues")renderIssues();if(state.tab==="events")renderEvents();if(state.tab==="sources")renderSources();if(state.tab==="people")renderPeople();if(state.tab==="submissions")renderSubmissions();if(state.tab==="automation")renderAutomation();
 }
 function issueOptions(selected=""){return '<option value="">Sayıya bağlama (isteğe bağlı)</option>'+state.issues.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(dateTR(x.issue_date))+' — '+esc(x.title)+'</option>').join("");}
 function sourceOptions(selected=""){return '<option value="">Kaynak seç (isteğe bağlı)</option>'+state.sources.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(x.institution)+(x.source_title?" — "+esc(x.source_title):"")+'</option>').join("");}
@@ -57,6 +58,13 @@ function renderSubmissions(){
  const list=state.submissions.map(x=>'<article class="admin-card"><h3>'+esc(x.title)+'</h3><p>'+esc(x.nickname)+' • '+new Date(x.created_at).toLocaleString("tr-TR")+' • '+esc(x.category||"Genel")+'</p><p>'+esc(x.body)+'</p><p>İletişim: '+esc(x.contact_email||"Belirtilmedi")+' • Durum: '+(x.status==="pending"?"Bekliyor":x.status==="approved"?"Onaylandı":"Reddedildi")+'</p><div class="actions"><button data-submission="'+x.id+'" data-status="approved">Onayla</button><button class="secondary" data-submission="'+x.id+'" data-status="rejected">Reddet</button><button class="danger" data-delete="submissions" data-id="'+x.id+'">Sil</button></div></article>').join("");
  shell("Okur katkıları ve başvuruları",'<p class="admin-note">Okur gönderileri burada incelenir. Onaylamak, yalnızca başvurunun durumunu değiştirir; ziyaretçi sayfasında otomatik yayımlamaz.</p>',list);
 }
+
+function renderAutomation(){
+ const latest=state.automationRuns.map(x=>'<article class="admin-card"><h3>'+dateTR(x.run_date)+' • '+(x.status==="completed"?"Tamamlandı":x.status==="failed"?"Hata":"Çalışıyor")+'</h3><p>Bulunan olay: '+Number(x.events_found||0)+' • Eklenen yeni kayıt: '+Number(x.events_added||0)+'</p><p>'+esc(x.message||"")+'</p><p>'+new Date(x.started_at).toLocaleString("tr-TR")+'</p></article>').join("");
+ const form='<div class="admin-form"><label>Taranacak tarih</label><input id="automation-date" type="date"><button type="button" id="run-automation">Şimdi otomatik tara</button><p class="admin-note">Zamanlanmış görev her gün Türkiye saatiyle 06.00’da çalışır. Bu düğme aynı taramayı beklemeden başlatır. Otomatik bulunan olaylar taslak ve doğrulama bekleyen kayıt olarak eklenir; kendiliğinden yayımlanmaz.</p><p class="admin-note">Keşif kaynağı Türkçe Vikipedi’nin “Bugün” akışıdır. Bu bağlantı tek başına birincil kaynak sayılmaz; editörün bağımsız ve güvenilir kaynakla doğrulaması gerekir.</p></div>';
+ shell("Otomatik gazete hazırlığı",form,latest);
+}
+
 function resetForm(){const f=$("#record-form");if(f){f.reset();f.elements.id.value="";if(f.elements.title&&f.dataset.kind==="issues")f.elements.title.value="Tarihte Bugün";}}
 function fillForm(kind,id){
  const row=state[kind].find(x=>String(x.id)===String(id));if(!row)return;
@@ -97,6 +105,25 @@ async function removeRecord(kind,id){
 workspace.addEventListener("submit",async e=>{if(e.target.id!=="record-form")return;e.preventDefault();await saveRecord(e.target);});
 workspace.addEventListener("click",async e=>{
  const b=e.target.closest("button");if(!b)return;
+ if(b.id==="run-automation"){
+  b.disabled=true;b.textContent="Taranıyor…";
+  try{
+   const {data:{session}}=await supabase.auth.getSession();
+   if(!session?.access_token)throw new Error("Yönetici oturumu bulunamadı.");
+   const date=$("#automation-date")?.value||null;
+   const response=await fetch("https://milxvgtcxyfeowhfhvej.supabase.co/functions/v1/tarihte-bugun-discovery",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":"sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG","Authorization":"Bearer "+session.access_token},
+    body:JSON.stringify(date?{date}:{})
+   });
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||"Otomatik tarama başarısız.");
+   say("Tarama tamamlandı: "+result.events_found+" olay bulundu, "+result.events_added+" yeni kayıt eklendi.");
+   await refresh();
+  }catch(err){say("Otomasyon hatası: "+err.message,true);}
+  finally{b.disabled=false;b.textContent="Şimdi otomatik tara";}
+  return;
+ }
  if(b.id==="reset-form"){resetForm();return;}
  if(b.dataset.edit){fillForm(b.dataset.edit,b.dataset.id);return;}
  if(b.dataset.delete){await removeRecord(b.dataset.delete,b.dataset.id);return;}
