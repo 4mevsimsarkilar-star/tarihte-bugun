@@ -61,7 +61,7 @@ function renderSubmissions(){
 }
 
 function renderAutomation(){
- const latest=state.automationRuns.map(x=>'<article class="admin-card"><h3>'+dateTR(x.run_date)+' • '+(x.status==="completed"?"Tamamlandı":x.status==="failed"?"Hata":"Çalışıyor")+'</h3><p>Bulunan olay: '+Number(x.events_found||0)+' • Eklenen yeni kayıt: '+Number(x.events_added||0)+'</p><p>'+esc(x.message||"")+'</p><p>'+new Date(x.started_at).toLocaleString("tr-TR")+'</p></article>').join("");
+ const latest=state.automationRuns.map(x=>'<article class="admin-card"><h3>'+dateTR(x.run_date)+' • '+(x.status==="completed"?"Tamamlandı":x.status==="failed"?"Hata":"Çalışıyor")+'</h3><p>Bulunan olay: '+Number(x.events_found||0)+' • Eklenen yeni kayıt: '+Number(x.events_added||0)+' • Bulunan kişi: '+Number(x.people_found||0)+'</p><p>'+esc(x.message||"")+'</p><p>'+new Date(x.started_at).toLocaleString("tr-TR")+'</p></article>').join("");
  const form='<div class="admin-form"><label>Taranacak tarih</label><input id="automation-date" type="date"><button type="button" id="run-automation">Şimdi otomatik tara</button><p class="admin-note">Zamanlanmış görev her gün Türkiye saatiyle 06.00’da çalışır. Bu düğme aynı taramayı beklemeden başlatır. Otomatik bulunan olaylar taslak ve doğrulama bekleyen kayıt olarak eklenir; kendiliğinden yayımlanmaz.</p><p class="admin-note">Otomasyon olay, doğum ve vefat kayıtlarını ayrı ayrı keşfeder. Kaynak bölümünde Kongre Kütüphanesi arama adayları bulunur; arama sonucu tek başına kanıt değildir. Doğrulanmayan olaylar ve kişiler ziyaretçilere gösterilmez.</p></div>';
  shell("Otomatik gazete hazırlığı",form,latest);
 }
