@@ -48,3 +48,9 @@
 .reader-byline{font-size:12px;color:#716757;margin:4px 0 10px}
 .reader-intro .ink-button{display:inline-block;margin-top:8px;padding:11px 16px;background:#783d2e;color:#fff4df;text-decoration:none}
 @media(max-width:720px){.reader-public-list{margin-top:18px}.reader-story{padding:13px}}
+
+
+/* Editoryal içerik alanları */
+.editorial-card{margin:22px 0;padding:22px 24px;background:#e5d8bd;border:1px solid #a99570}
+.editorial-card h2{font:700 30px "Playfair Display",serif;margin:6px 0 10px}
+.editorial-card p:not(.kicker){font-size:15px;line-height:1.75;white-space:pre-line}
