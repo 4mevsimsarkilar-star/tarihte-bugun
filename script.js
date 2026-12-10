@@ -46,9 +46,9 @@ async function loadPublishedDate(dateValue){
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
     const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
     const [issueResult,eventResult,peopleResult]=await Promise.all([
-      db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).eq("status","published").maybeSingle(),
-      db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("verification_status","verified").eq("is_published",true).eq("is_suppressed",false).order("created_at",{ascending:true}),
-      db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).eq("verification_status","verified").order("person_name")
+      db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle(),
+      db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).order("created_at",{ascending:true}),
+      db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name")
     ]);
     if(issueResult.error)throw issueResult.error;
     if(eventResult.error)throw eventResult.error;
@@ -60,7 +60,7 @@ async function loadPublishedDate(dateValue){
       setText(leadTitle,lead?.headline||issue?.title||"Tarihte Bugün");
       setText(leadIntro,lead?.category||"Bu tarihin hafızasından seçilen kayıtlar.");
       setText(leadBody,lead?.body||"Bu tarihli sayı yayımlandı. Ayrıntılı olay kayıtları aşağıda yer alıyor.");
-      if(leadDemo)leadDemo.hidden=true;
+      if(leadDemo){leadDemo.hidden=false;leadDemo.textContent=lead.verification_status==="verified"?"Kaynakları doğrulanmış tarihî kayıt.":"Otomatik taramayla bulunan kayıt. Bağımsız kaynak doğrulaması henüz tamamlanmadı.";}
     }else{
       setText(leadTitle,"Geçmiş, her gün yeniden okunmayı bekler.");
       setText(leadIntro,"Bu tarih için henüz yayımlanmış bir günlük sayı bulunmuyor.");
@@ -78,7 +78,7 @@ async function loadPublishedDate(dateValue){
         holder.append(title,p);continue;
       }
       records.forEach(ev=>{
-        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.category||"TARİHÎ OLAY";
+        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.verification_status==="verified"?"DOĞRULANDI":"OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR";
         const h=document.createElement("h3");h.textContent=ev.headline;
         const p=document.createElement("p");p.textContent=ev.body;
         holder.append(chip,h,p);
@@ -97,7 +97,7 @@ async function loadPublishedDate(dateValue){
       });
     }
     const hintNode=document.getElementById("calendar-hint");
-    if(hintNode)hintNode.textContent=issue||events.length||people.length?fmtDate+" tarihli yayımlanmış arşiv içeriği görüntüleniyor.":"Bu tarih için henüz yayımlanmış arşiv içeriği bulunmuyor.";
+    if(hintNode)hintNode.textContent=issue||events.length||people.length?fmtDate+" tarihli arşiv kayıtları görüntüleniyor. Doğrulama bekleyen kayıtlar ayrıca işaretlenmiştir.":"Bu tarih için henüz arşiv kaydı bulunmuyor.";
   }catch(error){
     console.error("Tarihî sayı yüklenemedi:",error);
     const hintNode=document.getElementById("calendar-hint");
