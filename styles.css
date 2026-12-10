@@ -32,3 +32,9 @@
 .witness-record p{font-size:11px;margin:5px 0;color:#514737}
 .witness-record strong{color:#30291f}
 @media(max-width:760px){.witness{gap:20px;padding:24px 0}.witness-archive{min-height:230px}.witness-copy h2{font-size:30px}.archive-sheet{width:72%}}
+
+.witness-archive{min-height:300px}
+.archive-real-image{display:block;width:100%;height:100%;min-height:300px;max-height:430px;object-fit:cover;filter:sepia(.12) contrast(1.03)}
+.witness-archive:has(.archive-real-image){padding:0;background:#211c16}
+.witness-archive:has(.archive-real-image):before,.witness-archive:has(.archive-real-image):after{display:none}
+.witness-archive .archive-image-note{z-index:2;right:0;bottom:0;left:0;padding:10px 14px;background:rgba(28,22,16,.82);color:#f2e5ca;text-align:center;text-decoration:none}
