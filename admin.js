@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
 const $=s=>document.querySelector(s), statusEl=$("#admin-status"), content=$("#admin-content"), workspace=$("#admin-workspace"), logout=$("#logout");
-const state={tab:"issues",issues:[],events:[],sources:[],people:[],submissions:[],user:null};
+const state={tab:"issues",issues:[],events:[],sources:[],people:[],submissions:[],eventSourceLinks:[],user:null};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateTR=v=>v?new Date(v+"T12:00:00").toLocaleDateString("tr-TR"): "Tarih yok";
 function say(msg,error=false){statusEl.textContent=msg;statusEl.style.borderLeftColor=error?"#a33225":"#783d2e";}
@@ -18,9 +18,10 @@ async function refresh(){
   supabase.from("historical_events").select("*").order("event_date",{ascending:false}),
   supabase.from("sources").select("*").order("created_at",{ascending:false}),
   supabase.from("historical_people").select("*").order("event_date",{ascending:false}),
-  supabase.from("reader_submissions").select("*").order("created_at",{ascending:false})
+  supabase.from("reader_submissions").select("*").order("created_at",{ascending:false}),
+  supabase.from("event_sources").select("*")
  ]);
- const keys=["issues","events","sources","people","submissions"];
+ const keys=["issues","events","sources","people","submissions","eventSourceLinks"];
  for(let i=0;i<jobs.length;i++){if(jobs[i].error){say("Veriler yüklenirken hata: "+jobs[i].error.message,true);return;}state[keys[i]]=jobs[i].data||[];}
  render();
 }
@@ -62,7 +63,7 @@ function fillForm(kind,id){
  const f=$("#record-form");if(!f)return;resetForm();
  Object.entries(row).forEach(([k,v])=>{const el=f.elements[k];if(!el)return;if(el.type==="checkbox")el.checked=!!v;else if(v!==null)el.value=v;});
  f.elements.id.value=row.id;
- if(kind==="events"||kind==="people"){const rel=state.eventSourceLinks?.[row.id];if(rel&&f.elements.source_id)f.elements.source_id.value=rel;}
+ if(kind==="events"||kind==="people"){const rel=state.eventSourceLinks.find(x=>String(x.event_id)===String(row.id));if(rel&&f.elements.source_id)f.elements.source_id.value=rel.source_id;}
  f.scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function audit(action,type,id,details={}){const {error}=await supabase.from("admin_audit_log").insert({action,target_type:type,target_id:id||null,details});if(error)console.warn("Audit kaydı eklenemedi:",error.message);}
@@ -98,7 +99,7 @@ workspace.addEventListener("click",async e=>{
  if(b.dataset.edit){fillForm(b.dataset.edit,b.dataset.id);return;}
  if(b.dataset.delete){await removeRecord(b.dataset.delete,b.dataset.id);return;}
  if(b.dataset.toggleIssue){const status=b.dataset.status;const {error}=await supabase.from("issues").update({status,published_at:status==="published"?new Date().toISOString():null}).eq("id",Number(b.dataset.toggleIssue));if(error){say(error.message,true);return;}await audit("status_change","issues",Number(b.dataset.toggleIssue),{status});await refresh();return;}
- if(b.dataset.toggleEvent){const {error}=await supabase.from("historical_events").update({is_published:b.dataset.published==="true"}).eq("id",Number(b.dataset.toggleEvent));if(error){say(error.message,true);return;}await audit("publication_change","historical_events",Number(b.dataset.toggleEvent),{is_published:b.dataset.published==="true"});await refresh();return;}
+ if(b.dataset.toggleEvent){const row=state.events.find(x=>String(x.id)===String(b.dataset.toggleEvent));if(!row||row.verification_status!=="verified"){say("Olay yayımlanmadan önce doğrulanmalıdır.",true);return;}const {error}=await supabase.from("historical_events").update({is_published:b.dataset.published==="true"}).eq("id",Number(b.dataset.toggleEvent));if(error){say(error.message,true);return;}await audit("publication_change","historical_events",Number(b.dataset.toggleEvent),{is_published:b.dataset.published==="true"});await refresh();return;}
  if(b.dataset.submission){const {error}=await supabase.from("reader_submissions").update({status:b.dataset.status}).eq("id",Number(b.dataset.submission));if(error){say(error.message,true);return;}await audit("review_submission","reader_submissions",Number(b.dataset.submission),{status:b.dataset.status});say("Okur başvurusu güncellendi.");await refresh();}
 });
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{state.tab=b.dataset.tab;render();}));
