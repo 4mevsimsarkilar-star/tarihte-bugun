@@ -17,5 +17,5 @@ form.addEventListener("submit", async (event) => {
     return;
   }
   message.textContent = "Yetki doğrulandı. Panel açılıyor…";
-  window.location.replace("admin.html?panel=1");
+  window.location.replace("admin.html?v=5&panel=1");
 });
