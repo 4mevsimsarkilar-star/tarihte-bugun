@@ -25,7 +25,8 @@ function drawCalendar(){
     b.addEventListener("click",()=>{
       document.querySelectorAll(".days button").forEach(x=>x.classList.remove("selected"));
       b.classList.add("selected");
-      hint.textContent=`${day} ${monthNames[shownMonth]} ${shownYear} tarihli sayı yükleniyor…`;\n      loadPublishedDate(`${shownYear}-${String(shownMonth+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`);
+      hint.textContent=`${day} ${monthNames[shownMonth]} ${shownYear} tarihli sayı yükleniyor…`;
+      loadPublishedDate(`${shownYear}-${String(shownMonth+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`);
     });
     daysEl.append(b);
   }
