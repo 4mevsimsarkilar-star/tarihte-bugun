@@ -67,7 +67,7 @@ async function loadPublishedDate(dateValue){
       setText(leadTitle,lead?.headline||issue?.title||"Tarihte Bugün");
       setText(leadIntro,lead?.category||"Bu tarihin hafızasından seçilen kayıtlar.");
       setText(leadBody,lead?.body||"Bu tarihli sayı yayımlandı. Ayrıntılı olay kayıtları aşağıda yer alıyor.");
-      if(leadDemo){leadDemo.hidden=false;leadDemo.textContent=lead.verification_status==="verified"?"Kaynakları doğrulanmış tarihî kayıt.":"Otomatik taramayla bulunan kayıt. Bağımsız kaynak doğrulaması henüz tamamlanmadı.";}
+      if(leadDemo){leadDemo.hidden=false;leadDemo.textContent=lead?.verification_status==="verified"?"Kaynakları doğrulanmış tarihî kayıt.":"Otomatik taramayla bulunan kayıt. Bağımsız kaynak doğrulaması henüz tamamlanmadı.";}
     }else{
       setText(leadTitle,"Geçmiş, her gün yeniden okunmayı bekler.");
       setText(leadIntro,"Bu tarih için henüz yayımlanmış bir günlük sayı bulunmuyor.");
