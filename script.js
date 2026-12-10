@@ -48,15 +48,17 @@ async function loadPublishedDate(dateValue){
     const issueResult=await db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle();
     if(issueResult.error)throw issueResult.error;
     const issue=issueResult.data;
-    const [eventResult,peopleResult,archiveResult]=await Promise.all([
+    const [eventResult,peopleResult,archiveResult,readerResult]=await Promise.all([
       db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).order("created_at",{ascending:true}),
       db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name"),
-      issue ? db.from("archive_items").select("id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null})
+      issue ? db.from("archive_items").select("id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null}),
+      db.from("reader_submissions").select("id,nickname,title,body,category,created_at").eq("status","approved").order("created_at",{ascending:false}).limit(8)
     ]);
     if(eventResult.error)throw eventResult.error;
     if(peopleResult.error)throw peopleResult.error;
     if(archiveResult.error)throw archiveResult.error;
-    const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[];
+    if(readerResult.error)throw readerResult.error;
+    const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[];
     const lead=events[0];
     const leadTitle=document.querySelector(".lead-story h2"),leadIntro=document.querySelector(".lead-story .lead-intro"),leadBody=document.querySelector(".lead-story .story-text"),leadDemo=document.querySelector(".lead-story .demo-note");
     if(issue||lead){
@@ -137,6 +139,19 @@ async function loadPublishedDate(dateValue){
         peopleGrid.append(wrap);
       });
     }
+    const readerList=document.getElementById("reader-public-list");
+    if(readerList){
+      readerList.replaceChildren();
+      if(!readerStories.length){const empty=document.createElement("p");empty.textContent="Henüz yayımlanmış okur katkısı yok. Onaylanan yazılar bu alanda yer alacak.";readerList.append(empty);}
+      else readerStories.forEach(story=>{
+        const article=document.createElement("article");article.className="reader-story";
+        const category=document.createElement("span");category.className="mini-label";category.textContent=story.category||"OKUR KATKISI";
+        const heading=document.createElement("h3");heading.textContent=story.title;
+        const byline=document.createElement("p");byline.className="reader-byline";byline.textContent=(story.nickname||"Bir okur")+" • "+new Date(story.created_at).toLocaleDateString("tr-TR");
+        const body=document.createElement("p");body.textContent=story.body;
+        article.append(category,heading,byline,body);readerList.append(article);
+      });
+    }
     const hintNode=document.getElementById("calendar-hint");
     if(hintNode)hintNode.textContent=issue||events.length||people.length?fmtDate+" tarihli arşiv kayıtları görüntüleniyor. Doğrulama bekleyen kayıtlar ayrıca işaretlenmiştir.":"Bu tarih için henüz arşiv kaydı bulunmuyor.";
   }catch(error){
@@ -148,31 +163,3 @@ async function loadPublishedDate(dateValue){
 loadPublishedDate(`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`);
 
 
-/* Okur katkılarını Supabase'e güvenli biçimde gönder */
-const readerForm=document.getElementById("reader-submission-form");
-if(readerForm){
-  readerForm.addEventListener("submit",async event=>{
-    event.preventDefault();
-    const status=document.getElementById("reader-submit-status");
-    const button=readerForm.querySelector('button[type="submit"]');
-    status.textContent="Gönderiniz iletiliyor…";button.disabled=true;
-    try{
-      const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
-      const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
-      const values=new FormData(readerForm);
-      const payload={
-        nickname:String(values.get("nickname")||"").trim(),
-        title:String(values.get("title")||"").trim(),
-        body:String(values.get("body")||"").trim(),
-        category:String(values.get("category")||"").trim()||null,
-        contact_email:String(values.get("contact_email")||"").trim()||null,
-        status:"pending"
-      };
-      const {error}=await db.from("reader_submissions").insert(payload);
-      if(error)throw error;
-      readerForm.reset();status.textContent="Katkınız alındı. Editör incelemesinden sonra değerlendirilecek.";
-    }catch(error){
-      status.textContent="Gönderim yapılamadı: "+(error.message||"Lütfen daha sonra yeniden deneyin.");
-    }finally{button.disabled=false;}
-  });
-}
