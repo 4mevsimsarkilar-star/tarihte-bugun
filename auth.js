@@ -7,6 +7,8 @@ const message = document.querySelector("#message");
 const signedIn = document.querySelector("#signed-in");
 const emailInput = document.querySelector("#email");
 const passwordInput = document.querySelector("#password");
+const params = new URLSearchParams(window.location.search);
+const destination = params.get("next") === "admin" ? "admin.html" : "index.html";
 const say = (text) => { message.textContent = text; };
 async function showSession() {
   const { data: { session } } = await supabase.auth.getSession();
@@ -21,7 +23,7 @@ form.addEventListener("submit", async (event) => {
   const { error } = await supabase.auth.signInWithPassword({ email: emailInput.value.trim(), password: passwordInput.value });
   if (error) return say(error.message);
   say("Giriş başarılı. Hesabınız açılıyor…");
-  window.location.href = "index.html";
+  window.location.href = destination;
 });
 document.querySelector("#signup").addEventListener("click", async () => {
   const { data, error } = await supabase.auth.signUp({
