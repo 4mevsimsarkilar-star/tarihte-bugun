@@ -23,7 +23,7 @@
     </header>
 
     <nav class="main-nav" aria-label="Ana menü">
-      <a href="#ana-manset">Ana Sayfa</a><a href="#turkiye">Türkiye’de Bugün</a><a href="#dunya">Dünyada Bugün</a><a href="#kisiler">Tarihin İnsanları</a><a href="#tanik">O Günün Tanığı</a><a href="#arsiv">Günlük Arşiv</a><a href="#murekkep">Mürekkebin İzinde</a><a href="auth.html">Üye Girişi</a>
+      <a href="#ana-manset">Ana Sayfa</a><a href="#turkiye">Türkiye’de Bugün</a><a href="#dunya">Dünyada Bugün</a><a href="#kisiler">Tarihin İnsanları</a><a href="#tanik">O Günün Tanığı</a><a href="#murekkep">Mürekkebin İzinde</a><a href="#arsiv">Günlük Arşiv</a><a href="auth.html">Üye Girişi</a>
     </nav>
 
     <main>
@@ -92,6 +92,13 @@
         </div>
       </section>
 
+
+
+      <section class="reader-corner" id="murekkep">
+        <div class="reader-intro"><p class="kicker">OKURLARIMIZDAN TARİHE DÜŞEN NOTLAR</p><h2>Mürekkebin İzinde</h2><p>Aile arşivinizde saklı bir fotoğraf, büyüklerinizden dinlediğiniz bir hatıra ya da geçmişe dair kaleme aldığınız bir yazı… Tarihin yaşayan tanıkları burada buluşacak.</p><p class="demo-note">Okur gönderileri incelemeden ve onaylanmadan yayımlanmaz.</p><a class="ink-button" href="gonderi.html">Tarihe tanıklığını gönder ↗</a></div>
+        <div class="reader-public-list" id="reader-public-list"><p>Onaylanan okur yazıları burada yayımlanacak.</p></div>
+      </section>
+
       <section class="archive-section" id="arsiv">
         <div class="section-head"><span>04</span><h2>Günlük Tarih Arşivi</h2></div>
         <p class="section-deck">Takvimden bir gün seçin; o tarihin gazete sayfasına ulaşın.</p>
@@ -103,22 +110,10 @@
         </div>
       </section>
 
-      <section class="reader-corner" id="murekkep">
-        <div><p class="kicker">OKURLARIMIZDAN TARİHE DÜŞEN NOTLAR</p><h2>Mürekkebin İzinde</h2><p>Aile arşivinizde saklı bir fotoğraf, büyüklerinizden dinlediğiniz bir hatıra ya da geçmişe dair kaleme aldığınız bir yazı… Tarihin yaşayan tanıkları burada buluşacak.</p><p class="demo-note">Okur gönderileri incelemeden ve onaylanmadan yayımlanmaz.</p></div>
-        <form id="reader-submission-form" class="reader-form">
-          <label for="reader-nickname">İsminiz / takma adınız</label><input id="reader-nickname" name="nickname" required minlength="2" maxlength="40" placeholder="Okur adı">
-          <label for="reader-title">Yazı başlığı</label><input id="reader-title" name="title" required minlength="3" maxlength="160" placeholder="Hatıranızın başlığı">
-          <label for="reader-category">Katkı türü</label><select id="reader-category" name="category"><option value="Anı">Anı</option><option value="Aile arşivi">Aile arşivi</option><option value="Tarihî not">Tarihî not</option><option value="Köşe yazısı önerisi">Köşe yazısı önerisi</option></select>
-          <label for="reader-body">Hatıranız / yazınız</label><textarea id="reader-body" name="body" required minlength="20" maxlength="6000" rows="5" placeholder="Tarihe düşmek istediğiniz notu yazın…"></textarea>
-          <label for="reader-email">E-posta (isteğe bağlı)</label><input id="reader-email" name="contact_email" type="email" placeholder="Size ulaşmamız için">
-          <button class="ink-button" type="submit">Okur katkısını gönder ↗</button><p id="reader-submit-status" role="status"></p>
-        </form>
-      </section>
-
       <section class="principles" id="kaynak-notu"><p class="kicker">YAYIN İLKEMİZ</p><h2>Önce belge, sonra anlatı.</h2><p>Açık düzenlenebilir kaynaklar tek başına dayanak kabul edilmeyecek. Öncelik resmî arşivlere, müzelere, kütüphanelere, akademik çalışmalara ve birincil belgelere verilecek. Kaynağı doğrulanamayan bilgi kesin gerçek gibi sunulmayacak.</p></section>
     </main>
     <footer><div class="footer-mark">Tarihte Bugün</div><p>Zamanın Hafızası, Tarihin Tanıklığı</p><div class="footer-links"><a href="#kaynak-notu">Yayın ilkeleri</a><a href="#murekkep">Okur köşesi</a><a href="#arsiv">Arşiv</a></div><small>© <span id="year"></span> Tarihte Bugün • İlk tasarım sürümü</small></footer>
   </div>
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>
