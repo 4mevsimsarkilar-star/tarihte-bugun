@@ -1,2 +1,38 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Yönetici | Tarihte Bugün</title><link rel="stylesheet" href="styles.css"><style>.admin-wrap{max-width:850px;margin:40px auto;padding:28px;background:#f5ecd9;border:1px solid #a99570;position:relative;z-index:1}.admin-wrap h1{font:700 34px 'Playfair Display',serif}.admin-status{padding:14px;background:#e5d8bd;margin:18px 0}.admin-links a{color:#783d2e;margin-right:16px}</style></head><body><div class="paper"><main class="admin-wrap"><p class="kicker">YALNIZCA YETKİLİ YÖNETİCİLER</p><h1>Yönetim Paneli</h1><p id="admin-status" class="admin-status">Oturum ve yetki kontrol ediliyor…</p><div id="admin-content" hidden><h2>Yönetim alanı hazır</h2><p>Bu panelin ilk aşaması kimlik ve yetki korumasıdır. İçerik yönetimi, okur başvuruları ve günlük sayı düzenleme bölümleri sonraki adımda bağlanacak.</p></div><p class="admin-links"><a href="index.html">Gazeteye dön</a><a href="auth.html">Hesap sayfası</a></p><button id="logout" hidden>Güvenli çıkış</button></main></div><script type="module" src="admin.js?v=3"></script></body></html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yönetim Paneli | Tarihte Bugün</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Source+Serif+4:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.admin-wrap{max-width:1120px;margin:30px auto;padding:26px;background:#f5ecd9;border:1px solid #a99570;position:relative;z-index:1;min-height:70vh}
+.admin-wrap h1{font:700 clamp(30px,5vw,42px) 'Playfair Display',serif;margin:4px 0}
+.admin-status{padding:12px 15px;background:#e5d8bd;margin:16px 0;border-left:3px solid #783d2e}
+.admin-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.admin-top button,.admin-tabs button,.admin-form button,.admin-card button{border:0;background:#783d2e;color:#fff4df;padding:10px 14px;cursor:pointer;font:600 13px 'Source Serif 4'}
+.admin-top button.secondary,.admin-card button.secondary{background:#78694f}
+.admin-tabs{display:flex;flex-wrap:wrap;gap:7px;border-bottom:1px solid #a99570;padding:12px 0;margin:16px 0}
+.admin-tabs button{background:#e4d7bd;color:#3b3328}.admin-tabs button.active{background:#783d2e;color:#fff4df}
+.admin-grid{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.4fr);gap:22px}
+.admin-panel{background:#eee3c9;border:1px solid #c3b18e;padding:16px;min-width:0}
+.admin-panel h2{font:700 22px 'Playfair Display';margin:0 0 12px}
+.admin-form label{display:block;font-size:12px;font-weight:700;margin:10px 0 4px;color:#594d3b}
+.admin-form input,.admin-form select,.admin-form textarea{width:100%;padding:10px;border:1px solid #b5a17a;background:#fffaf0;color:#29251f;font:14px 'Source Serif 4';border-radius:0}
+.admin-form textarea{min-height:115px;resize:vertical}.admin-form .checkline{display:flex;gap:8px;align-items:center;margin:12px 0}.admin-form .checkline input{width:auto}
+.admin-form button{margin-top:14px}.admin-form button.light{background:#78694f;margin-left:6px}
+.admin-list{display:grid;gap:10px}.admin-card{background:#f8f0df;border:1px solid #c9b894;padding:12px}.admin-card h3{font:700 17px 'Playfair Display';margin:0 0 5px}.admin-card p{font-size:12px;margin:4px 0;color:#615644;overflow-wrap:anywhere}.admin-card .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.admin-card button{padding:7px 10px;font-size:12px}.admin-card button.danger{background:#8a3428}.admin-empty{padding:18px;text-align:center;color:#746852;background:#e8dcc3}.admin-note{font-size:12px;color:#716757}.admin-links{margin-top:22px;border-top:1px solid #b7a47f;padding-top:12px}.admin-links a{color:#783d2e;margin-right:16px}
+@media(max-width:760px){.admin-wrap{margin:0;padding:18px}.admin-grid{grid-template-columns:1fr}.admin-tabs{gap:5px}.admin-tabs button{padding:8px 10px;font-size:12px}}
+</style></head>
+<body><div class="paper"><main class="admin-wrap">
+<div class="admin-top"><div><p class="kicker">YALNIZCA YETKİLİ YÖNETİCİLER</p><h1>Yönetim Paneli</h1><p id="admin-status" class="admin-status">Oturum ve yetki kontrol ediliyor…</p></div><button id="logout" hidden>Güvenli çıkış</button></div>
+<div id="admin-content" hidden>
+<nav class="admin-tabs" aria-label="Yönetim bölümleri">
+<button data-tab="issues" class="active">Günlük Sayılar</button><button data-tab="events">Tarihî Olaylar</button><button data-tab="sources">Kaynaklar</button><button data-tab="people">Tarihin İnsanları</button><button data-tab="submissions">Okur Başvuruları</button>
+</nav>
+<div id="admin-workspace" aria-live="polite"></div>
+<p class="admin-note">Yayın ilkesi: Bir tarihî olay ancak kaynağı incelenip “Doğrulandı” olarak işaretlendikten sonra yayımlanabilir. Taslak ve doğrulanmamış kayıtlar ziyaretçilere gösterilmez.</p>
+</div>
+<p class="admin-links"><a href="index.html">Gazeteye dön</a><a href="auth.html">Hesap sayfası</a></p>
+</main></div><script type="module" src="admin.js?v=4"></script></body></html>
