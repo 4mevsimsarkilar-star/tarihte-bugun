@@ -105,3 +105,33 @@ async function loadPublishedDate(dateValue){
   }
 }
 loadPublishedDate(`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`);
+
+
+/* Okur katkılarını Supabase'e güvenli biçimde gönder */
+const readerForm=document.getElementById("reader-submission-form");
+if(readerForm){
+  readerForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const status=document.getElementById("reader-submit-status");
+    const button=readerForm.querySelector('button[type="submit"]');
+    status.textContent="Gönderiniz iletiliyor…";button.disabled=true;
+    try{
+      const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
+      const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
+      const values=new FormData(readerForm);
+      const payload={
+        nickname:String(values.get("nickname")||"").trim(),
+        title:String(values.get("title")||"").trim(),
+        body:String(values.get("body")||"").trim(),
+        category:String(values.get("category")||"").trim()||null,
+        contact_email:String(values.get("contact_email")||"").trim()||null,
+        status:"pending"
+      };
+      const {error}=await db.from("reader_submissions").insert(payload);
+      if(error)throw error;
+      readerForm.reset();status.textContent="Katkınız alındı. Editör incelemesinden sonra değerlendirilecek.";
+    }catch(error){
+      status.textContent="Gönderim yapılamadı: "+(error.message||"Lütfen daha sonra yeniden deneyin.");
+    }finally{button.disabled=false;}
+  });
+}
