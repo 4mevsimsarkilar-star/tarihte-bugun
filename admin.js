@@ -5,7 +5,7 @@ const content = document.querySelector("#admin-content");
 const logout = document.querySelector("#logout");
 async function guard() {
   const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) { status.textContent = "Bu sayfayı görmek için giriş yapmalısınız."; setTimeout(() => location.replace("auth.html?next=admin"), 900); return; }
+  if (error || !user) { status.textContent = "Bu sayfayı görmek için giriş yapmalısınız."; setTimeout(() => location.replace("admin-login.html"), 900); return; }
   const { data: roles, error: roleError } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
   if (roleError || !roles?.some(item => item.role === "admin")) { status.textContent = "Bu hesap yönetici yetkisine sahip değil. Yönetim alanına erişim reddedildi."; return; }
   status.textContent = "Yönetici yetkisi doğrulandı: " + user.email;
