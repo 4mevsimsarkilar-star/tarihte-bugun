@@ -85,7 +85,14 @@
 
       <section class="reader-corner" id="murekkep">
         <div><p class="kicker">OKURLARIMIZDAN TARİHE DÜŞEN NOTLAR</p><h2>Mürekkebin İzinde</h2><p>Aile arşivinizde saklı bir fotoğraf, büyüklerinizden dinlediğiniz bir hatıra ya da geçmişe dair kaleme aldığınız bir yazı… Tarihin yaşayan tanıkları burada buluşacak.</p><p class="demo-note">Okur gönderileri incelemeden ve onaylanmadan yayımlanmaz.</p></div>
-        <a class="ink-button" href="mailto:okur@tarihtebugun.example?subject=M%C3%BCrekkebin%20%C4%B0zinde%20Katk%C4%B1">Katkı fikrini paylaş <span>↗</span></a>
+        <form id="reader-submission-form" class="reader-form">
+          <label for="reader-nickname">İsminiz / takma adınız</label><input id="reader-nickname" name="nickname" required minlength="2" maxlength="40" placeholder="Okur adı">
+          <label for="reader-title">Yazı başlığı</label><input id="reader-title" name="title" required minlength="3" maxlength="160" placeholder="Hatıranızın başlığı">
+          <label for="reader-category">Katkı türü</label><select id="reader-category" name="category"><option value="Anı">Anı</option><option value="Aile arşivi">Aile arşivi</option><option value="Tarihî not">Tarihî not</option><option value="Köşe yazısı önerisi">Köşe yazısı önerisi</option></select>
+          <label for="reader-body">Hatıranız / yazınız</label><textarea id="reader-body" name="body" required minlength="20" maxlength="6000" rows="5" placeholder="Tarihe düşmek istediğiniz notu yazın…"></textarea>
+          <label for="reader-email">E-posta (isteğe bağlı)</label><input id="reader-email" name="contact_email" type="email" placeholder="Size ulaşmamız için">
+          <button class="ink-button" type="submit">Okur katkısını gönder ↗</button><p id="reader-submit-status" role="status"></p>
+        </form>
       </section>
 
       <section class="principles" id="kaynak-notu"><p class="kicker">YAYIN İLKEMİZ</p><h2>Önce belge, sonra anlatı.</h2><p>Açık düzenlenebilir kaynaklar tek başına dayanak kabul edilmeyecek. Öncelik resmî arşivlere, müzelere, kütüphanelere, akademik çalışmalara ve birincil belgelere verilecek. Kaynağı doğrulanamayan bilgi kesin gerçek gibi sunulmayacak.</p></section>
