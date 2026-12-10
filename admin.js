@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s), statusEl=$("#admin-status"), content=$("#a
 const state={tab:"issues",issues:[],events:[],sources:[],people:[],submissions:[],eventSourceLinks:[],automationRuns:[],user:null};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateTR=v=>v?new Date(v+"T12:00:00").toLocaleDateString("tr-TR"): "Tarih yok";
-const eventYear=x=>{const m=String(x.body||"").match(/(?:MÖ\\s*)?(\\d{1,4})\\s*yılında/i);return m?(String(x.body).match(/MÖ\\s*\\d{1,4}\\s*yılında/i)?.[0]||m[1]):"Yıl ayrıca belirtilmemiş";};
+const eventYear=x=>{const m=String(x.body||"").match(/(?:MÖ\s*)?(\d{1,4})\s*yılında/i);return m?(String(x.body).match(/MÖ\s*\d{1,4}\s*yılında/i)?.[0]||m[1]):"Yıl ayrıca belirtilmemiş";};
 function say(msg,error=false){statusEl.textContent=msg;statusEl.style.borderLeftColor=error?"#a33225":"#783d2e";}
 async function guard(){
  const {data:{user},error}=await supabase.auth.getUser();
