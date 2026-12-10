@@ -100,7 +100,8 @@ async function saveRecord(form){
  if(kind==="editorialContent"){payload.issue_id=payload.issue_id?Number(payload.issue_id):null;payload.published_at=payload.status==="published"?new Date().toISOString():null;}
  if(kind==="issues"&&payload.status==="published")payload.published_at=new Date().toISOString();
  if(kind==="issues"&&payload.status!=="published")payload.published_at=null;
- let query=id?supabase.from(kind).update(payload).eq("id",Number(id)):supabase.from(kind).insert(payload);
+ const tableName=kind==="archiveItems"?"archive_items":kind==="editorialContent"?"newspaper_content":kind;
+ let query=id?supabase.from(tableName).update(payload).eq("id",Number(id)):supabase.from(tableName).insert(payload);
  const {data,error}=await query.select().single();
  if(error){say("Kayıt hatası: "+error.message,true);return;}
  if(kind==="events"&&data){
