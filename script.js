@@ -45,15 +45,17 @@ async function loadPublishedDate(dateValue){
   try{
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
     const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
-    const [issueResult,eventResult,peopleResult]=await Promise.all([
+    const [issueResult,eventResult,peopleResult,archiveResult]=await Promise.all([
       db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle(),
       db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).order("created_at",{ascending:true}),
-      db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name")
+      db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name"),
+      db.from("archive_items").select("id,title,media_url,origin_url,license,attribution").eq("issue_id", (await db.from("issues").select("id").eq("issue_date",dateValue).maybeSingle()).data?.id || -1).order("created_at",{ascending:false}).limit(1)
     ]);
     if(issueResult.error)throw issueResult.error;
     if(eventResult.error)throw eventResult.error;
     if(peopleResult.error)throw peopleResult.error;
-    const issue=issueResult.data, events=eventResult.data||[], people=peopleResult.data||[];
+    if(archiveResult.error)throw archiveResult.error;
+    const issue=issueResult.data, events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[];
     const lead=events[0];
     const leadTitle=document.querySelector(".lead-story h2"),leadIntro=document.querySelector(".lead-story .lead-intro"),leadBody=document.querySelector(".lead-story .story-text"),leadDemo=document.querySelector(".lead-story .demo-note");
     if(issue||lead){
@@ -83,6 +85,44 @@ async function loadPublishedDate(dateValue){
         const p=document.createElement("p");p.textContent=ev.body;
         holder.append(chip,h,p);
       });
+    }
+    const witness=document.querySelector(".witness-archive");
+    if(witness){
+      const item=archiveItems[0];
+      witness.replaceChildren();
+      if(item && item.media_url && item.origin_url){
+        const image=document.createElement("img");
+        image.className="archive-real-image";
+        image.src=item.media_url;
+        image.alt=item.title || "Library of Congress arşiv görseli";
+        image.loading="lazy";
+        image.referrerPolicy="no-referrer";
+        const link=document.createElement("a");
+        link.className="archive-image-note";
+        link.href=item.origin_url;
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+        link.textContent="Arşiv kaydını ve görsel künyesini aç ↗";
+        witness.append(image,link);
+        const record=document.querySelector(".witness-record");
+        if(record){
+          record.replaceChildren();
+          const label=document.createElement("span");label.className="record-label";label.textContent="ARŞİV KÜNYESİ";record.append(label);
+          for(const [name,value] of [["Belge / fotoğraf",item.title],["Eser sahibi / katkı",item.attribution],["Hak bilgisi",item.license]]){
+            const p=document.createElement("p"),strong=document.createElement("strong");
+            strong.textContent=name+": ";p.append(strong,document.createTextNode(value||"Kayıtta belirtilmemiş"));record.append(p);
+          }
+        }
+      }else{
+        const stamp=document.createElement("div");stamp.className="archive-stamp";stamp.textContent="ARŞİVDEN BİR PARÇA";
+        const sheet=document.createElement("div");sheet.className="archive-sheet";
+        const label=document.createElement("span");label.className="sheet-kicker";label.textContent="TARİHÎ TANIKLIK";
+        const rule=document.createElement("span");rule.className="sheet-rule";
+        const caption=document.createElement("span");caption.className="sheet-caption";caption.textContent="GERÇEK BELGE GÖRSELİ BEKLENİYOR";
+        sheet.append(label,rule,caption);
+        const note=document.createElement("p");note.className="archive-image-note";note.textContent="Bu sayı için uygun hak bilgisine sahip görsel henüz bulunamadı.";
+        witness.append(stamp,sheet,note);
+      }
     }
     const peopleGrid=document.querySelector(".people-grid");
     if(peopleGrid){
