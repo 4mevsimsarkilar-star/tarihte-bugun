@@ -25,7 +25,7 @@ function drawCalendar(){
     b.addEventListener("click",()=>{
       document.querySelectorAll(".days button").forEach(x=>x.classList.remove("selected"));
       b.classList.add("selected");
-      hint.textContent=`${day} ${monthNames[shownMonth]} ${shownYear} tarihli sayı seçildi. Bu tarih için doğrulanmış arşiv içeriği hazırlandığında burada açılacak.`;
+      hint.textContent=`${day} ${monthNames[shownMonth]} ${shownYear} tarihli sayı yükleniyor…`;\n      loadPublishedDate(`${shownYear}-${String(shownMonth+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`);
     });
     daysEl.append(b);
   }
@@ -33,3 +33,74 @@ function drawCalendar(){
 document.getElementById("prev-month").addEventListener("click",()=>{shownMonth--;if(shownMonth<0){shownMonth=11;shownYear--;}drawCalendar();});
 document.getElementById("next-month").addEventListener("click",()=>{shownMonth++;if(shownMonth>11){shownMonth=0;shownYear++;}drawCalendar();});
 drawCalendar();
+
+
+/* Supabase'den yayımlanmış tarihî sayıyı yükle */
+async function loadPublishedDate(dateValue){
+  const setText=(node,value)=>{if(node)node.textContent=value||"";};
+  const dateLabel=new Date(dateValue+"T12:00:00");
+  const fmtDate=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(dateLabel);
+  setText(document.getElementById("edition-date"),fmtDate.toLocaleUpperCase("tr-TR"));
+  try{
+    const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
+    const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
+    const [issueResult,eventResult,peopleResult]=await Promise.all([
+      db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).eq("status","published").maybeSingle(),
+      db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("verification_status","verified").eq("is_published",true).eq("is_suppressed",false).order("created_at",{ascending:true}),
+      db.from("historical_people").select("id,event_date,person_name,record_type,description").eq("event_date",dateValue).order("person_name")
+    ]);
+    if(issueResult.error)throw issueResult.error;
+    if(eventResult.error)throw eventResult.error;
+    if(peopleResult.error)throw peopleResult.error;
+    const issue=issueResult.data, events=eventResult.data||[], people=peopleResult.data||[];
+    const lead=events[0];
+    const leadTitle=document.querySelector(".lead-story h2"),leadIntro=document.querySelector(".lead-story .lead-intro"),leadBody=document.querySelector(".lead-story .story-text"),leadDemo=document.querySelector(".lead-story .demo-note");
+    if(issue||lead){
+      setText(leadTitle,lead?.headline||issue?.title||"Tarihte Bugün");
+      setText(leadIntro,lead?.category||"Bu tarihin hafızasından seçilen kayıtlar.");
+      setText(leadBody,lead?.body||"Bu tarihli sayı yayımlandı. Ayrıntılı olay kayıtları aşağıda yer alıyor.");
+      if(leadDemo)leadDemo.hidden=true;
+    }else{
+      setText(leadTitle,"Geçmiş, her gün yeniden okunmayı bekler.");
+      setText(leadIntro,"Bu tarih için henüz yayımlanmış bir günlük sayı bulunmuyor.");
+      setText(leadBody,"Arşiv kayıtları hazırlandıkça bu sayfada doğrulanmış tarihî olaylar yer alacak.");
+      if(leadDemo)leadDemo.hidden=false;
+    }
+    for(const [scope,id] of [["turkiye","turkiye"],["world","dunya"]]){
+      const section=document.getElementById(id),holder=section?.querySelector(".placeholder-story");
+      if(!holder)continue;
+      const records=events.filter(e=>e.country_scope===scope);
+      holder.replaceChildren();
+      if(!records.length){
+        const title=document.createElement("h3");title.textContent="Bu tarih için yayımlanmış kayıt yok";
+        const p=document.createElement("p");p.textContent="Doğrulanmış olaylar yayımlandığında burada görünecek.";
+        holder.append(title,p);continue;
+      }
+      records.forEach(ev=>{
+        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.category||"TARİHÎ OLAY";
+        const h=document.createElement("h3");h.textContent=ev.headline;
+        const p=document.createElement("p");p.textContent=ev.body;
+        holder.append(chip,h,p);
+      });
+    }
+    const peopleGrid=document.querySelector(".people-grid");
+    if(peopleGrid){
+      const groups=[{type:"born",label:"BUGÜN DOĞANLAR",fallback:"Bu tarihte doğan kişiler henüz eklenmedi."},{type:"died",label:"BUGÜN VEFAT EDENLER",fallback:"Bu tarihte vefat eden kişiler henüz eklenmedi."}];
+      peopleGrid.replaceChildren();
+      groups.forEach(group=>{
+        const wrap=document.createElement("div"),label=document.createElement("span");label.className="mini-label";label.textContent=group.label;wrap.append(label);
+        const records=people.filter(p=>p.record_type===group.type);
+        if(!records.length){const p=document.createElement("p");p.textContent=group.fallback;wrap.append(p);}
+        records.forEach(person=>{const h=document.createElement("h3");h.textContent=person.person_name;wrap.append(h);if(person.description){const p=document.createElement("p");p.textContent=person.description;wrap.append(p);}});
+        peopleGrid.append(wrap);
+      });
+    }
+    const hintNode=document.getElementById("calendar-hint");
+    if(hintNode)hintNode.textContent=issue||events.length||people.length?fmtDate+" tarihli yayımlanmış arşiv içeriği görüntüleniyor.":"Bu tarih için henüz yayımlanmış arşiv içeriği bulunmuyor.";
+  }catch(error){
+    console.error("Tarihî sayı yüklenemedi:",error);
+    const hintNode=document.getElementById("calendar-hint");
+    if(hintNode)hintNode.textContent="Arşiv verileri şu anda yüklenemedi. Lütfen daha sonra yeniden deneyin.";
+  }
+}
+loadPublishedDate(`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`);
