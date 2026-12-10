@@ -38,3 +38,13 @@
 .witness-archive:has(.archive-real-image){padding:0;background:#211c16}
 .witness-archive:has(.archive-real-image):before,.witness-archive:has(.archive-real-image):after{display:none}
 .witness-archive .archive-image-note{z-index:2;right:0;bottom:0;left:0;padding:10px 14px;background:rgba(28,22,16,.82);color:#f2e5ca;text-align:center;text-decoration:none}
+
+
+/* Mürekkebin İzinde: yayımlanmış okur katkıları */
+.reader-public-list{display:grid;gap:16px;align-content:start}
+.reader-story{padding:16px 18px;background:rgba(255,250,240,.72);border:1px solid #c9b995;border-left:3px solid #783d2e}
+.reader-story h3{margin:7px 0;font:600 22px 'Playfair Display',serif}
+.reader-story p{line-height:1.65}
+.reader-byline{font-size:12px;color:#716757;margin:4px 0 10px}
+.reader-intro .ink-button{display:inline-block;margin-top:8px;padding:11px 16px;background:#783d2e;color:#fff4df;text-decoration:none}
+@media(max-width:720px){.reader-public-list{margin-top:18px}.reader-story{padding:13px}}
