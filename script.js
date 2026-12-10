@@ -48,17 +48,19 @@ async function loadPublishedDate(dateValue){
     const issueResult=await db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle();
     if(issueResult.error)throw issueResult.error;
     const issue=issueResult.data;
-    const [eventResult,peopleResult,archiveResult,readerResult]=await Promise.all([
+    const [eventResult,peopleResult,archiveResult,readerResult,editorialResult]=await Promise.all([
       db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).order("created_at",{ascending:true}),
       db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name"),
       issue ? db.from("archive_items").select("id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null}),
-      db.from("reader_submissions").select("id,nickname,title,body,category,created_at").eq("status","approved").order("created_at",{ascending:false}).limit(8)
+      db.from("reader_submissions").select("id,nickname,title,body,category,created_at").eq("status","approved").order("created_at",{ascending:false}).limit(8),
+      db.from("newspaper_content").select("id,section_key,title,body,source_url").eq("status","published").order("published_at",{ascending:false})
     ]);
     if(eventResult.error)throw eventResult.error;
     if(peopleResult.error)throw peopleResult.error;
     if(archiveResult.error)throw archiveResult.error;
     if(readerResult.error)throw readerResult.error;
-    const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[];
+    if(editorialResult.error)throw editorialResult.error;
+    const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[];
     const lead=events[0];
     const leadTitle=document.querySelector(".lead-story h2"),leadIntro=document.querySelector(".lead-story .lead-intro"),leadBody=document.querySelector(".lead-story .story-text"),leadDemo=document.querySelector(".lead-story .demo-note");
     if(issue||lead){
@@ -139,6 +141,12 @@ async function loadPublishedDate(dateValue){
         peopleGrid.append(wrap);
       });
     }
+    const headlineItem=editorialItems.find(x=>x.section_key==="today_headline");
+    const sliceItem=editorialItems.find(x=>x.section_key==="historical_slice");
+    const headlineNode=document.getElementById("editorial-headline");
+    const sliceNode=document.getElementById("editorial-slice");
+    if(headlineNode&&headlineItem){headlineNode.hidden=false;headlineNode.querySelector("h2").textContent=headlineItem.title;headlineNode.querySelector("p:not(.kicker)").textContent=headlineItem.body;}
+    if(sliceNode&&sliceItem){sliceNode.hidden=false;sliceNode.querySelector("h2").textContent=sliceItem.title;sliceNode.querySelector("p:not(.kicker)").textContent=sliceItem.body;}
     const readerList=document.getElementById("reader-public-list");
     if(readerList){
       readerList.replaceChildren();
