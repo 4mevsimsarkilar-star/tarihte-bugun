@@ -45,17 +45,18 @@ async function loadPublishedDate(dateValue){
   try{
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
     const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
-    const [issueResult,eventResult,peopleResult,archiveResult]=await Promise.all([
-      db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle(),
+    const issueResult=await db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle();
+    if(issueResult.error)throw issueResult.error;
+    const issue=issueResult.data;
+    const [eventResult,peopleResult,archiveResult]=await Promise.all([
       db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).order("created_at",{ascending:true}),
       db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name"),
-      db.from("archive_items").select("id,title,media_url,origin_url,license,attribution").eq("issue_id", (await db.from("issues").select("id").eq("issue_date",dateValue).maybeSingle()).data?.id || -1).order("created_at",{ascending:false}).limit(1)
+      issue ? db.from("archive_items").select("id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null})
     ]);
-    if(issueResult.error)throw issueResult.error;
     if(eventResult.error)throw eventResult.error;
     if(peopleResult.error)throw peopleResult.error;
     if(archiveResult.error)throw archiveResult.error;
-    const issue=issueResult.data, events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[];
+    const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[];
     const lead=events[0];
     const leadTitle=document.querySelector(".lead-story h2"),leadIntro=document.querySelector(".lead-story .lead-intro"),leadBody=document.querySelector(".lead-story .story-text"),leadDemo=document.querySelector(".lead-story .demo-note");
     if(issue||lead){
