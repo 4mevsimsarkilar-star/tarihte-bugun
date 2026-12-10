@@ -63,7 +63,7 @@ function fillForm(kind,id){
  const f=$("#record-form");if(!f)return;resetForm();
  Object.entries(row).forEach(([k,v])=>{const el=f.elements[k];if(!el)return;if(el.type==="checkbox")el.checked=!!v;else if(v!==null)el.value=v;});
  f.elements.id.value=row.id;
- if(kind==="events"||kind==="people"){const rel=state.eventSourceLinks.find(x=>String(x.event_id)===String(row.id));if(rel&&f.elements.source_id)f.elements.source_id.value=rel.source_id;}
+ if(kind==="events"){const rel=state.eventSourceLinks.find(x=>String(x.event_id)===String(row.id));if(rel&&f.elements.source_id)f.elements.source_id.value=rel.source_id;}
  f.scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function audit(action,type,id,details={}){const {error}=await supabase.from("admin_audit_log").insert({action,target_type:type,target_id:id||null,details});if(error)console.warn("Audit kaydı eklenemedi:",error.message);}
@@ -81,7 +81,9 @@ async function saveRecord(form){
  if(error){say("Kayıt hatası: "+error.message,true);return;}
  if(kind==="events"&&data){
   const sid=form.elements.source_id.value;
-  if(sid){const {error:linkError}=await supabase.from("event_sources").upsert({event_id:data.id,source_id:Number(sid)});if(linkError)say("Olay kaydedildi fakat kaynak bağlantısı kurulamadı: "+linkError.message,true);}
+  const {error:clearError}=await supabase.from("event_sources").delete().eq("event_id",data.id);
+  if(clearError)say("Olay kaydedildi fakat eski kaynak bağlantısı temizlenemedi: "+clearError.message,true);
+  if(sid){const {error:linkError}=await supabase.from("event_sources").insert({event_id:data.id,source_id:Number(sid)});if(linkError)say("Olay kaydedildi fakat kaynak bağlantısı kurulamadı: "+linkError.message,true);}
  }
  await audit(id?"update":"create",kind,data.id,{});
  say("Kayıt başarıyla "+(id?"güncellendi.":"oluşturuldu."));await refresh();
