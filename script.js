@@ -36,10 +36,16 @@ async function loadPublishedDate(dateValue){
     const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[];
     const engravingStory=document.getElementById("engraving-story");
     if(engravingStory){
+      const manualSlice=editorialItems.find(x=>x.section_key==="historical_slice");
       const candidates=events.filter(e=>e.headline && !/(bomb|patlama|saldır|katliam|cinayet|öldür|şehit|savaş|işgal|intihar|terör)/i.test(e.headline));
       const chosen=candidates[0]||events[0];
       engravingStory.replaceChildren();
-      if(chosen){
+      if(manualSlice){
+        const label=document.createElement("span");label.textContent="ZAMANIN İÇİNDEN • EDİTÖR SEÇKİSİ";
+        const heading=document.createElement("strong");heading.textContent=manualSlice.title;
+        const detail=document.createElement("small");detail.textContent=manualSlice.body;
+        engravingStory.append(label,heading,detail);
+      }else if(chosen){
         const label=document.createElement("span");
         label.textContent=chosen.verification_status==="verified"?"TARİHÎ KAYIT • DOĞRULANDI":"TARİHÎ KAYIT • KAYNAK KONTROLÜ BEKLİYOR";
         const heading=document.createElement("strong");heading.textContent=chosen.headline;
