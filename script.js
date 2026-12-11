@@ -7,7 +7,7 @@ document.getElementById("date-long").textContent = fmt.format(now);
 document.getElementById("edition-date").textContent = `${now.getDate()} ${monthNames[now.getMonth()].toLocaleUpperCase("tr-TR")}`;
 document.getElementById("year").textContent = now.getFullYear();
 
-async function loadIssueDirectory(db){
+async function loadIssueDirectory(db,selectedDate){
   const holder=document.getElementById("issue-directory");
   if(!holder)return;
   try{
@@ -16,7 +16,7 @@ async function loadIssueDirectory(db){
     holder.replaceChildren();
     if(!data?.length){const p=document.createElement("p");p.textContent="Otomasyon günlük sayıları oluşturdukça tarihler burada listelenecek.";holder.append(p);return;}
     data.forEach(issue=>{
-      const button=document.createElement("button");button.type="button";button.className="issue-link";
+      const button=document.createElement("button");button.type="button";button.className="issue-link";if(issue.issue_date===selectedDate)button.classList.add("selected");
       const label=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"short",year:"numeric"}).format(new Date(issue.issue_date+"T12:00:00"));
       const strong=document.createElement("strong");strong.textContent=label;
       const span=document.createElement("span");span.textContent=issue.title||"Tarihte Bugün";
@@ -43,7 +43,7 @@ async function loadPublishedDate(dateValue){
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
     const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
     const issueResult=await db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle();
-    loadIssueDirectory(db);
+    loadIssueDirectory(db,dateValue);
     if(issueResult.error)throw issueResult.error;
     const issue=issueResult.data;
     const [eventResult,peopleResult,archiveResult,readerResult,editorialResult]=await Promise.all([
