@@ -188,3 +188,13 @@
 /* Tarihin İnsanları listesi sabit kutuda, yalnızca kullanıcı kaydırır */
 .people-scroll{overflow-y:auto;overflow-x:hidden;scroll-behavior:auto;}
 .people-scroll .people-grid{animation:none!important;transform:none!important;}
+
+/* Sosyal paylaşım bağlantıları */
+.edition-share{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:-10px 0 20px;padding:10px 12px;border:1px solid #b5a17a;background:#e7dbc2}
+.edition-share>strong{font:700 10px "Source Serif 4";letter-spacing:1.3px;color:#783d2e}
+.share-actions{display:flex;flex-wrap:wrap;gap:6px}
+.share-link{display:inline-flex;align-items:center;justify-content:center;border:1px solid #a99570;background:#f5ecd9;color:#29251f;text-decoration:none;padding:6px 9px;font:600 11px "Source Serif 4";cursor:pointer}
+.share-link:hover{background:#783d2e;color:#fff4df;border-color:#783d2e}
+.news-card .share-actions{margin-top:8px}
+.news-card .share-link{font-size:10px;padding:5px 7px}
+@media(max-width:600px){.edition-share{align-items:flex-start}.edition-share .share-actions{width:100%}.share-link{font-size:10px;padding:6px 8px}}
