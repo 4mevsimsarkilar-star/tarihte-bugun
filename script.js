@@ -102,7 +102,7 @@ const dailyQuotes=[
  "Merak, öğrenmenin ilk kapısıdır.",
  "Bir toplumun hafızası, hikâyelerini yaşattıkça güçlenir."
 ];
-const dailyWords=["vefa","müjde","esin","özlem","sevinç","dirlik","yadigâr","gönül","incelik","esenlik","çerağ","kıvanç","dingin","güzide","şavk"];
+const dailyWords=["vefa","müjde","esin","özlem","sevinç","dirlik","yadigâr","gönül","letafet","esenlik","çerağ","kıvanç","dingin","güzide","şavk"];
 const dailyGirls=[
  ["Umay","Türk mitolojisinde çocukları koruduğuna inanılan tanrıça"],["Duru","Bulanık olmayan, temiz; saf"],["Ayla","Ayın ve güneşin etrafındaki ışık halkası"],["Nehir","Büyük akarsu"],["Ece","Kraliçe, güzel kadın"],["İlke","Temel düşünce, prensip"],["Bahar","İlkbahar mevsimi"],["Deniz","Yeryüzünün büyük bölümünü kaplayan tuzlu su kütlesi"]
 ];
