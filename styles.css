@@ -294,24 +294,40 @@ body{position:relative;background:#756b58}
 @media(prefers-reduced-motion:reduce){.event-sources-list{animation:none}.event-sources-chevron{transition:none}}
 
 
-/* İki katmanlı gazete zemini: kupürler yüksek çözünürlükte sınırsız büyümesin */
+
+
+/* Katman 1: arkadaki tam sayfa arşiv zemini sabit kalır.
+   Katman 2: öndeki kupürler çözünürlükten bağımsız üst sınırda tutulur. */
+.archive-wall{
+  position:fixed!important;
+  inset:0!important;
+  overflow:hidden!important;
+  z-index:0!important;
+}
 .archive-wall .clip{
-  width:clamp(230px,28vw,420px)!important;
-  height:clamp(320px,42vh,560px)!important;
-  max-width:420px!important;
-  max-height:560px!important;
+  width:min(22vw,300px)!important;
+  height:min(40vh,420px)!important;
+  max-width:300px!important;
+  max-height:420px!important;
+  opacity:.86!important;
+  object-fit:cover!important;
+}
+.paper{
+  position:relative!important;
+  z-index:2!important;
 }
 @media(max-width:760px){
   .archive-wall .clip{
-    width:clamp(170px,48vw,300px)!important;
-    height:clamp(250px,50vh,420px)!important;
-    max-width:300px!important;
-    max-height:420px!important;
+    width:min(42vw,230px)!important;
+    height:min(44vh,340px)!important;
+    max-width:230px!important;
+    max-height:340px!important;
+    opacity:.84!important;
   }
 }
-@media(min-width:1600px){
+@media(min-width:1800px){
   .archive-wall .clip{
-    width:clamp(300px,24vw,420px)!important;
-    height:clamp(380px,40vh,560px)!important;
+    width:300px!important;
+    height:420px!important;
   }
 }
