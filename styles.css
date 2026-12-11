@@ -115,3 +115,10 @@
 .issue-link:hover,.issue-link.selected{background:#e5d8bd;border-color:#783d2e}
 .data-status{margin:4px 0 12px;font:11px "Source Serif 4";color:#746852;text-align:right}
 .archive-section{padding:18px 0;border-bottom:1px solid var(--rule)}
+
+/* Zamanın içinden bir kesit: günlük tarih kaydı */
+.engraving-story{position:absolute;z-index:2;left:12px;right:12px;bottom:30px;display:grid;gap:5px;padding:10px 12px;background:rgba(238,227,201,.94);border:1px solid #8d7959;box-shadow:0 2px 8px #29251f33;max-height:145px;overflow:hidden}
+.engraving-story span{font:700 8px "Source Serif 4";letter-spacing:1.1px;color:#783d2e}
+.engraving-story strong{font:700 14px/1.2 "Playfair Display",serif;color:#29251f}
+.engraving-story small{font:10px/1.35 "Source Serif 4";color:#514737;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:760px){.engraving-story{left:9px;right:9px;bottom:27px;padding:8px 9px}.engraving-story strong{font-size:13px}.engraving-story small{-webkit-line-clamp:2}}
