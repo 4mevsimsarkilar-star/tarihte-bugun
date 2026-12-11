@@ -102,40 +102,46 @@ const dailyQuotes=[
  "Merak, öğrenmenin ilk kapısıdır.",
  "Bir toplumun hafızası, hikâyelerini yaşattıkça güçlenir."
 ];
-const dailyWords=["letafet","latif","zarafet","nezaket","naif","müşfik","şefkat","merhamet","muhabbet","ülfet","vefa","sadakat","kanaat","itidal","sükûnet","huzur","esenlik","dirlik","gönül","güzide","müjde","esin","ilham","sezgi","feraset","basiret","hikmet","irfan","marifet","kıvanç","sevinç","neşe","şevk","coşku","heyecan","umut","teselli","teskin","dayanışma","ahenk","uyum","denge","dingin","sükûn","ferahlık","şavk","çerağ","yadigâr","hatıra","özlem","hasret","vuslat","kavuşma","bahar","tomurcuk","filiz","çiğdem","lale","nergis","menekşe","şebnem","revnak","parıltı","ışık","aydınlık","seher","şafak","ufuk","engin","özgün","seçkin","nadide","ender","müstesna","hoşnut","şükran","minnet","ikram","lütuf","ihsan","ünsiyet"];
+const dailyWordEntries=[
+ ["letafet","Güzellik, hoşluk; naziklik."],["zarafet","Güzellik ve incelik."],["vefa","Sevgide bağlılık ve sözünde durma."],["ülfet","Alışma, yakınlık ve dostluk kurma."],["müşfik","Şefkatli, sevecen."],["şefkat","Acıyarak ve koruyarak sevme duygusu."],["merhamet","Bir canlının acısını duyma ve ona karşı anlayışlı olma."],["muhabbet","Sevgi ve dostça sohbet."],["sadakat","İçten bağlılık ve doğruluk."],["kanaat","Eldekini yeterli görme; kanı."],["itidal","Aşırılıktan uzak, ölçülü olma."],["sükûnet","Dinginlik, sessizlik ve durgunluk."],["esenlik","Sağlık, afiyet ve huzur."],["güzide","Seçkin, seçilmiş."],["feraset","Anlayış ve seziş gücü."],["basiret","Gerçeği önceden görebilme ve doğru değerlendirme yeteneği."],["hikmet","Bilgelik; derin ve yararlı bilgi."],["irfan","Bilme, anlama ve kültür."],["nadide","Az bulunur, değerli."],["müstesna","Benzerlerinden ayrı, üstün nitelikli."],["şükran","İyilik bilme ve gönül borcu duyma."],["minnet","Yapılan iyiliğe karşı duyulan gönül borcu."],["lütuf","İyilik, bağış ve kerem."],["ihsan","İyilik etme, bağışta bulunma."],["ünsiyet","Yakınlık, alışkanlık ve dostluk."]
+];
 const dailyGirls=[
  ["Umay","Türk mitolojisinde çocukları koruduğuna inanılan tanrıça"],["Duru","Bulanık olmayan, temiz; saf"],["Ayla","Ayın ve güneşin etrafındaki ışık halkası"],["Nehir","Büyük akarsu"],["Ece","Kraliçe, güzel kadın"],["İlke","Temel düşünce, prensip"],["Bahar","İlkbahar mevsimi"],["Deniz","Yeryüzünün büyük bölümünü kaplayan tuzlu su kütlesi"]
 ];
 const dailyBoys=[
  ["Alp","Yiğit, kahraman"],["Aras","Doğu Anadolu'da doğup Hazar Denizi'ne dökülen akarsu"],["Doruk","Dağ, tepe gibi yüksek yerlerin en üst noktası"],["Eren","Ermiş, iyi yetişmiş kimse"],["Barış","Savaşın sona ermesi, uzlaşma"],["Umut","Olması beklenilen veya olacağı düşünülen şey"],["Deniz","Yeryüzünün büyük bölümünü kaplayan tuzlu su kütlesi"],["Toprak","Yerkabuğunun yüzeyini kaplayan, bitkilerin yetiştiği madde"]
 ];
-function dayIndex(length){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()).split("-").map(Number);const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);return ((dayNumber%length)+length)%length;}
+function dayIndex(length){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()).split("-").map(Number);
+ const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);
+ return ((dayNumber%length)+length)%length;
+}
 async function renderDailyCulture(){
- const quote=document.getElementById("daily-quote");if(quote)quote.textContent="“"+dailyQuotes[dayIndex(dailyQuotes.length)]+"”";
+ const quote=document.getElementById("daily-quote");
+ if(quote)quote.textContent="“"+dailyQuotes[dayIndex(dailyQuotes.length)]+"”";
  const wordNode=document.getElementById("daily-word"),meaningNode=document.getElementById("daily-word-meaning"),linkNode=document.getElementById("daily-word-link");
- if(meaningNode)meaningNode.textContent="TDK sözlüğünden kelime seçiliyor…";
+ const selected=dailyWordEntries[dayIndex(dailyWordEntries.length)],word=selected[0],fallbackMeaning=selected[1];
+ if(wordNode)wordNode.textContent=word.charAt(0).toLocaleUpperCase("tr-TR")+word.slice(1);
+ if(linkNode)linkNode.href="https://sozluk.gov.tr/?ara="+encodeURIComponent(word);
+ if(meaningNode)meaningNode.textContent=fallbackMeaning;
  try{
-  const response=await fetch("https://sozluk.gov.tr/autocomplete.json",{cache:"no-cache"});
-  if(!response.ok)throw new Error("TDK kelime listesi alınamadı");
-  const catalogue=await response.json();
-  const officialWords=new Set((Array.isArray(catalogue)?catalogue:[]).map(item=>String(item.madde||"").trim().toLocaleLowerCase("tr-TR")));
-  const eligible=dailyWords.filter(word=>officialWords.has(word.toLocaleLowerCase("tr-TR")));
-  if(!eligible.length)throw new Error("Seçki için TDK kaydı bulunamadı");
-  const word=eligible[dayIndex(eligible.length)];
-  if(wordNode)wordNode.textContent=word.charAt(0).toLocaleUpperCase("tr-TR")+word.slice(1);
-  if(linkNode)linkNode.href="https://sozluk.gov.tr/?ara="+encodeURIComponent(word);
-  const detail=await fetch("https://sozluk.gov.tr/gts?ara="+encodeURIComponent(word),{cache:"no-cache"});
-  if(!detail.ok)throw new Error("TDK kelime anlamı alınamadı");
-  const data=await detail.json(),entry=Array.isArray(data)?data.find(item=>String(item.madde||"").toLocaleLowerCase("tr-TR")===word.toLocaleLowerCase("tr-TR"))||data[0]:null;
-  const meaning=(entry?.anlamlarListe||[]).map(item=>item.anlam).filter(Boolean).slice(0,2).join(" • ");
-  if(meaningNode)meaningNode.textContent=meaning||"Bu kelimenin anlamı TDK sayfasında görüntülenebilir.";
- }catch(error){
-  console.warn("TDK günün kelimesi yüklenemedi:",error);
-  if(wordNode)wordNode.textContent="TDK sözlüğü";
-  if(linkNode)linkNode.href="https://sozluk.gov.tr/";
-  if(meaningNode)meaningNode.textContent="TDK sözlüğüne şu anda ulaşılamıyor. Lütfen daha sonra yeniden deneyin.";
+  const response=await fetch("https://sozluk.gov.tr/gts?ara="+encodeURIComponent(word),{cache:"no-cache"});
+  if(!response.ok)throw new Error("TDK yanıt vermedi");
+  const data=await response.json(),entry=Array.isArray(data)?data.find(item=>String(item.madde||"").toLocaleLowerCase("tr-TR")===word.toLocaleLowerCase("tr-TR"))||data[0]:null;
+  const officialMeaning=(entry?.anlamlarListe||[]).map(item=>item.anlam).filter(Boolean).slice(0,2).join(" • ");
+  if(officialMeaning&&meaningNode)meaningNode.textContent=officialMeaning;
+ }catch(error){console.warn("TDK anlamı canlı alınamadı; yedek anlam gösteriliyor:",error);}
+ function fillNames(targetId,list){
+  const target=document.getElementById(targetId);if(!target)return;
+  target.replaceChildren();const first=dayIndex(list.length);
+  for(let i=0;i<3;i++){
+   const [name,meaningText]=list[(first+i)%list.length],li=document.createElement("li"),strong=document.createElement("strong"),meaning=document.createElement("span"),a=document.createElement("a");
+   strong.textContent=name;meaning.textContent=" — "+meaningText+" ";
+   a.href="https://sozluk.gov.tr/?ara="+encodeURIComponent(name);a.target="_blank";a.rel="noopener noreferrer";a.textContent="TDK";
+   a.setAttribute("aria-label",name+" adını TDK sözlüğünde incele");
+   li.append(strong,meaning,a);target.append(li);
+  }
  }
- async function fillNames(targetId,list){const target=document.getElementById(targetId);if(!target)return;target.replaceChildren();const start=dayIndex(list.length);for(let i=0;i<3;i++){const [name]=list[(start+i)%list.length];const li=document.createElement("li");const strong=document.createElement("strong");strong.textContent=name;const meaning=document.createElement("span");meaning.textContent=" — TDK anlamı yükleniyor… ";li.append(strong,meaning);const a=document.createElement("a");a.href="https://sozluk.gov.tr/?ara="+encodeURIComponent(name);a.target="_blank";a.rel="noopener noreferrer";a.textContent="TDK";a.setAttribute("aria-label",name+" adını TDK Kişi Adları Sözlüğü'nde incele");li.append(a);target.append(li);fetch("https://sozluk.gov.tr/adlar?ara="+encodeURIComponent(name)+"&gore=1&cins=4").then(r=>{if(!r.ok)throw new Error("TDK yanıt vermedi");return r.json();}).then(data=>{const entry=Array.isArray(data)?data.find(x=>x.anlam||x.aciklama||x.mana)||data[0]:null;const text=entry?.anlam||entry?.aciklama||entry?.mana||entry?.anlami;meaning.textContent=text?" — "+text+" ":" — TDK anlamı şu anda alınamadı. ";}).catch(()=>{meaning.textContent=" — Anlam için TDK bağlantısını açın. ";});}}
  fillNames("daily-girl-names",dailyGirls);fillNames("daily-boy-names",dailyBoys);
 }
 renderDailyCulture();
