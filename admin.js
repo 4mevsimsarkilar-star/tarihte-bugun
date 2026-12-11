@@ -33,7 +33,7 @@ async function refresh(){
 function tabs(){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));}
 function render(){
  tabs();
- if(state.tab==="events")renderEvents();if(state.tab==="sources")renderSources();if(state.tab==="submissions")renderSubmissions();if(state.tab==="members")renderMembers();if(state.tab==="automation")renderAutomation();if(state.tab==="archive")renderArchive();if(state.tab==="editorial")renderEditorial();if(state.tab==="slice")renderSlice();
+ if(state.tab==="events")renderEvents();if(state.tab==="sources")renderSources();if(state.tab==="submissions")renderSubmissions();if(state.tab==="members")renderMembers();if(state.tab==="automation")renderAutomation();if(state.tab==="promotion")renderPromotion();if(state.tab==="archive")renderArchive();if(state.tab==="editorial")renderEditorial();if(state.tab==="slice")renderSlice();
 }
 function issueOptions(selected=""){return '<option value="">Sayıya bağlama (isteğe bağlı)</option>'+state.issues.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(dateTR(x.issue_date))+' — '+esc(x.title)+'</option>').join("");}
 function sourceOptions(selected=""){return '<option value="">Kaynak seç (isteğe bağlı)</option>'+state.sources.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(x.institution)+(x.source_title?" — "+esc(x.source_title):"")+'</option>').join("");}
@@ -99,7 +99,27 @@ function renderAutomation(){
  workspace.innerHTML='<div class="admin-grid"><section class="admin-panel"><h2>Otomatik gazete hazırlığı</h2>'+form+'</section><section class="admin-panel"><h2>Son taramalar</h2><div class="admin-list">'+(latest||'<div class="admin-empty">Henüz tarama kaydı yok.</div>')+'</div></section></div>'+peoplePanel;
 }
 
-function resetForm(){const f=$("#record-form");if(f){f.reset();f.elements.id.value="";if(f.elements.title&&f.dataset.kind==="issues")f.elements.title.value="Tarihte Bugün";}}
+
+function renderPromotion(){
+ const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const label=dateTR(date);
+ const events=state.events.filter(x=>x.event_date===date&&x.is_published&&x.verification_status==="verified"&&!x.is_suppressed);
+ const people=state.people.filter(x=>x.event_date===date&&x.verification_status==="verified");
+ const eventLines=events.slice(0,3).map(x=>"• "+x.headline).join("\\n");
+ const born=people.filter(x=>x.record_type==="born").slice(0,5).map(x=>x.person_name);
+ const died=people.filter(x=>x.record_type==="died").slice(0,5).map(x=>x.person_name);
+ let caption="📰 TARİHTE BUGÜN — Geçmiş, her gün yeniden konuşuyor!\\n\\n"+label+" tarihinde tarihe iz bırakanlar ve yaşananlar:\\n";
+ if(eventLines)caption+="\\n"+eventLines+"\\n";
+ if(born.length)caption+="\\n🎂 Bugün doğanlar: "+born.join(", ")+"\\n";
+ if(died.length)caption+="\\n🕯️ Bugün aramızdan ayrılanlar: "+died.join(", ")+"\\n";
+ if(!events.length&&!people.length)caption+="\\nBugünün tarihî kayıtları henüz doğrulanmış ve yayıma açılmış değil. Yeni kayıtlar doğrulandıkça bu paylaşım güncellenecek.\\n";
+ caption+="\\nTarihi birlikte hatırlayalım.\\n👉 https://4mevsimsarkilar-star.github.io/tarihte-bugun/\\n#TarihteBugün #Tarih #TarihîOlaylar";
+ const preview='<pre class="promotion-caption" id="promotion-caption" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#fffaf0;border:1px solid #c3b18e;padding:14px;font:14px/1.65 \'Source Serif 4\';color:#29251f">'+esc(caption)+'</pre>';
+ const actions='<div class="actions promotion-actions"><button type="button" data-social="copy">Metni kopyala</button><button type="button" data-social="facebook">Facebook</button><button type="button" data-social="x">X</button><button type="button" data-social="whatsapp">WhatsApp</button><button type="button" data-social="telegram">Telegram</button><button type="button" data-social="instagram" class="secondary">Instagram için kopyala</button><button type="button" data-social="nso">NSosyal / Diğer uygulamalar</button></div>';
+ const verifiedCount=events.length+people.length;
+ workspace.innerHTML='<section class="admin-panel"><h2>Günlük tanıtım içeriği</h2><p class="admin-note">Paylaşım metni her açılışta bugünün tarihine göre otomatik hazırlanır. Yalnızca doğrulanmış kişiler ve yayımlanmış/doğrulanmış olaylar kullanılır; doğrulanmamış kayıtlar tanıtım metnine alınmaz.</p><p><strong>'+label+'</strong> • Paylaşımda kullanılabilir kayıt: '+verifiedCount+' ('+events.length+' olay, '+people.length+' kişi)</p>'+preview+actions+'<p id="promotion-feedback" class="admin-status" aria-live="polite">Metin hazır. Platform düğmeleri paylaşım penceresini açar; Instagram ve NSosyal için metni kopyalama/cihazın paylaşım menüsü kullanılır.</p><p class="admin-note">Not: Bu panel içerikleri otomatik hazırlar. Facebook, X, WhatsApp, Instagram veya NSosyal hesaplarına sizin adınıza otomatik gönderim yapmaz. Bunun için ilgili platformların resmî API erişimi ve hesap yetkilendirmesi gerekir.</p><button type="button" class="secondary" id="refresh-promotion">Metni yeniden oluştur</button></section>';
+}
+\nfunction resetForm(){const f=$("#record-form");if(f){f.reset();f.elements.id.value="";if(f.elements.title&&f.dataset.kind==="issues")f.elements.title.value="Tarihte Bugün";}}
 function fillForm(kind,id){
  const row=state[kind].find(x=>String(x.id)===String(id));if(!row)return;
  const f=$("#record-form");if(!f)return;resetForm();
@@ -142,6 +162,22 @@ async function removeRecord(kind,id){
 workspace.addEventListener("submit",async e=>{if(e.target.id!=="record-form")return;e.preventDefault();await saveRecord(e.target);});
 workspace.addEventListener("click",async e=>{
  const b=e.target.closest("button");if(!b)return;
+
+ if(b.dataset.social){
+  const node=$("#promotion-caption"),caption=node?.textContent||"",url="https://4mevsimsarkilar-star.github.io/tarihte-bugun/",encoded=encodeURIComponent(caption),encodedUrl=encodeURIComponent(url),feedback=$("#promotion-feedback");
+  const copyText=async()=>{try{await navigator.clipboard.writeText(caption);if(feedback)feedback.textContent="Paylaşım metni kopyalandı. İlgili uygulamada yapıştırabilirsiniz.";}catch{if(feedback)feedback.textContent="Kopyalama engellendi. Metni seçip elle kopyalayın."; }};
+  if(b.dataset.social==="copy"||b.dataset.social==="instagram"){await copyText();return;}
+  if(b.dataset.social==="facebook"){window.open("https://www.facebook.com/sharer/sharer.php?u="+encodedUrl+"&quote="+encoded,"_blank","noopener,noreferrer");return;}
+  if(b.dataset.social==="x"){window.open("https://x.com/intent/post?text="+encoded,"_blank","noopener,noreferrer");return;}
+  if(b.dataset.social==="whatsapp"){window.open("https://wa.me/?text="+encoded,"_blank","noopener,noreferrer");return;}
+  if(b.dataset.social==="telegram"){window.open("https://t.me/share/url?url="+encodedUrl+"&text="+encoded,"_blank","noopener,noreferrer");return;}
+  if(b.dataset.social==="nso"){
+   if(navigator.share){try{await navigator.share({title:"Tarihte Bugün",text:caption,url});if(feedback)feedback.textContent="Cihazın paylaşım menüsü açıldı.";}catch{}}
+   else await copyText();
+   return;
+  }
+ }
+ if(b.id==="refresh-promotion"){renderPromotion();return;}
  if(b.id==="run-automation"){
   b.disabled=true;b.textContent="Taranıyor…";
   try{
