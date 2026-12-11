@@ -221,3 +221,9 @@
 .share-menu-item:hover{background:#783d2e;color:#fff4df}
 .news-card .share-dropdown{margin-top:5px!important}
 .news-card .share-trigger{padding:4px 8px!important;font-size:10px!important}
+
+
+/* Dış zemin: eski gazete küpürlerinden oluşan arşiv kolajı */
+body{background-color:#bcae8f;background-image:linear-gradient(rgba(189,174,143,.28),rgba(189,174,143,.28)),url('newspaper-clippings.svg');background-repeat:repeat;background-size:auto,760px 620px;background-attachment:fixed}
+.paper{z-index:1}
+@media(max-width:760px){.paper{margin:9px auto;max-width:calc(100% - 18px);box-shadow:0 5px 18px #3c302044}}
