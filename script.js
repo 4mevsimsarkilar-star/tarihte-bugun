@@ -10,12 +10,11 @@ document.getElementById("year").textContent = now.getFullYear();
 const istanbulToday = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const datePicker = document.getElementById("history-date-picker");
 const dateCounter = document.getElementById("date-counter");
-const dateCounterValue = document.getElementById("date-counter-value");
 if(datePicker) datePicker.value = istanbulToday;
 function updateDateCounter(value){
   if(!value)return;
   const selected = new Date(value+"T12:00:00");
-  dateCounterValue.textContent = `${selected.getDate()} · ${monthNames[selected.getMonth()].toLocaleUpperCase("tr-TR")} · ${selected.getFullYear()}`;
+  dateCounter?.setAttribute("aria-label",`Takvimden tarih seç: ${selected.getDate()} ${monthNames[selected.getMonth()]} ${selected.getFullYear()}`);
 }
 updateDateCounter(istanbulToday);
 dateCounter?.addEventListener("click",()=>{
