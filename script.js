@@ -17,10 +17,6 @@ function updateDateCounter(value){
   dateCounter?.setAttribute("aria-label",`Takvimden tarih seç: ${selected.getDate()} ${monthNames[selected.getMonth()]} ${selected.getFullYear()}`);
 }
 updateDateCounter(istanbulToday);
-dateCounter?.addEventListener("click",()=>{
-  if(datePicker?.showPicker) datePicker.showPicker();
-  else {datePicker?.focus();datePicker?.click();}
-});
 datePicker?.addEventListener("change",()=>{
   if(!datePicker.value)return;
   updateDateCounter(datePicker.value);
