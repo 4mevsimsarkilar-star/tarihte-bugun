@@ -46,6 +46,11 @@ function makeShareTools(title,description="",anchor=""){
  copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);copy.textContent="✓";}catch{const field=document.createElement("textarea");field.value=url;document.body.append(field);field.select();try{document.execCommand("copy");copy.textContent="✓";}catch{copy.textContent="!";}field.remove();}setTimeout(()=>copy.textContent="⧉",1800);});
  wrap.append(copy);return wrap;
 }
+function makeQuickShare(title,description="",anchor=""){
+ const button=document.createElement("button");button.type="button";button.className="share-link card-share-button";button.textContent="↗ Paylaş";
+ button.addEventListener("click",async()=>{const url=pageShareUrl(anchor);try{if(navigator.share){await navigator.share({title,text:description||title,url});}else{await navigator.clipboard.writeText(url);button.textContent="✓ Kopyalandı";setTimeout(()=>button.textContent="↗ Paylaş",1800);}}catch(error){if(error?.name!=="AbortError"){try{await navigator.clipboard.writeText(url);button.textContent="✓ Kopyalandı";setTimeout(()=>button.textContent="↗ Paylaş",1800);}catch{}}}});
+ return button;
+}
 function renderEditionShare(){const host=document.querySelector("#edition-share .share-actions");if(host){host.replaceWith(makeShareTools("Tarihte Bugün • "+selectedHistoryDate));}}
 function renderHistoryCalendar(){
  const year=calendarCursor.getFullYear(),month=calendarCursor.getMonth();
@@ -169,7 +174,7 @@ async function loadPublishedDate(dateValue){
         const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":"OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR";
         const h=document.createElement("h3");h.textContent=ev.headline;
         const p=document.createElement("p");p.textContent=ev.body;
-        card.append(chip,h,p);if(withShare){const share=makeShareTools(ev.headline,ev.body,"event-"+ev.id);share.classList.add("card-share");card.append(share);}return card;
+        card.append(chip,h,p);if(withShare){card.append(makeQuickShare(ev.headline,ev.body,"event-"+ev.id));}return card;
       };
       records.forEach(ev=>track.append(makeCard(ev)));
       if(records.length>1){
