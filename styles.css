@@ -107,3 +107,10 @@
 .news-resume{display:block;margin:5px 0 0 auto;padding:5px 10px;border:1px solid #a18e6c;background:#e7dbc2;color:#783d2e;font:600 11px "Source Serif 4";cursor:pointer}
 .news-resume[hidden]{display:none}
 .news-resume:hover{background:#d9c9a8}
+
+.issue-directory{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:9px;margin:16px 0 22px}
+.issue-link{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border:1px solid #b5a17a;background:#f2e8d4;color:#30291f;cursor:pointer;font-family:"Source Serif 4"}
+.issue-link strong{font:700 15px "Playfair Display"}
+.issue-link span{font-size:11px;color:#746852}
+.issue-link:hover,.issue-link.selected{background:#e5d8bd;border-color:#783d2e}
+.archive-calendar-title{font:700 18px "Playfair Display";text-align:center;margin:18px 0 0}
