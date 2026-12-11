@@ -70,7 +70,7 @@ async function loadPublishedDate(dateValue){
       db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).order("created_at",{ascending:true}),
       db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name"),
       issue ? db.from("archive_items").select("id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null}),
-      db.from("reader_submissions").select("id,nickname,title,body,category,created_at").eq("status","approved").order("created_at",{ascending:false}).limit(8),
+      db.from("reader_submissions").select("id,nickname,title,body,category,created_at,user_id").eq("status","approved").order("created_at",{ascending:false}),
       db.from("newspaper_content").select("id,section_key,title,body,source_url").eq("status","published").order("published_at",{ascending:false})
     ]);
     if(eventResult.error)throw eventResult.error;
@@ -235,14 +235,37 @@ async function loadPublishedDate(dateValue){
     if(readerList){
       readerList.replaceChildren();
       if(!readerStories.length){const empty=document.createElement("p");empty.textContent="Henüz yayımlanmış okur katkısı yok. Onaylanan yazılar bu alanda yer alacak.";readerList.append(empty);}
-      else readerStories.forEach(story=>{
-        const article=document.createElement("article");article.className="reader-story";
-        const category=document.createElement("span");category.className="mini-label";category.textContent=story.category||"OKUR KATKISI";
-        const heading=document.createElement("h3");heading.textContent=story.title;
-        const byline=document.createElement("p");byline.className="reader-byline";byline.textContent=(story.nickname||"Bir okur")+" • "+new Date(story.created_at).toLocaleDateString("tr-TR");
-        const body=document.createElement("p");body.textContent=story.body;
-        article.append(category,heading,byline,body);readerList.append(article);
-      });
+      else{
+        const controls=document.createElement("div");controls.className="reader-archive-controls";
+        const mode=document.createElement("select");mode.setAttribute("aria-label","Yazıları gruplandır");mode.innerHTML='<option value="all">Tüm yazılar</option><option value="category">Kategorilere göre</option><option value="author">Yazarlara göre</option>';
+        const filter=document.createElement("select");filter.setAttribute("aria-label","Kategori veya yazar seç");filter.hidden=true;
+        const cards=document.createElement("div");cards.className="reader-archive-results";
+        const categories=[...new Set(readerStories.map(s=>s.category||"Genel"))].sort((a,b)=>a.localeCompare(b,"tr"));
+        const authorKey=s=>s.user_id?"member:"+s.user_id:"guest:"+String(s.nickname||"Bir okur").toLocaleLowerCase("tr");
+        const authorNames=new Map();readerStories.forEach(s=>authorNames.set(authorKey(s),(s.nickname||"Bir okur")+(s.user_id?" • Üye":" • Misafir")));
+        function renderReaderArchive(){
+          const kind=mode.value,selected=filter.value;
+          filter.hidden=kind==="all";
+          filter.replaceChildren();
+          if(kind==="category")categories.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;filter.append(o);});
+          if(kind==="author")[...authorNames.entries()].sort((a,b)=>a[1].localeCompare(b[1],"tr")).forEach(([v,n])=>{const o=document.createElement("option");o.value=v;o.textContent=n;filter.append(o);});
+          if(kind!=="all"&&selected&&[...filter.options].some(o=>o.value===selected))filter.value=selected;
+          const current=kind==="all"?readerStories:readerStories.filter(s=>kind==="category"?(s.category||"Genel")===filter.value:authorKey(s)===filter.value);
+          cards.replaceChildren();
+          current.forEach(story=>{
+            const article=document.createElement("article");article.className="reader-story";
+            const category=document.createElement("span");category.className="mini-label";category.textContent=story.category||"OKUR KATKISI";
+            const heading=document.createElement("h3");heading.textContent=story.title;
+            const byline=document.createElement("p");byline.className="reader-byline";byline.textContent=(story.nickname||"Bir okur")+" • "+(story.user_id?"ÜYE":"MİSAFİR OKUR")+" • "+new Date(story.created_at).toLocaleDateString("tr-TR");
+            const body=document.createElement("p");body.textContent=story.body;
+            article.append(category,heading,byline,body);cards.append(article);
+          });
+          if(!current.length){const empty=document.createElement("p");empty.textContent="Bu grupta henüz yazı yok.";cards.append(empty);}
+        }
+        mode.addEventListener("change",()=>{filter.value="";renderReaderArchive();});
+        filter.addEventListener("change",renderReaderArchive);
+        controls.append(mode,filter);readerList.append(controls,cards);renderReaderArchive();
+      }
     }
     const hintNode=document.getElementById("calendar-hint");
     if(hintNode)hintNode.textContent=issue||events.length||people.length?fmtDate+" tarihli arşiv kayıtları görüntüleniyor. Doğrulama bekleyen kayıtlar ayrıca işaretlenmiştir.":"Bu tarih için henüz arşiv kaydı bulunmuyor.";
