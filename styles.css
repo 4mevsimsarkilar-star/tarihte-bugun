@@ -201,3 +201,12 @@
 
 .share-instagram{border-color:#b77b91;background:#f8e9ee;color:#71334c}
 .share-instagram:hover{background:#71334c;color:#fff}
+
+/* Paylaşım araçları: gazete düzenini bozmayan küçük simgeler */
+.edition-share{gap:8px;padding:7px 10px;margin:0 0 16px;min-height:0}
+.share-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.share-link{width:27px;height:25px;min-width:27px;padding:0;border-radius:2px;font:700 11px/1 "Source Serif 4";white-space:nowrap}
+.share-link[title]:hover{transform:translateY(-1px)}
+.news-card .share-actions{margin-top:5px}
+.news-card .share-link{width:23px;height:21px;min-width:23px;font-size:10px}
+@media(max-width:600px){.edition-share{align-items:center;gap:6px}.edition-share .share-actions{width:auto}.edition-share>strong{font-size:9px}.share-actions{gap:3px}}
