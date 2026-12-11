@@ -156,3 +156,11 @@
 .date-picker-native{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px}
 @media(max-width:760px){.topline{gap:7px;flex-wrap:wrap}.topline>span:nth-child(3){display:none}.top-date-button{padding:6px 9px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.top-date-button{animation:none}}
+
+
+/* Tarih seç düğmesi: ana gezinme çubuğunda, Üye Girişi yanında */
+.nav-date-control{position:relative;display:inline-flex;align-items:center;vertical-align:middle}
+.nav-date-control .top-date-button{display:inline-block}
+.nav-date-control .date-picker-native{position:absolute;inset:0;width:100%;height:100%;left:0;top:0;opacity:0;z-index:2;pointer-events:auto;cursor:pointer}
+.main-nav .nav-date-control{margin-left:2px}
+@media(max-width:760px){.main-nav .nav-date-control{margin:2px 0}.nav-date-control .top-date-button{padding:6px 9px;font-size:10px}}
