@@ -54,3 +54,33 @@
 .editorial-card{margin:22px 0;padding:22px 24px;background:#e5d8bd;border:1px solid #a99570}
 .editorial-card h2{font:700 30px "Playfair Display",serif;margin:6px 0 10px}
 .editorial-card p:not(.kicker){font-size:15px;line-height:1.75;white-space:pre-line}
+
+
+/* Gazete sütunları: bağımsız, otomatik yukarı kayan haber kutuları */
+.news-viewport{height:430px;overflow:hidden;position:relative;margin-top:12px;border-top:1px solid #b8a783;border-bottom:1px solid #b8a783;background:rgba(245,236,217,.35)}
+.news-track{display:flex;flex-direction:column;gap:0;will-change:transform;animation:news-rise var(--news-duration,48s) linear infinite}
+.news-viewport:hover .news-track,.news-viewport:focus-within .news-track{animation-play-state:paused}
+.news-card{padding:14px 10px 16px;border-bottom:1px solid #c5b491;background:linear-gradient(90deg,transparent,rgba(255,250,240,.42),transparent)}
+.news-card h3{font:700 19px/1.25 "Playfair Display",serif;margin:5px 0 7px}
+.news-card p{font-size:13px;line-height:1.65;margin:0 0 6px}
+.news-card .date-chip{display:inline-block}
+.news-track.is-static{animation:none}
+@keyframes news-rise{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+
+/* Tarihin İnsanları artık kapalı ve dar bir açılır kutu */
+.people-section{padding:12px 0;border-bottom:1px solid var(--rule)}
+.people-details{border:1px solid #b5a17a;background:#e7dbc2}
+.people-details summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 13px}
+.people-details summary::-webkit-details-marker{display:none}
+.people-summary-title{font:700 18px "Playfair Display";color:var(--ink)}
+.people-summary-title>span{font:700 11px "Playfair Display";color:var(--red);margin-right:8px}
+.people-details summary:after{content:"＋";font:700 18px "Source Serif 4";color:var(--red)}
+.people-details[open] summary:after{content:"−"}
+.people-details .head-note{margin-left:auto}
+.people-scroll{max-height:185px;overflow:auto;border-top:1px solid #b5a17a;padding:8px 12px;overscroll-behavior:contain}
+.people-scroll .people-grid{padding:0;gap:14px}
+.people-scroll .people-grid h3{font-size:15px;margin:3px 0}
+.people-scroll .people-grid p{font-size:11px;margin:3px 0}
+.people-scroll .people-grid>div+div{padding-left:14px}
+@media(prefers-reduced-motion:reduce){.news-track{animation:none}}
+@media(max-width:760px){.news-viewport{height:360px}.people-details summary{padding:8px 10px}.people-summary-title{font-size:16px}.people-details .head-note{font-size:8px}}
