@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Source+Serif+4:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <div class="paper">
@@ -34,6 +34,7 @@
       </section>
 
       <div class="edition-line"><span>BUGÜNÜN TARİH SAYFASI</span><span>—</span><span id="edition-date">10 ARALIK</span></div>
+      <p class="data-status" id="data-status" role="status">Tarihî kayıtlar yükleniyor…</p>
       <section class="lead-grid" id="ana-manset">
         <article class="lead-story">
           <p class="kicker">GÜNÜN TARİHÎ MANŞETİ</p>
@@ -107,19 +108,12 @@
         <div class="section-head"><span>04</span><h2>Günlük Gazeteler</h2></div>
         <p class="section-deck">Her gün otomatik hazırlanan tarih sayıları burada birikir. Bir tarihe dokunarak o günün gazetesini açın.</p>
         <div class="issue-directory" id="issue-directory" aria-live="polite"><p>Günlük gazete listesi yükleniyor…</p></div>
-        <h3 class="archive-calendar-title">Takvimden tarih seç</h3>
-        <div class="calendar">
-          <div class="calendar-head"><button id="prev-month" aria-label="Önceki ay">‹</button><strong id="month-name">Aralık 2026</strong><button id="next-month" aria-label="Sonraki ay">›</button></div>
-          <div class="weekdays"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
-          <div class="days" id="calendar-days"></div>
-          <p class="calendar-hint" id="calendar-hint">Bir gün seçerek arşiv sayfasını görüntüleyin. Geçmiş sayılar hazırlandıkça takvimden açılabilecek.</p>
-        </div>
       </section>
 
       <section class="principles" id="kaynak-notu"><p class="kicker">YAYIN İLKEMİZ</p><h2>Önce belge, sonra anlatı.</h2><p>Açık düzenlenebilir kaynaklar tek başına dayanak kabul edilmeyecek. Öncelik resmî arşivlere, müzelere, kütüphanelere, akademik çalışmalara ve birincil belgelere verilecek. Kaynağı doğrulanamayan bilgi kesin gerçek gibi sunulmayacak.</p></section>
     </main>
     <footer><div class="footer-mark">Tarihte Bugün</div><p>Zamanın Hafızası, Tarihin Tanıklığı</p><div class="footer-links"><a href="#kaynak-notu">Yayın ilkeleri</a><a href="#murekkep">Okur köşesi</a><a href="#arsiv">Arşiv</a></div><small>© <span id="year"></span> Tarihte Bugün • İlk tasarım sürümü</small></footer>
   </div>
-  <script src="script.js?v=9"></script>
+  <script src="script.js?v=10"></script>
 </body>
 </html>
