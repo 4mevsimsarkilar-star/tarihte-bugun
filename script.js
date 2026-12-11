@@ -126,7 +126,15 @@ async function loadPublishedDate(dateValue){
         }
       }
     }
-    const isTurkishEvent=text=>/(türkiye|türk|turkey|turkish|ankara|istanbul|izmir|bursa|edirne|konya|samsun|erzurum|sivas|çanakkale|sakarya|amasya|trabzon|adana|antalya|diyarbakır|van|urfa|gaziantep|eskişehir|kayseri|osmanlı|ottoman|selçuklu|seljuk|tbmm|türkiye büyük millet meclisi|meclis-i mebusan|atatürk|mustafa kemal|ismet inönü|adnan menderes|cumhuriyet halk partisi|türkiye cumhuriyeti|kurtuluş savaşı|milli mücadele|büyük taarruz|lozan|misak|saltanat|hilafet|demokratik toplum partisi|anayasa mahkemesi|millî güvenlik kurulu|milli güvenlik kurulu|doğu illeri|genel müfettişlik|fikir ve sanat eserleri kanunu|hürriyet gazetesi|necati?gil|ahmet oktay|bebek maksim|yerel seçim|chp|dp\\b)/i.test(text);
+    const isTurkishEvent=text=>{
+      const normalized=text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").toLocaleLowerCase("en-US");
+      const tokens=new Set(normalized.split(/[^a-z0-9]+/).filter(Boolean));
+      const markers=["turkiye","turk","turkey","turkish","osmanli","ottoman","selcuklu","seljuk","ankara","istanbul","izmir","bursa","edirne","konya","samsun","erzurum","sivas","canakkale","sakarya","amasya","trabzon","adana","antalya","diyarbakir","urfa","gaziantep","eskisehir","kayseri","corum","rize","mardin","bitlis","hakkari","tunceli","kars","agri","bingol","balikesir","kutahya","afyon","manisa","aydin","mersin","hatay","malatya","elazig","kirsehir","yozgat","tokat","giresun","artvin","bolu","duzce","zonguldak","kastamonu","nigde","nevsehir","mus","sirnak","batman","siirt","igdir","osmaniye","kilis","aksaray","karaman","bayburt","gumushane","sinop","tekirdag","kirklareli","bilecik","isparta","burdur","mugla","denizli","usak","kocaeli","yalova","tbmm","ataturk","necatigil","yok"];
+      if(markers.some(marker=>tokens.has(marker)))return true;
+      const phrases=["mustafa kemal","ismet inonu","adnan menderes","cumhuriyet halk partisi","turkiye cumhuriyeti","turkiye buyuk millet meclisi","meclis i mebusan","kurtulus savasi","milli mucadele","buyuk taarruz","misak i milli","demokratik toplum partisi","demokrasi partisi","demokrat parti","refah partisi","milliyetci hareket partisi","milli nizam partisi","milli selamet partisi","milli guvenlik kurulu","dogu illeri","birinci genel mufettislik","fikir ve sanat eserleri kanunu","hurriyet gazetesi","ahmet oktay","bebek maksim","van golu","van deprem","van cig","van da","lakap ve unvanlar kaldirildi","adana gorusmesi","sivas kongresi","erzurum kongresi","anadolu ve rumeli mudafaai hukuk","trabzon muhafaza i hukuk"];
+      if(phrases.some(phrase=>normalized.includes(phrase)))return true;
+      return normalized.includes("anayasa mahkemesi")&&!/(kanada|abd|amerika|birlesik krallik|guney afrika|isvec|fransa|almanya)/.test(normalized);
+    };
     const existingEventKeys=new Set(events.map(e=>(e.headline||"").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu," ").trim()));
     periodHistoryEvents.forEach(record=>{
       const headline=String(record.event_year)+" — "+record.event_text;
