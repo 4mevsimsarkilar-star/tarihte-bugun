@@ -126,3 +126,11 @@
 .engraving-story strong{font:700 14px/1.2 "Playfair Display",serif;color:#29251f}
 .engraving-story small{font:10px/1.35 "Source Serif 4";color:#514737;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:760px){.engraving-story{left:9px;right:9px;bottom:27px;padding:8px 9px}.engraving-story strong{font-size:13px}.engraving-story small{-webkit-line-clamp:2}}
+
+/* Ana manşet: kaldırılan yan kartın boşluğunu kapat, metni sayfaya yay */
+.lead-grid{grid-template-columns:minmax(0,1fr);gap:0}
+.lead-story{width:100%;max-width:none}
+.lead-story h2{max-width:none}
+.lead-story .lead-intro,.lead-story .story-text{max-width:none}
+.lead-story .story-text{font-size:16px;line-height:1.9;column-count:2;column-gap:38px;column-rule:1px solid #c4b391}
+@media(max-width:760px){.lead-story .story-text{column-count:1;font-size:15px;line-height:1.8}}
