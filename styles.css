@@ -335,7 +335,7 @@ body{position:relative;background:#756b58}
 .culture-source-link:hover{color:#783d2e}
 .word-card h3{margin:4px 0;color:#74572b;font:700 29px "Playfair Display",serif}
 .culture-meaning{margin:4px auto 8px;max-width:450px;font:14px/1.5 "Source Serif 4",serif}
-.names-card{grid-column:1/-1}
+.names-card{grid-column:auto}.quote-card{grid-column:1/-1}
 .names-card .culture-card-inner{min-height:170px}
 .name-columns{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:650px;margin:8px auto 0;text-align:left}
 .name-columns>div+div{border-left:1px solid #c4b18a;padding-left:22px}
@@ -345,4 +345,4 @@ body{position:relative;background:#756b58}
 .name-columns li strong{color:#5e4526;font-size:13px}
 .name-columns li a{color:#76532d;text-decoration:none;border-bottom:1px dotted #b49a69}
 .name-columns li a:hover{color:#783d2e}
-@media(max-width:760px){.daily-culture{grid-template-columns:1fr;gap:13px;padding:18px 0}.names-card{grid-column:auto}.culture-card-inner{min-height:160px;padding:12px 14px}.names-card .culture-card-inner{min-height:170px}.culture-card h2{font-size:22px}.quote-card blockquote{font-size:18px}.name-columns{gap:12px}.name-columns>div+div{padding-left:12px}}
+@media(max-width:760px){.daily-culture{grid-template-columns:1fr;gap:13px;padding:18px 0}.names-card,.quote-card{grid-column:auto}.culture-card-inner{min-height:160px;padding:12px 14px}.names-card .culture-card-inner{min-height:170px}.culture-card h2{font-size:22px}.quote-card blockquote{font-size:18px}.name-columns{gap:12px}.name-columns>div+div{padding-left:12px}}
