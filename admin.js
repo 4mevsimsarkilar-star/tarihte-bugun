@@ -101,25 +101,32 @@ function renderAutomation(){
 
 
 function renderPromotion(){
- const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
- const label=dateTR(date);
- const events=state.events.filter(x=>x.event_date===date&&x.is_published&&x.verification_status==="verified"&&!x.is_suppressed);
- const people=state.people.filter(x=>x.event_date===date&&x.verification_status==="verified");
- const eventLines=events.slice(0,3).map(x=>"• "+x.headline).join("\n");
- const born=people.filter(x=>x.record_type==="born").slice(0,5).map(x=>x.person_name);
- const died=people.filter(x=>x.record_type==="died").slice(0,5).map(x=>x.person_name);
- let caption="📰 TARİHTE BUGÜN — Geçmiş, her gün yeniden konuşuyor!\n";
- if(events.length||people.length){
-  caption+="\n"+label+" tarihinde tarihe iz bırakanlar ve yaşananlar:\n";
-  if(eventLines)caption+="\n"+eventLines+"\n";
-  if(born.length)caption+="\n🎂 Bugün doğanlar: "+born.join(", ")+"\n";
-  if(died.length)caption+="\n🕯️ Bugün aramızdan ayrılanlar: "+died.join(", ")+"\n";
- }
- caption+="\nTarihi birlikte hatırlayalım.\n👉 https://4mevsimsarkilar-star.github.io/tarihte-bugun/\n#TarihteBugün #Tarih #TarihîOlaylar";
- const preview='<pre class="promotion-caption" id="promotion-caption" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#fffaf0;border:1px solid #c3b18e;padding:14px;font:14px/1.65 \'Source Serif 4\';color:#29251f">'+esc(caption)+'</pre>';
- const actions='<div class="actions promotion-actions"><button type="button" data-social="copy">Metni kopyala</button><button type="button" data-social="facebook">Facebook</button><button type="button" data-social="x">X</button><button type="button" data-social="whatsapp">WhatsApp</button><button type="button" data-social="telegram">Telegram</button><button type="button" data-social="instagram" class="secondary">Instagram için kopyala</button><button type="button" data-social="nso">NSosyal / Diğer uygulamalar</button></div>';
- const verifiedCount=events.length+people.length;
- workspace.innerHTML='<section class="admin-panel"><h2>Günlük tanıtım içeriği</h2><p class="admin-note">Paylaşım metni her açılışta bugünün tarihine göre otomatik hazırlanır. Yalnızca doğrulanmış kişiler ve yayımlanmış/doğrulanmış olaylar kullanılır; doğrulanmamış kayıtlar tanıtım metnine alınmaz.</p><p><strong>'+label+'</strong> • Paylaşımda kullanılabilir kayıt: '+verifiedCount+' ('+events.length+' olay, '+people.length+' kişi)</p>'+preview+actions+'<p id="promotion-feedback" class="admin-status" aria-live="polite">Metin hazır. Platform düğmeleri paylaşım penceresini açar; Instagram ve NSosyal için metni kopyalama/cihazın paylaşım menüsü kullanılır.</p><p class="admin-note">Not: Bu panel içerikleri otomatik hazırlar. Facebook, X, WhatsApp, Instagram veya NSosyal hesaplarına sizin adınıza otomatik gönderim yapmaz. Bunun için ilgili platformların resmî API erişimi ve hesap yetkilendirmesi gerekir.</p><button type="button" class="secondary" id="refresh-promotion">Metni yeniden oluştur</button></section>';
+  const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const label=dateTR(date);
+  const events=state.events.filter(x=>x.event_date===date&&x.is_published&&x.verification_status==="verified"&&!x.is_suppressed);
+  const people=state.people.filter(x=>x.event_date===date&&x.verification_status==="verified");
+  const born=people.filter(x=>x.record_type==="born").slice(0,5).map(x=>x.person_name);
+  const died=people.filter(x=>x.record_type==="died").slice(0,5).map(x=>x.person_name);
+  const archiveEvent=(!events.length&&!people.length)?state.events.filter(x=>x.event_date<date&&x.is_published&&x.verification_status==="verified"&&!x.is_suppressed).sort((a,b)=>b.event_date.localeCompare(a.event_date))[0]:null;
+  let caption="📰 TARİHTE BUGÜN — Geçmiş, her gün yeniden konuşuyor!\n";
+  if(events.length||people.length){
+   caption+="\n"+label+" tarihinde tarihe iz bırakanlar ve yaşananlar:\n";
+   events.slice(0,3).forEach(x=>{caption+="\n• "+x.headline+"\n";if(x.body)caption+=x.body.trim().slice(0,360)+(x.body.trim().length>360?"…":"")+"\n";});
+   if(born.length)caption+="\n🎂 Bugün doğanlar: "+born.join(", ")+"\n";
+   if(died.length)caption+="\n🕯️ Bugün aramızdan ayrılanlar: "+died.join(", ")+"\n";
+  }else if(archiveEvent){
+   caption+="\nBugün için yeni doğrulanmış kayıt bulunmadığından arşivimizden bir tarihî olayı hatırlıyoruz.\n";
+   caption+="\n📜 "+dateTR(archiveEvent.event_date)+" tarihinde: "+archiveEvent.headline+"\n";
+   if(archiveEvent.body)caption+="\n"+archiveEvent.body.trim().slice(0,500)+(archiveEvent.body.trim().length>500?"…":"")+"\n";
+  }else{
+   caption+="\nBugün için paylaşılabilecek doğrulanmış bir tarihî kayıt henüz bulunmuyor.\n";
+  }
+  caption+="\nTarihi birlikte hatırlayalım.\n👉 https://4mevsimsarkilar-star.github.io/tarihte-bugun/\n#TarihteBugün #Tarih #TarihîOlaylar";
+  const preview='<pre class="promotion-caption" id="promotion-caption" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#fffaf0;border:1px solid #c3b18e;padding:14px;font:14px/1.65 \'Source Serif 4\';color:#29251f">'+esc(caption)+'</pre>';
+  const actions='<div class="actions promotion-actions"><button type="button" data-social="copy">Metni kopyala</button><button type="button" data-social="facebook">Facebook</button><button type="button" data-social="x">X</button><button type="button" data-social="whatsapp">WhatsApp</button><button type="button" data-social="telegram">Telegram</button><button type="button" data-social="instagram" class="secondary">Instagram için kopyala</button><button type="button" data-social="nso">NSosyal / Diğer uygulamalar</button></div>';
+  const verifiedCount=events.length+people.length;
+  const status=verifiedCount?"Bugünün doğrulanmış kayıtları kullanılıyor.":archiveEvent?"Bugün için kayıt yok; arşivden doğrulanmış bir tarihî olay seçildi.":"Bugün veya arşivde uygun doğrulanmış kayıt bulunamadı.";
+  workspace.innerHTML='<section class="admin-panel"><h2>Günlük tanıtım içeriği</h2><p class="admin-note">Tüm platformlar aynı paylaşım metnini kullanır. Önce bugünün doğrulanmış kayıtları; yoksa arşivdeki doğrulanmış ve yayımlanmış bir tarihî olay kullanılır.</p><p><strong>'+label+'</strong> • Bugünün doğrulanmış kaydı: '+verifiedCount+' • Arşiv yedeği: '+(archiveEvent?"Hazır":"Yok")+'</p>'+preview+actions+'<p id="promotion-feedback" class="admin-status" aria-live="polite">'+status+'</p><p class="admin-note">Bu panel paylaşım metnini hazırlar; platform hesaplarına otomatik gönderim yapmaz.</p><button type="button" class="secondary" id="refresh-promotion">Metni yeniden oluştur</button></section>';
 }
 
 function resetForm(){const f=$("#record-form");if(f){f.reset();f.elements.id.value="";if(f.elements.title&&f.dataset.kind==="issues")f.elements.title.value="Tarihte Bugün";}}
