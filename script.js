@@ -143,6 +143,52 @@ async function loadPublishedDate(dateValue){
       events.push({id:"gaste-"+record.id,event_date:dateValue,country_scope:isTurkishEvent(record.event_text)?"turkiye":"world",headline,body:"Gaste Arşivi kaynak kaydı. Bağımsız tarihî doğrulama bekliyor.",category:"Arşiv kaydı",verification_status:"source_pending",source_url:record.source_url,source_name:record.source_name});
       existingEventKeys.add(key);
     });
+    // Osmanlı kronolojisini ayrı bir kutu açmadan mevcut Türkiye haber akışına kat.
+    // Bu veri yıl düzeyindedir; seçili günün yıl dönümüymüş gibi gösterilmez.
+    try{
+      const response=await fetch("https://raw.githubusercontent.com/padisahlaratlasi/padisahlar-atlasi-data/main/events.csv",{cache:"force-cache"});
+      if(response.ok){
+        const csv=await response.text();
+        const parseCsv=(value)=>{
+          const rows=[];let row=[],field="",quoted=false;
+          for(let i=0;i<value.length;i++){
+            const ch=value[i];
+            if(quoted){
+              if(ch==='"'&&value[i+1]==='"'){field+='"';i++;}
+              else if(ch==='"')quoted=false;
+              else field+=ch;
+            }else if(ch==='"')quoted=true;
+            else if(ch===","){row.push(field);field="";}
+            else if(ch==="\\n"){row.push(field);rows.push(row);row=[];field="";}
+            else if(ch!=="\\r")field+=ch;
+          }
+          if(field.length||row.length){row.push(field);rows.push(row);}
+          return rows;
+        };
+        const rows=parseCsv(csv),headers=rows.shift()||[];
+        const col=name=>headers.indexOf(name);
+        const sourceRows=rows.map(row=>({
+          id:row[col("id")],name:row[col("name_tr")],year:Number(row[col("year")]),
+          type:row[col("type_tr")],sultan:row[col("sultan_tr")],source:row[col("source_url")]
+        })).filter(x=>x.name&&Number.isFinite(x.year)&&x.year>=1200&&x.year<=2026);
+        if(sourceRows.length){
+          const seed=(Number(dateValue.slice(5,7))*31+Number(dateValue.slice(8,10)))%sourceRows.length;
+          const selected=Array.from({length:6},(_,i)=>sourceRows[(seed+i*7)%sourceRows.length]);
+          selected.forEach(item=>{
+            const id="ottoman-chronology-"+item.id;
+            if(events.some(ev=>ev.id===id))return;
+            events.push({
+              id,event_date:dateValue,country_scope:"turkiye",
+              headline:item.year+" — "+item.name,
+              body:"Osmanlı tarihinden kronolojik seçki. Dönem: "+item.year+"; olay türü: "+(item.type||"tarihî olay")+(item.sultan?" • Hükümdar: "+item.sultan:"")+". Bu kayıt yıl bilgisine dayalıdır; seçilen takvim gününün yıl dönümü olduğu iddia edilmez.",
+              category:"Osmanlı tarihi",verification_status:"source_pending",
+              source_url:item.source||"https://padisahlaratlasi.com/acik-veri/",
+              source_name:"Osmanlı kronolojisi • Padişahlar Atlası",chronology_only:true,event_year:item.year
+            });
+          });
+        }
+      }
+    }catch(error){console.warn("Osmanlı kronolojisi yüklenemedi:",error);}
     const engravingStory=document.getElementById("engraving-story");
     if(engravingStory){
       const engraving=document.querySelector(".engraving");
@@ -204,7 +250,7 @@ async function loadPublishedDate(dateValue){
       const track=document.createElement("div");track.className="news-track";
       const makeCard=(ev,withShare=true)=>{
         const card=document.createElement("article");card.className="news-card";if(withShare)card.id="event-"+ev.id;
-        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":ev.source_name?("ARŞİV KAYDI • "+ev.source_name.toLocaleUpperCase("tr-TR")+" • DOĞRULAMA BEKLİYOR"):"OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR";
+        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.chronology_only?("TARİHTEN SEÇKİ • OSMANLI • "+ev.event_year):ev.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":ev.source_name?("ARŞİV KAYDI • "+ev.source_name.toLocaleUpperCase("tr-TR")+" • DOĞRULAMA BEKLİYOR"):"OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR";
         const h=document.createElement("h3");h.textContent=ev.headline;
         const p=document.createElement("p");p.textContent=ev.body;
         card.append(chip,h,p);
