@@ -224,7 +224,13 @@ async function loadPublishedDate(dateValue){
         const h=document.createElement("h3");h.textContent=ev.headline;
         const p=document.createElement("p");p.textContent=ev.body;
         card.append(chip,h,p);
-        const linkedSources=eventSourceMap.get(ev.id)||[];
+        const linkedSources=(eventSourceMap.get(ev.id)||[])
+          .filter(sourceRecord=>!/(wikimedia|wikipedia)/i.test(sourceRecord.institution||""))
+          .sort((a,b)=>{
+            const rank=name=>["T.C. Cumhurbaşkanlığı Devlet Arşivleri Başkanlığı","Türk Tarih Kurumu Arşivi","Türkiye Büyük Millet Meclisi — Tutanak Arşivi","Millî Kütüphane — Süreli Yayınlar","Library of Congress — katalog sonucu (otomatik aday)","Library of Congress — resmî dijital koleksiyon","Europeana — Avrupa kültürel miras koleksiyonları"].indexOf(name);
+            const ar=rank(a.institution),br=rank(b.institution);
+            return (ar<0?99:ar)-(br<0?99:br);
+          });
         if(linkedSources.length){
           const sourceWrap=document.createElement("div");sourceWrap.className="event-source-links";
           linkedSources.slice(0,6).forEach(sourceRecord=>{
