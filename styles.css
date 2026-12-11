@@ -351,3 +351,59 @@ body{position:relative;background:#756b58}
 /* Günün tarihî manşeti: başlık ölçülü kalsın, sayfayı kaplamasın */
 .lead-story h2{font-size:clamp(24px,3.1vw,36px)!important;line-height:1.2!important;letter-spacing:0!important;max-width:620px!important;overflow-wrap:anywhere}
 @media(max-width:760px){.lead-story h2{font-size:clamp(23px,6vw,30px)!important;line-height:1.22!important;max-width:100%!important}}
+
+
+/* Günlük kültür köşesi: gazete akışını bastırmayan kompakt üçlü düzen */
+.daily-culture{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,.95fr);
+  gap:10px;
+  padding:14px 0 16px;
+  align-items:stretch;
+}
+.culture-card{padding:7px;box-shadow:inset 0 0 0 2px #e8d8b7,inset 0 0 0 3px #b49a69}
+.culture-card:before,.culture-card:after{font-size:19px}
+.culture-card-inner{
+  min-height:0;
+  padding:9px 10px 10px;
+  outline-offset:2px;
+}
+.culture-kicker{font-size:8px;letter-spacing:1px}
+.culture-card h2{font-size:clamp(15px,1.55vw,19px);line-height:1.15;margin:3px 0}
+.culture-flourish{font-size:13px;line-height:1;margin:2px 0 5px}
+.word-card h3{font-size:22px;margin:2px 0}
+.culture-meaning{font-size:11px;line-height:1.35;margin:3px auto 5px}
+.culture-source-link{font-size:9px;margin-top:3px}
+.names-card{grid-column:auto}
+.names-card .culture-card-inner{min-height:0}
+.name-columns{gap:8px;margin:4px auto 0}
+.name-columns>div+div{padding-left:9px}
+.name-columns h3{font-size:12px;margin:0 0 3px}
+.name-columns ul{gap:3px}
+.name-columns li{font-size:10px;line-height:1.3}
+.name-columns li strong{font-size:11px}
+.culture-source{font-size:9px;line-height:1.25;margin:5px 0 0}
+.quote-card{grid-column:auto}
+.quote-card blockquote{font:italic 14px/1.4 "Playfair Display",Georgia,serif;margin:8px 2px}
+.quote-card .culture-source{margin-top:6px}
+@media(max-width:760px){
+  .daily-culture{grid-template-columns:1fr 1.25fr;gap:8px;padding:12px 0}
+  .word-card{grid-column:1}
+  .names-card{grid-column:2}
+  .quote-card{grid-column:1/-1}
+  .culture-card-inner{min-height:0;padding:9px 8px}
+  .culture-card h2{font-size:17px}
+  .names-card .culture-card-inner{min-height:0}
+  .name-columns{gap:7px}
+  .name-columns>div+div{padding-left:7px}
+  .name-columns h3{font-size:11px}
+  .name-columns li{font-size:9px}
+  .quote-card blockquote{font-size:15px;margin:5px 2px}
+}
+@media(max-width:420px){
+  .daily-culture{grid-template-columns:1fr}
+  .word-card,.names-card,.quote-card{grid-column:1}
+  .culture-card-inner{padding:9px 12px}
+  .name-columns{max-width:100%;gap:12px}
+  .name-columns>div+div{padding-left:12px}
+  .name-columns li{font-size:10px}
+}
