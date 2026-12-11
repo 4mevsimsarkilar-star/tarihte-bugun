@@ -318,3 +318,31 @@ body{position:relative;background:#756b58}
 .masthead .slogan{color:#f2e5ca}
 .masthead .masthead-bottom{color:#f5ecd9;border-color:#e0cfad}
 @media(max-width:760px){.masthead{padding:18px 12px 12px}}
+
+
+/* Günlük kültür köşesi: eskitilmiş altın ve kâğıt dokulu kıvrımlı çerçeveler */
+.daily-culture{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:25px 0 27px;border-bottom:1px solid var(--rule)}
+.culture-card{position:relative;min-width:0;padding:12px;background:linear-gradient(145deg,#f4ead5,#e9dcc0 52%,#f2e7d1);border:1px solid #9b8050;box-shadow:inset 0 0 0 3px #e8d8b7,inset 0 0 0 4px #b49a69,0 3px 9px #49382018;color:#30291f}
+.culture-card:before,.culture-card:after{content:"❧";position:absolute;color:#9b7b45;font:28px/1 "Playfair Display",serif;text-shadow:1px 1px #fff4df;pointer-events:none}
+.culture-card:before{top:3px;left:7px;transform:rotate(-35deg)}.culture-card:after{right:7px;bottom:0;transform:rotate(145deg)}
+.culture-card-inner{height:100%;min-height:190px;padding:13px 18px 15px;text-align:center;border:1px solid #b49a69;outline:1px solid #d7c49e;outline-offset:3px;position:relative}
+.culture-kicker{margin:0;color:#80663b;font:700 9px "Source Serif 4",serif;letter-spacing:1.6px}
+.culture-card h2{margin:4px 0 2px;color:#4a3925;font:700 clamp(19px,2.3vw,25px) "Playfair Display",serif}
+.culture-flourish{display:block;color:#9b7b45;font:18px/1.2 "Playfair Display",serif;letter-spacing:4px;margin:3px 0 8px}
+.quote-card blockquote{margin:5px auto 8px;max-width:480px;color:#352b20;font:italic 19px/1.5 "Playfair Display",serif}
+.culture-source{margin:8px 0 0;color:#77664c;font:italic 10px "Source Serif 4",serif}
+.culture-source-link{display:inline-block;margin-top:5px;color:#754b28;font:700 10px "Source Serif 4",serif;text-decoration:none;border-bottom:1px dotted #987b4e}
+.culture-source-link:hover{color:#783d2e}
+.word-card h3{margin:4px 0;color:#74572b;font:700 29px "Playfair Display",serif}
+.culture-meaning{margin:4px auto 8px;max-width:450px;font:14px/1.5 "Source Serif 4",serif}
+.names-card{grid-column:1/-1}
+.names-card .culture-card-inner{min-height:170px}
+.name-columns{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:650px;margin:8px auto 0;text-align:left}
+.name-columns>div+div{border-left:1px solid #c4b18a;padding-left:22px}
+.name-columns h3{margin:0 0 5px;color:#74572b;text-align:center;font:700 16px "Playfair Display",serif}
+.name-columns ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.name-columns li{font:12px/1.45 "Source Serif 4",serif;color:#3d3327}
+.name-columns li strong{color:#5e4526;font-size:13px}
+.name-columns li a{color:#76532d;text-decoration:none;border-bottom:1px dotted #b49a69}
+.name-columns li a:hover{color:#783d2e}
+@media(max-width:760px){.daily-culture{grid-template-columns:1fr;gap:13px;padding:18px 0}.names-card{grid-column:auto}.culture-card-inner{min-height:160px;padding:12px 14px}.names-card .culture-card-inner{min-height:170px}.culture-card h2{font-size:22px}.quote-card blockquote{font-size:18px}.name-columns{gap:12px}.name-columns>div+div{padding-left:12px}}
