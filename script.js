@@ -314,19 +314,6 @@ async function loadPublishedDate(dateValue){
       }
     }
     if(statusNode)statusNode.textContent=`${fmtDate} • ${events.length} tarihî olay, ${people.length} kişi kaydı. Doğrulama bekleyenler ayrıca işaretlidir.`;
-    const lead=events.find(e=>e.country_scope==="turkiye")||null;
-    const leadTitle=document.querySelector(".lead-story h2"),leadIntro=document.querySelector(".lead-story .lead-intro"),leadBody=document.querySelector(".lead-story .story-text"),leadDemo=document.querySelector(".lead-story .demo-note");
-    if(issue||lead){
-      setText(leadTitle,lead?.headline||issue?.title||"Tarihte Bugün");
-      setText(leadIntro,lead?.category||"Bu tarihin hafızasından seçilen kayıtlar.");
-      setText(leadBody,lead?.body||"Bu tarihli sayı yayımlandı. Ayrıntılı olay kayıtları aşağıda yer alıyor.");
-      if(leadDemo){leadDemo.hidden=true;leadDemo.textContent="";}
-    }else{
-      setText(leadTitle,"Geçmiş, her gün yeniden okunmayı bekler.");
-      setText(leadIntro,"Bu tarih için henüz yayımlanmış bir günlük sayı bulunmuyor.");
-      setText(leadBody,"Arşiv kayıtları hazırlandıkça bu sayfada doğrulanmış tarihî olaylar yer alacak.");
-      if(leadDemo){leadDemo.hidden=true;leadDemo.textContent="";}
-    }
     for(const [scope,id] of [["turkiye","turkiye"],["world","dunya"]]){
       const section=document.getElementById(id),holder=section?.querySelector(".placeholder-story");
       if(!holder)continue;
