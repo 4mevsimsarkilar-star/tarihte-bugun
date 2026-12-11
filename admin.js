@@ -108,11 +108,13 @@ function renderPromotion(){
  const eventLines=events.slice(0,3).map(x=>"• "+x.headline).join("\n");
  const born=people.filter(x=>x.record_type==="born").slice(0,5).map(x=>x.person_name);
  const died=people.filter(x=>x.record_type==="died").slice(0,5).map(x=>x.person_name);
- let caption="📰 TARİHTE BUGÜN — Geçmiş, her gün yeniden konuşuyor!\n\n"+label+" tarihinde tarihe iz bırakanlar ve yaşananlar:\n";
- if(eventLines)caption+="\n"+eventLines+"\n";
- if(born.length)caption+="\n🎂 Bugün doğanlar: "+born.join(", ")+"\n";
- if(died.length)caption+="\n🕯️ Bugün aramızdan ayrılanlar: "+died.join(", ")+"\n";
- if(!events.length&&!people.length)caption+="\nBugünün tarihî kayıtları henüz doğrulanmış ve yayıma açılmış değil. Yeni kayıtlar doğrulandıkça bu paylaşım güncellenecek.\n";
+ let caption="📰 TARİHTE BUGÜN — Geçmiş, her gün yeniden konuşuyor!\n";
+ if(events.length||people.length){
+  caption+="\n"+label+" tarihinde tarihe iz bırakanlar ve yaşananlar:\n";
+  if(eventLines)caption+="\n"+eventLines+"\n";
+  if(born.length)caption+="\n🎂 Bugün doğanlar: "+born.join(", ")+"\n";
+  if(died.length)caption+="\n🕯️ Bugün aramızdan ayrılanlar: "+died.join(", ")+"\n";
+ }
  caption+="\nTarihi birlikte hatırlayalım.\n👉 https://4mevsimsarkilar-star.github.io/tarihte-bugun/\n#TarihteBugün #Tarih #TarihîOlaylar";
  const preview='<pre class="promotion-caption" id="promotion-caption" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#fffaf0;border:1px solid #c3b18e;padding:14px;font:14px/1.65 \'Source Serif 4\';color:#29251f">'+esc(caption)+'</pre>';
  const actions='<div class="actions promotion-actions"><button type="button" data-social="copy">Metni kopyala</button><button type="button" data-social="facebook">Facebook</button><button type="button" data-social="x">X</button><button type="button" data-social="whatsapp">WhatsApp</button><button type="button" data-social="telegram">Telegram</button><button type="button" data-social="instagram" class="secondary">Instagram için kopyala</button><button type="button" data-social="nso">NSosyal / Diğer uygulamalar</button></div>';
