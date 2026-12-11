@@ -170,7 +170,7 @@ workspace.addEventListener("click",async e=>{
   const node=$("#promotion-caption"),caption=node?.textContent||"",url="https://4mevsimsarkilar-star.github.io/tarihte-bugun/",encoded=encodeURIComponent(caption),encodedUrl=encodeURIComponent(url),feedback=$("#promotion-feedback");
   const copyText=async()=>{try{await navigator.clipboard.writeText(caption);if(feedback)feedback.textContent="Paylaşım metni kopyalandı. İlgili uygulamada yapıştırabilirsiniz.";}catch{if(feedback)feedback.textContent="Kopyalama engellendi. Metni seçip elle kopyalayın."; }};
   if(b.dataset.social==="copy"||b.dataset.social==="instagram"){await copyText();return;}
-  if(b.dataset.social==="facebook"){window.open("https://www.facebook.com/sharer/sharer.php?u="+encodedUrl,"_blank");copyText().then(()=>{if(feedback)feedback.textContent="Facebook paylaşım penceresi açıldı. Metin panoya kopyalandı; gönderi alanına Ctrl+V ile yapıştırın.";});return;}
+  if(b.dataset.social==="facebook"){window.open("https://www.facebook.com/","_blank");copyText().then(()=>{if(feedback)feedback.textContent="Facebook ana sayfası açıldı. Metin panoya kopyalandı; “Ne düşünüyorsun?” alanına Ctrl+V ile yapıştırıp paylaşabilirsiniz.";});return;}
   if(b.dataset.social==="x"){window.open("https://x.com/intent/post?text="+encoded,"_blank","noopener,noreferrer");return;}
   if(b.dataset.social==="whatsapp"){window.open("https://wa.me/?text="+encoded,"_blank","noopener,noreferrer");return;}
   if(b.dataset.social==="telegram"){window.open("https://t.me/share/url?url="+encodedUrl+"&text="+encoded,"_blank","noopener,noreferrer");return;}
