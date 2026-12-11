@@ -145,3 +145,14 @@
 .counter-icon{margin-left:auto;color:#783d2e;font-size:18px;line-height:1}
 .date-picker-native{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px}
 @media(max-width:760px){.date-counter{min-width:205px;padding:6px 10px}.date-counter strong{font-size:12px}}
+
+
+/* Üst panelde dikkat çeken tarih seçimi */
+.topline{position:relative}
+.top-date-control{display:flex;align-items:center;position:relative;flex:0 0 auto}
+.top-date-button{border:2px solid #783d2e;background:#783d2e;color:#fff4df;padding:7px 13px;font:800 11px "Source Serif 4",serif;letter-spacing:1.1px;cursor:pointer;white-space:nowrap;box-shadow:0 0 0 2px #d7c29a,0 2px 8px #783d2e55;animation:dateSelectBlink 1s steps(2,start) infinite}
+.top-date-button:hover{background:#a04d35;transform:scale(1.04)}
+@keyframes dateSelectBlink{0%,49%{opacity:1;box-shadow:0 0 0 2px #d7c29a,0 0 13px #a33d25}50%,100%{opacity:.48;box-shadow:0 0 0 2px #d7c29a}}
+.date-picker-native{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px}
+@media(max-width:760px){.topline{gap:7px;flex-wrap:wrap}.topline>span:nth-child(3){display:none}.top-date-button{padding:6px 9px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.top-date-button{animation:none}}
