@@ -346,3 +346,8 @@ body{position:relative;background:#756b58}
 .name-columns li a{color:#76532d;text-decoration:none;border-bottom:1px dotted #b49a69}
 .name-columns li a:hover{color:#783d2e}
 @media(max-width:760px){.daily-culture{grid-template-columns:1fr;gap:13px;padding:18px 0}.names-card,.quote-card{grid-column:auto}.culture-card-inner{min-height:160px;padding:12px 14px}.names-card .culture-card-inner{min-height:170px}.culture-card h2{font-size:22px}.quote-card blockquote{font-size:18px}.name-columns{gap:12px}.name-columns>div+div{padding-left:12px}}
+
+
+/* Günün tarihî manşeti: başlık ölçülü kalsın, sayfayı kaplamasın */
+.lead-story h2{font-size:clamp(24px,3.1vw,36px)!important;line-height:1.2!important;letter-spacing:0!important;max-width:620px!important;overflow-wrap:anywhere}
+@media(max-width:760px){.lead-story h2{font-size:clamp(23px,6vw,30px)!important;line-height:1.22!important;max-width:100%!important}}
