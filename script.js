@@ -110,25 +110,15 @@ async function loadPublishedDate(dateValue){
     if(periodPressResult.error)throw periodPressResult.error;
     if(periodHistoryResult.error)throw periodHistoryResult.error;
     const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodPressItems=periodPressResult.data||[], periodHistoryEvents=periodHistoryResult.data||[];
-    const historyEventList=document.getElementById("gaste-events-list");
-    const historyEventDeck=document.getElementById("gaste-events-deck");
-    const historyEventSource=document.getElementById("gaste-events-source");
-    if(historyEventSource)historyEventSource.href="https://www.gastearsivi.com/tarihte-bugun";
-    if(historyEventDeck)historyEventDeck.textContent=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long"}).format(dateLabel)+" tarihinde Gaste Arşivi’nde listelenen tarihî olaylar.";
-    if(historyEventList){
-      historyEventList.replaceChildren();
-      if(periodHistoryEvents.length){
-        periodHistoryEvents.forEach(record=>{
-          const article=document.createElement("article");article.className="period-event-item";
-          const year=document.createElement("span");year.className="period-event-year";year.textContent=String(record.event_year);
-          const body=document.createElement("p");body.textContent=record.event_text;
-          const source=document.createElement("a");source.href=record.source_url;source.target="_blank";source.rel="noopener noreferrer";source.textContent="Kaynak ↗";
-          article.append(year,body,source);historyEventList.append(article);
-        });
-      }else{
-        const empty=document.createElement("p");empty.textContent="Seçilen gün için Gaste Arşivi’nde listelenmiş bir tarihî olay kaydı bulunamadı.";historyEventList.append(empty);
-      }
-    }
+    const isTurkishEvent=text=>/(türkiye|türk|ankara|istanbul|izmir|osmanlı|tbmm|chp|dp\\b|milli güvenlik|doğu illeri|birinci genel müfettişlik|türkçe)/i.test(text);
+    const existingEventKeys=new Set(events.map(e=>(e.headline||"").toLocaleLowerCase("tr").replace(/[^\\p{L}\\p{N}]+/gu," ").trim()));
+    periodHistoryEvents.forEach(record=>{
+      const headline=String(record.event_year)+" — "+record.event_text;
+      const key=headline.toLocaleLowerCase("tr").replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+      if(existingEventKeys.has(key))return;
+      events.push({id:"gaste-"+record.id,event_date:dateValue,country_scope:isTurkishEvent(record.event_text)?"turkiye":"world",headline,body:"Gaste Arşivi kaynak kaydı. Bağımsız tarihî doğrulama bekliyor.",category:"Arşiv kaydı",verification_status:"source_pending",source_url:record.source_url,source_name:record.source_name});
+      existingEventKeys.add(key);
+    });
     const pressGrid=document.getElementById("period-press-grid");
     const pressDeck=document.getElementById("period-press-deck");
     const pressSourceLink=document.getElementById("period-press-source-link");
@@ -212,10 +202,12 @@ async function loadPublishedDate(dateValue){
       const track=document.createElement("div");track.className="news-track";
       const makeCard=(ev,withShare=true)=>{
         const card=document.createElement("article");card.className="news-card";if(withShare)card.id="event-"+ev.id;
-        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":"OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR";
+        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":ev.source_name?("ARŞİV KAYDI • "+ev.source_name.toLocaleUpperCase("tr-TR")+" • DOĞRULAMA BEKLİYOR"):"OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR";
         const h=document.createElement("h3");h.textContent=ev.headline;
         const p=document.createElement("p");p.textContent=ev.body;
-        card.append(chip,h,p);if(withShare){card.append(makeQuickShare(ev.headline,ev.body,"event-"+ev.id));}return card;
+        card.append(chip,h,p);
+        if(ev.source_url){const source=document.createElement("a");source.className="event-source-link";source.href=ev.source_url;source.target="_blank";source.rel="noopener noreferrer";source.textContent="Kaynak kaydı ↗";card.append(source);}
+        if(withShare){card.append(makeQuickShare(ev.headline,ev.body,"event-"+ev.id));}return card;
       };
       records.forEach(ev=>track.append(makeCard(ev)));
       if(records.length>1){
