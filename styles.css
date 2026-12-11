@@ -309,3 +309,12 @@ body{position:relative;background:#756b58}
     margin: 12px auto !important;
   }
 }
+
+
+/* Masthead: arşiv duvarının taş-kahverengi tonu */
+.masthead{background:#8d7a5c;padding:22px 18px 16px;margin:0 -1px;color:#f5ecd9}
+.masthead .masthead-ornament,.masthead .eyebrow{color:#f5ecd9}
+.masthead h1{color:#fff4df;text-shadow:1px 2px 2px #30271988}
+.masthead .slogan{color:#f2e5ca}
+.masthead .masthead-bottom{color:#f5ecd9;border-color:#e0cfad}
+@media(max-width:760px){.masthead{padding:18px 12px 12px}}
