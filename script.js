@@ -46,6 +46,7 @@ async function loadPublishedDate(dateValue){
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
     const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
     const issueResult=await db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle();
+    loadIssueDirectory(db);
     if(issueResult.error)throw issueResult.error;
     const issue=issueResult.data;
     const [eventResult,peopleResult,archiveResult,readerResult,editorialResult]=await Promise.all([
@@ -187,6 +188,6 @@ async function loadPublishedDate(dateValue){
     if(hintNode)hintNode.textContent="Arşiv verileri şu anda yüklenemedi. Lütfen daha sonra yeniden deneyin.";
   }
 }
-loadPublishedDate(`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`);
+loadPublishedDate(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()));
 
 
