@@ -7,6 +7,27 @@ document.getElementById("date-long").textContent = fmt.format(now);
 document.getElementById("edition-date").textContent = `${now.getDate()} ${monthNames[now.getMonth()].toLocaleUpperCase("tr-TR")}`;
 document.getElementById("year").textContent = now.getFullYear();
 
+const istanbulToday = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const datePicker = document.getElementById("history-date-picker");
+const dateCounter = document.getElementById("date-counter");
+const dateCounterValue = document.getElementById("date-counter-value");
+if(datePicker) datePicker.value = istanbulToday;
+function updateDateCounter(value){
+  if(!value)return;
+  const selected = new Date(value+"T12:00:00");
+  dateCounterValue.textContent = `${selected.getDate()} · ${monthNames[selected.getMonth()].toLocaleUpperCase("tr-TR")} · ${selected.getFullYear()}`;
+}
+updateDateCounter(istanbulToday);
+dateCounter?.addEventListener("click",()=>{
+  if(datePicker?.showPicker) datePicker.showPicker();
+  else {datePicker?.focus();datePicker?.click();}
+});
+datePicker?.addEventListener("change",()=>{
+  if(!datePicker.value)return;
+  updateDateCounter(datePicker.value);
+  loadPublishedDate(datePicker.value);
+});
+
 /* Supabase'den yayımlanmış tarihî sayıyı yükle */
 async function loadPublishedDate(dateValue){
   const statusNode=document.getElementById("data-status");
@@ -15,6 +36,8 @@ async function loadPublishedDate(dateValue){
   const dateLabel=new Date(dateValue+"T12:00:00");
   const fmtDate=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(dateLabel);
   setText(document.getElementById("edition-date"),fmtDate.toLocaleUpperCase("tr-TR"));
+  setText(document.getElementById("date-long"),fmtDate);
+  updateDateCounter(dateValue);
   try{
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
     const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
