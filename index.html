@@ -23,7 +23,7 @@
     </header>
 
     <nav class="main-nav" aria-label="Ana menü">
-      <a href="#ana-manset">Ana Sayfa</a><a href="#turkiye">Türkiye’de Bugün</a><a href="#dunya">Dünyada Bugün</a><a href="#kisiler">Tarihin İnsanları</a><a href="#tanik">O Günün Tanığı</a><a href="#murekkep">Mürekkebin İzinde</a><a href="#arsiv">Günlük Arşiv</a><a href="auth.html">Üye Girişi</a>
+      <a href="#ana-manset">Ana Sayfa</a><a href="#turkiye">Türkiye’de Bugün</a><a href="#dunya">Dünyada Bugün</a><a href="#kisiler">Tarihin İnsanları</a><a href="#tanik">O Günün Tanığı</a><a href="#murekkep">Mürekkebin İzinde</a><a href="#arsiv">Günlük Gazeteler</a><a href="auth.html">Üye Girişi</a>
     </nav>
 
     <main>
@@ -104,8 +104,10 @@
       </section>
 
       <section class="archive-section" id="arsiv">
-        <div class="section-head"><span>04</span><h2>Günlük Tarih Arşivi</h2></div>
-        <p class="section-deck">Takvimden bir gün seçin; o tarihin gazete sayfasına ulaşın.</p>
+        <div class="section-head"><span>04</span><h2>Günlük Gazeteler</h2></div>
+        <p class="section-deck">Her gün otomatik hazırlanan tarih sayıları burada birikir. Bir tarihe dokunarak o günün gazetesini açın.</p>
+        <div class="issue-directory" id="issue-directory" aria-live="polite"><p>Günlük gazete listesi yükleniyor…</p></div>
+        <h3 class="archive-calendar-title">Takvimden tarih seç</h3>
         <div class="calendar">
           <div class="calendar-head"><button id="prev-month" aria-label="Önceki ay">‹</button><strong id="month-name">Aralık 2026</strong><button id="next-month" aria-label="Sonraki ay">›</button></div>
           <div class="weekdays"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
@@ -118,6 +120,6 @@
     </main>
     <footer><div class="footer-mark">Tarihte Bugün</div><p>Zamanın Hafızası, Tarihin Tanıklığı</p><div class="footer-links"><a href="#kaynak-notu">Yayın ilkeleri</a><a href="#murekkep">Okur köşesi</a><a href="#arsiv">Arşiv</a></div><small>© <span id="year"></span> Tarihte Bugün • İlk tasarım sürümü</small></footer>
   </div>
-  <script src="script.js?v=8"></script>
+  <script src="script.js?v=9"></script>
 </body>
 </html>
