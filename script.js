@@ -126,7 +126,7 @@ async function loadPublishedDate(dateValue){
         }
       }
     }
-    const isTurkishEvent=text=>/(türkiye|türk|turkey|turkish|ankara|istanbul|izmir|bursa|edirne|konya|samsun|erzurum|sivas|çanakkale|sakarya|amasya|trabzon|adana|antalya|diyarbakır|van|urfa|gaziantep|eskişehir|kayseri|osmanlı|ottoman|selçuklu|seljuk|tbmm|meclis|atatürk|mustafa kemal|ismet inönü|adnan menderes|cumhuriyet|kurtuluş savaşı|milli mücadele|büyük taarruz|lozan|misak|saltanat|hilafet|chp|dp\\b|milli güvenlik|doğu illeri|birinci genel müfettişlik|türkçe)/i.test(text);
+    const isTurkishEvent=text=>/(türkiye|türk|turkey|turkish|ankara|istanbul|izmir|bursa|edirne|konya|samsun|erzurum|sivas|çanakkale|sakarya|amasya|trabzon|adana|antalya|diyarbakır|van|urfa|gaziantep|eskişehir|kayseri|osmanlı|ottoman|selçuklu|seljuk|tbmm|türkiye büyük millet meclisi|meclis-i mebusan|atatürk|mustafa kemal|ismet inönü|adnan menderes|cumhuriyet halk partisi|türkiye cumhuriyeti|kurtuluş savaşı|milli mücadele|büyük taarruz|lozan|misak|saltanat|hilafet|demokratik toplum partisi|anayasa mahkemesi|millî güvenlik kurulu|milli güvenlik kurulu|doğu illeri|genel müfettişlik|fikir ve sanat eserleri kanunu|hürriyet gazetesi|necati?gil|ahmet oktay|bebek maksim|yerel seçim|chp|dp\\b)/i.test(text);
     const existingEventKeys=new Set(events.map(e=>(e.headline||"").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu," ").trim()));
     periodHistoryEvents.forEach(record=>{
       const headline=String(record.event_year)+" — "+record.event_text;
