@@ -210,3 +210,14 @@
 .news-card .share-actions{margin-top:5px}
 .news-card .share-link{width:23px;height:21px;min-width:23px;font-size:10px}
 @media(max-width:600px){.edition-share{align-items:center;gap:6px}.edition-share .share-actions{width:auto}.edition-share>strong{font-size:9px}.share-actions{gap:3px}}
+
+/* Paylaş menüsü tıklanınca düğmenin hemen altında açılır */
+.share-dropdown{position:relative;display:inline-flex;align-items:center;flex-wrap:nowrap;margin-top:0!important}
+.share-trigger{min-width:0;width:auto!important;height:auto!important;padding:5px 9px!important;font-size:11px!important;white-space:nowrap}
+.share-menu{position:absolute;z-index:1000;top:calc(100% + 5px);left:0;min-width:178px;display:flex;flex-direction:column;padding:5px;background:#f5ecd9;border:1px solid #a99570;box-shadow:0 5px 14px rgba(35,25,15,.2)}
+.share-menu[hidden]{display:none}
+.share-menu-item{display:block;width:100%;padding:8px 10px;border:0;border-bottom:1px solid rgba(169,149,112,.35);background:transparent;color:#29251f;text-align:left;text-decoration:none;font:600 12px "Source Serif 4";cursor:pointer}
+.share-menu-item:last-child{border-bottom:0}
+.share-menu-item:hover{background:#783d2e;color:#fff4df}
+.news-card .share-dropdown{margin-top:5px!important}
+.news-card .share-trigger{padding:4px 8px!important;font-size:10px!important}
