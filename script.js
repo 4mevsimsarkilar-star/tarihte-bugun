@@ -7,36 +7,6 @@ document.getElementById("date-long").textContent = fmt.format(now);
 document.getElementById("edition-date").textContent = `${now.getDate()} ${monthNames[now.getMonth()].toLocaleUpperCase("tr-TR")}`;
 document.getElementById("year").textContent = now.getFullYear();
 
-let shownYear = now.getFullYear(), shownMonth = now.getMonth();
-const daysEl = document.getElementById("calendar-days");
-const monthEl = document.getElementById("month-name");
-const hint = document.getElementById("calendar-hint");
-function drawCalendar(){
-  monthEl.textContent = `${monthNames[shownMonth]} ${shownYear}`;
-  daysEl.innerHTML = "";
-  const first = new Date(shownYear,shownMonth,1);
-  const offset = (first.getDay()+6)%7;
-  const count = new Date(shownYear,shownMonth+1,0).getDate();
-  for(let i=0;i<offset;i++){const blank=document.createElement("span");daysEl.append(blank);}
-  for(let day=1;day<=count;day++){
-    const b=document.createElement("button");
-    b.type="button"; b.textContent=day;
-    if(day===now.getDate()&&shownMonth===now.getMonth()&&shownYear===now.getFullYear()) b.classList.add("today");
-    b.addEventListener("click",()=>{
-      document.querySelectorAll(".days button").forEach(x=>x.classList.remove("selected"));
-      b.classList.add("selected");
-      hint.textContent=`${day} ${monthNames[shownMonth]} ${shownYear} tarihli sayı yükleniyor…`;
-      loadPublishedDate(`${shownYear}-${String(shownMonth+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`);
-    });
-    daysEl.append(b);
-  }
-}
-document.getElementById("prev-month").addEventListener("click",()=>{shownMonth--;if(shownMonth<0){shownMonth=11;shownYear--;}drawCalendar();});
-document.getElementById("next-month").addEventListener("click",()=>{shownMonth++;if(shownMonth>11){shownMonth=0;shownYear++;}drawCalendar();});
-drawCalendar();
-
-
-
 async function loadIssueDirectory(db){
   const holder=document.getElementById("issue-directory");
   if(!holder)return;
@@ -47,7 +17,7 @@ async function loadIssueDirectory(db){
     if(!data?.length){const p=document.createElement("p");p.textContent="Otomasyon günlük sayıları oluşturdukça tarihler burada listelenecek.";holder.append(p);return;}
     data.forEach(issue=>{
       const button=document.createElement("button");button.type="button";button.className="issue-link";
-      const label=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(new Date(issue.issue_date+"T12:00:00"));
+      const label=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"short",year:"numeric"}).format(new Date(issue.issue_date+"T12:00:00"));
       const strong=document.createElement("strong");strong.textContent=label;
       const span=document.createElement("span");span.textContent=issue.title||"Tarihte Bugün";
       button.append(strong,span);
@@ -63,6 +33,8 @@ async function loadIssueDirectory(db){
 
 /* Supabase'den yayımlanmış tarihî sayıyı yükle */
 async function loadPublishedDate(dateValue){
+  const statusNode=document.getElementById("data-status");
+  if(statusNode)statusNode.textContent="Tarihî kayıtlar yükleniyor…";
   const setText=(node,value)=>{if(node)node.textContent=value||"";};
   const dateLabel=new Date(dateValue+"T12:00:00");
   const fmtDate=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(dateLabel);
@@ -87,6 +59,7 @@ async function loadPublishedDate(dateValue){
     if(readerResult.error)throw readerResult.error;
     if(editorialResult.error)throw editorialResult.error;
     const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[];
+    if(statusNode)statusNode.textContent=`${fmtDate} • ${events.length} tarihî olay, ${people.length} kişi kaydı. Doğrulama bekleyenler ayrıca işaretlidir.`;
     const lead=events[0];
     const leadTitle=document.querySelector(".lead-story h2"),leadIntro=document.querySelector(".lead-story .lead-intro"),leadBody=document.querySelector(".lead-story .story-text"),leadDemo=document.querySelector(".lead-story .demo-note");
     if(issue||lead){
@@ -209,6 +182,8 @@ async function loadPublishedDate(dateValue){
     if(hintNode)hintNode.textContent=issue||events.length||people.length?fmtDate+" tarihli arşiv kayıtları görüntüleniyor. Doğrulama bekleyen kayıtlar ayrıca işaretlenmiştir.":"Bu tarih için henüz arşiv kaydı bulunmuyor.";
   }catch(error){
     console.error("Tarihî sayı yüklenemedi:",error);
+    const statusNode=document.getElementById("data-status");
+    if(statusNode)statusNode.textContent="Tarihî kayıtlar yüklenemedi: "+(error?.message||"Bağlantı hatası");
     const hintNode=document.getElementById("calendar-hint");
     if(hintNode)hintNode.textContent="Arşiv verileri şu anda yüklenemedi. Lütfen daha sonra yeniden deneyin.";
   }
