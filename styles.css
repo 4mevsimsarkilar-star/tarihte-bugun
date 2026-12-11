@@ -284,13 +284,6 @@ body{position:relative;background:#756b58}
 
 
 /* Gaste Arşivi günlük tarihî olay listesi */
-.period-events{padding:27px 0 25px;border-bottom:3px double var(--rule)}
-.period-events-head{gap:12px;flex-wrap:wrap}
-.period-events-head>a{margin-left:auto;color:var(--red);font-size:11px;text-decoration:none}
-.period-events-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;margin-top:14px}
-.period-event-item{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px 12px;align-items:start;padding:13px 0;border-bottom:1px solid rgba(100,78,45,.22)}
-.period-event-year{font:700 18px "Playfair Display",Georgia,serif;color:var(--red)}
-.period-event-item p{font:15px/1.55 "Source Serif 4",Georgia,serif;margin:0}
-.period-event-item>a{grid-column:2;font-size:10px;color:var(--red);text-decoration:none}
-.period-events-note{font:italic 10px/1.5 "Source Serif 4",serif;color:var(--muted);margin:14px 0 0}
 @media(max-width:760px){.period-events-list{grid-template-columns:1fr}.period-events-head>a{margin-left:0;width:100%}.period-event-item{grid-template-columns:48px minmax(0,1fr)}.period-event-item p{font-size:14px}}
+
+.event-source-link{display:inline-block;margin-top:5px;color:var(--red);font-size:10px;text-decoration:none;border-bottom:1px dotted currentColor}.event-source-link:hover{text-decoration:underline}
