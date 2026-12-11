@@ -14,7 +14,7 @@ const calendarDays = document.getElementById("calendar-days");
 const calendarMonth = document.getElementById("calendar-month");
 let calendarCursor = new Date(istanbulToday+"T12:00:00");
 const requestedDate = new URLSearchParams(window.location.search).get("date");
-let selectedHistoryDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(requestedDate||"") ? requestedDate : istanbulToday;
+let selectedHistoryDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate||"") ? requestedDate : istanbulToday;
 function isoLocalDate(date){return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");}
 function updateDateCounter(value){
  if(!value)return; selectedHistoryDate=value;
@@ -27,7 +27,7 @@ function updateDateCounter(value){
 function pageShareUrl(anchor=""){const u=new URL(window.location.href);u.searchParams.set("date",selectedHistoryDate);u.hash=anchor;return u.toString();}
 function makeShareTools(title,description="",anchor=""){
  const wrap=document.createElement("div");wrap.className="share-actions";
- const url=pageShareUrl(anchor),message=[title,description,url].filter(Boolean).join("\\n");
+ const url=pageShareUrl(anchor),message=[title,description,url].filter(Boolean).join("\n");
  const links=[
   ["WhatsApp","https://wa.me/?text="+encodeURIComponent(message),"whatsapp"],
   ["Facebook","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url),"facebook"],
@@ -158,8 +158,8 @@ async function loadPublishedDate(dateValue){
       }
       const viewport=document.createElement("div");viewport.className="news-viewport";
       const track=document.createElement("div");track.className="news-track";
-      const makeCard=ev=>{
-        const card=document.createElement("article");card.className="news-card";
+      const makeCard=(ev,withShare=true)=>{
+        const card=document.createElement("article");card.className="news-card";if(withShare)card.id="event-"+ev.id;
         const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":"OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR";
         const h=document.createElement("h3");h.textContent=ev.headline;
         const p=document.createElement("p");p.textContent=ev.body;
