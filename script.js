@@ -13,14 +13,34 @@ const calendarPanel = document.getElementById("history-calendar");
 const calendarDays = document.getElementById("calendar-days");
 const calendarMonth = document.getElementById("calendar-month");
 let calendarCursor = new Date(istanbulToday+"T12:00:00");
-let selectedHistoryDate = istanbulToday;
+const requestedDate = new URLSearchParams(window.location.search).get("date");
+let selectedHistoryDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(requestedDate||"") ? requestedDate : istanbulToday;
 function isoLocalDate(date){return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");}
 function updateDateCounter(value){
  if(!value)return; selectedHistoryDate=value;
+ const shareUrl=new URL(window.location.href);shareUrl.searchParams.set("date",value);history.replaceState(null,"",shareUrl.pathname+shareUrl.search+shareUrl.hash);
+ renderEditionShare();
  const selected=new Date(value+"T12:00:00");
  dateCounter.textContent="✦ "+selected.getDate()+" "+monthNames[selected.getMonth()].toLocaleUpperCase("tr-TR")+" "+selected.getFullYear()+" ▾";
  dateCounter.setAttribute("aria-label","Takvimden tarih seç: "+selected.getDate()+" "+monthNames[selected.getMonth()]+" "+selected.getFullYear());
 }
+function pageShareUrl(anchor=""){const u=new URL(window.location.href);u.searchParams.set("date",selectedHistoryDate);u.hash=anchor;return u.toString();}
+function makeShareTools(title,description="",anchor=""){
+ const wrap=document.createElement("div");wrap.className="share-actions";
+ const url=pageShareUrl(anchor),message=[title,description,url].filter(Boolean).join("\\n");
+ const links=[
+  ["WhatsApp","https://wa.me/?text="+encodeURIComponent(message),"whatsapp"],
+  ["Facebook","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url),"facebook"],
+  ["X","https://twitter.com/intent/tweet?text="+encodeURIComponent(title+" "+description)+"&url="+encodeURIComponent(url),"x"],
+  ["Telegram","https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(title+" "+description),"telegram"],
+  ["E-posta","mailto:?subject="+encodeURIComponent(title)+"&body="+encodeURIComponent(message),"email"]
+ ];
+ links.forEach(([label,href,kind])=>{const a=document.createElement("a");a.className="share-link share-"+kind;a.href=href;a.textContent=label;if(kind!=="email"){a.target="_blank";a.rel="noopener noreferrer";}wrap.append(a);});
+ const copy=document.createElement("button");copy.type="button";copy.className="share-link share-copy";copy.textContent="Bağlantıyı kopyala";
+ copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);copy.textContent="Kopyalandı ✓";}catch{const field=document.createElement("textarea");field.value=url;document.body.append(field);field.select();try{document.execCommand("copy");copy.textContent="Kopyalandı ✓";}catch{copy.textContent="Kopyalanamadı";}field.remove();}setTimeout(()=>copy.textContent="Bağlantıyı kopyala",1800);});
+ wrap.append(copy);return wrap;
+}
+function renderEditionShare(){const host=document.querySelector("#edition-share .share-actions");if(host){host.replaceWith(makeShareTools("Tarihte Bugün • "+selectedHistoryDate));}}
 function renderHistoryCalendar(){
  const year=calendarCursor.getFullYear(),month=calendarCursor.getMonth();
  calendarMonth.textContent=monthNames[month]+" "+year;calendarDays.innerHTML="";
@@ -143,11 +163,11 @@ async function loadPublishedDate(dateValue){
         const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":"OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR";
         const h=document.createElement("h3");h.textContent=ev.headline;
         const p=document.createElement("p");p.textContent=ev.body;
-        card.append(chip,h,p);return card;
+        card.append(chip,h,p);if(withShare)card.append(makeShareTools(ev.headline,ev.body,"event-"+ev.id));return card;
       };
       records.forEach(ev=>track.append(makeCard(ev)));
       if(records.length>1){
-        records.forEach(ev=>{const clone=makeCard(ev);clone.setAttribute("aria-hidden","true");track.append(clone);});
+        records.forEach(ev=>{const clone=makeCard(ev,false);clone.setAttribute("aria-hidden","true");track.append(clone);});
         track.style.setProperty("--news-duration",Math.max(32,records.length*12)+"s");
       }else track.classList.add("is-static");
       viewport.append(track);
@@ -277,6 +297,6 @@ async function loadPublishedDate(dateValue){
     if(hintNode)hintNode.textContent="Arşiv verileri şu anda yüklenemedi. Lütfen daha sonra yeniden deneyin.";
   }
 }
-loadPublishedDate(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()));
+updateDateCounter(selectedHistoryDate);renderEditionShare();loadPublishedDate(selectedHistoryDate);
 
 
