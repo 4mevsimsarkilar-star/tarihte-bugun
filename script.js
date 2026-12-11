@@ -8,21 +8,47 @@ document.getElementById("edition-date").textContent = `${now.getDate()} ${monthN
 document.getElementById("year").textContent = now.getFullYear();
 
 const istanbulToday = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-const datePicker = document.getElementById("history-date-picker");
 const dateCounter = document.getElementById("date-counter");
-if(datePicker) datePicker.value = istanbulToday;
-dateCounter?.addEventListener("click",()=>{ try { if(typeof datePicker?.showPicker==="function") datePicker.showPicker(); else { datePicker?.focus(); datePicker?.click(); } } catch(error) { datePicker?.focus(); } });
+const calendarPanel = document.getElementById("history-calendar");
+const calendarDays = document.getElementById("calendar-days");
+const calendarMonth = document.getElementById("calendar-month");
+let calendarCursor = new Date(istanbulToday+"T12:00:00");
+let selectedHistoryDate = istanbulToday;
+function isoLocalDate(date){return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");}
 function updateDateCounter(value){
-  if(!value)return;
-  const selected = new Date(value+"T12:00:00");
-  dateCounter?.setAttribute("aria-label",`Takvimden tarih seç: ${selected.getDate()} ${monthNames[selected.getMonth()]} ${selected.getFullYear()}`);
+ if(!value)return; selectedHistoryDate=value;
+ const selected=new Date(value+"T12:00:00");
+ dateCounter.textContent="✦ "+selected.getDate()+" "+monthNames[selected.getMonth()].toLocaleUpperCase("tr-TR")+" "+selected.getFullYear()+" ▾";
+ dateCounter.setAttribute("aria-label","Takvimden tarih seç: "+selected.getDate()+" "+monthNames[selected.getMonth()]+" "+selected.getFullYear());
 }
-updateDateCounter(istanbulToday);
-datePicker?.addEventListener("change",()=>{
-  if(!datePicker.value)return;
-  updateDateCounter(datePicker.value);
-  loadPublishedDate(datePicker.value);
+function renderHistoryCalendar(){
+ const year=calendarCursor.getFullYear(),month=calendarCursor.getMonth();
+ calendarMonth.textContent=monthNames[month]+" "+year;calendarDays.innerHTML="";
+ const offset=(new Date(year,month,1).getDay()+6)%7,count=new Date(year,month+1,0).getDate();
+ for(let i=0;i<offset;i++){const blank=document.createElement("span");blank.className="empty";calendarDays.append(blank);}
+ for(let day=1;day<=count;day++){
+  const value=isoLocalDate(new Date(year,month,day)),button=document.createElement("button");
+  button.type="button";button.textContent=day;button.dataset.date=value;
+  if(value===selectedHistoryDate)button.classList.add("selected");
+  if(value===istanbulToday)button.classList.add("today");
+  calendarDays.append(button);
+ }
+}
+dateCounter?.addEventListener("click",()=>{
+ const opening=calendarPanel.hidden;calendarPanel.hidden=!opening;
+ dateCounter.setAttribute("aria-expanded",String(opening));if(opening)renderHistoryCalendar();
 });
+document.getElementById("calendar-prev")?.addEventListener("click",()=>{calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth()-1,1);renderHistoryCalendar();});
+document.getElementById("calendar-next")?.addEventListener("click",()=>{calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth()+1,1);renderHistoryCalendar();});
+calendarDays?.addEventListener("click",event=>{
+ const button=event.target.closest("button[data-date]");if(!button)return;
+ const value=button.dataset.date;calendarPanel.hidden=true;dateCounter.setAttribute("aria-expanded","false");
+ updateDateCounter(value);loadPublishedDate(value);
+});
+document.addEventListener("click",event=>{
+ if(calendarPanel&&!calendarPanel.hidden&&!event.target.closest(".nav-date-control")){calendarPanel.hidden=true;dateCounter.setAttribute("aria-expanded","false");}
+});
+updateDateCounter(istanbulToday);
 
 /* Supabase'den yayımlanmış tarihî sayıyı yükle */
 async function loadPublishedDate(dateValue){
