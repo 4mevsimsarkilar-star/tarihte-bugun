@@ -170,7 +170,7 @@ async function loadPublishedDate(dateValue){
         const sourceRows=rows.map(row=>({
           id:row[col("id")],name:row[col("name_tr")],year:Number(row[col("year")]),
           type:row[col("type_tr")],sultan:row[col("sultan_tr")],source:row[col("source_url")]
-        })).filter(x=>x.name&&Number.isFinite(x.year)&&x.year>=1200&&x.year<=2026);
+        })).filter(x=>x.name&&Number.isFinite(x.year)&&String(x.year)!=="0"&&x.year>=1200&&x.year<=2026);
         if(sourceRows.length){
           const seed=(Number(dateValue.slice(5,7))*31+Number(dateValue.slice(8,10)))%sourceRows.length;
           const selected=Array.from({length:6},(_,i)=>sourceRows[(seed+i*7)%sourceRows.length]);
