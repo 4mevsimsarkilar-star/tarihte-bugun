@@ -93,13 +93,12 @@ async function loadPublishedDate(dateValue){
     const issueResult=await db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle();
     if(issueResult.error)throw issueResult.error;
     const issue=issueResult.data;
-    const [eventResult,peopleResult,archiveResult,readerResult,editorialResult,periodPressResult,periodHistoryResult]=await Promise.all([
+    const [eventResult,peopleResult,archiveResult,readerResult,editorialResult,periodHistoryResult]=await Promise.all([
       db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).order("created_at",{ascending:true}),
       db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name"),
       issue ? db.from("archive_items").select("id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null}),
       db.from("reader_submissions").select("id,nickname,title,body,category,created_at,user_id").eq("status","approved").order("created_at",{ascending:false}),
       db.from("newspaper_content").select("id,section_key,title,body,source_url").eq("status","published").order("published_at",{ascending:false}),
-      db.from("period_press_items").select("id,archive_date,newspaper_name,source_url,source_name").eq("archive_date",dateValue).order("newspaper_name",{ascending:true}).limit(30),
       db.from("period_history_events").select("id,day_month,event_year,event_text,source_url,source_name").eq("day_month",dateValue.slice(5)).order("event_year",{ascending:true}).limit(100)
     ]);
     if(eventResult.error)throw eventResult.error;
@@ -107,9 +106,8 @@ async function loadPublishedDate(dateValue){
     if(archiveResult.error)throw archiveResult.error;
     if(readerResult.error)throw readerResult.error;
     if(editorialResult.error)throw editorialResult.error;
-    if(periodPressResult.error)throw periodPressResult.error;
     if(periodHistoryResult.error)throw periodHistoryResult.error;
-    const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodPressItems=periodPressResult.data||[], periodHistoryEvents=periodHistoryResult.data||[];
+    const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[];
     const eventIds=events.map(e=>e.id);
     let eventSourceMap=new Map();
     if(eventIds.length){
@@ -137,28 +135,6 @@ async function loadPublishedDate(dateValue){
       events.push({id:"gaste-"+record.id,event_date:dateValue,country_scope:isTurkishEvent(record.event_text)?"turkiye":"world",headline,body:"Gaste Arşivi kaynak kaydı. Bağımsız tarihî doğrulama bekliyor.",category:"Arşiv kaydı",verification_status:"source_pending",source_url:record.source_url,source_name:record.source_name});
       existingEventKeys.add(key);
     });
-    const pressGrid=document.getElementById("period-press-grid");
-    const pressDeck=document.getElementById("period-press-deck");
-    const pressSourceLink=document.getElementById("period-press-source-link");
-    if(pressSourceLink)pressSourceLink.href="https://www.gastearsivi.com/tarih/"+dateValue;
-    if(pressDeck)pressDeck.textContent=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(dateLabel)+" tarihli gazete kayıtları. Liste her gün Gaste Arşivi’nden otomatik güncellenir.";
-    if(pressGrid){
-      pressGrid.replaceChildren();
-      if(periodPressItems.length){
-        periodPressItems.forEach(record=>{
-          const card=document.createElement("article");card.className="period-press-card";
-          const copy=document.createElement("div");copy.className="period-press-copy";
-          const chip=document.createElement("span");chip.className="date-chip";chip.textContent="ARŞİV KAYDI • "+new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(new Date(record.archive_date+"T12:00:00")).toLocaleUpperCase("tr-TR");
-          const heading=document.createElement("h3");heading.textContent=record.newspaper_name;
-          const description=document.createElement("p");description.textContent="Bu tarihe ait gazete kaydı Gaste Arşivi’nde görüntülenebilir.";
-          const link=document.createElement("a");link.href=record.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Orijinal gazete sayfasını aç ↗";
-          copy.append(chip,heading,description,link);card.append(copy);pressGrid.append(card);
-        });
-      }else{
-        const empty=document.createElement("p");empty.className="period-press-empty";empty.textContent="Seçilen tarih için otomatik listede gazete kaydı bulunamadı. Gaste Arşivi’nde aynı tarihi doğrudan inceleyebilirsiniz.";
-        const link=document.createElement("a");link.href="https://www.gastearsivi.com/tarih/"+dateValue;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Gaste Arşivi’nde bu tarihi aç ↗";empty.append(" ",link);pressGrid.append(empty);
-      }
-    }
     const engravingStory=document.getElementById("engraving-story");
     if(engravingStory){
       const engraving=document.querySelector(".engraving");
