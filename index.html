@@ -9,11 +9,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Source+Serif+4:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <div class="paper">
-    <div class="topline"><span>HAFIZANIN SAYFALARI</span><span id="today-label">10 ARALIK 2026 • PERŞEMBE</span><span>İLK SAYI • DİJİTAL ARŞİV</span></div>
+    <div class="topline"><span>HAFIZANIN SAYFALARI</span><span id="today-label">10 ARALIK 2026 • PERŞEMBE</span><span>İLK SAYI • DİJİTAL ARŞİV</span><div class="top-date-control"><button class="top-date-button" id="date-counter" type="button" aria-label="Takvimden tarih seç">✦ TARİH SEÇ ✦</button><input id="history-date-picker" class="date-picker-native" type="date" aria-label="Arşiv tarihi seç"></div></div>
     <header class="masthead">
       <div class="masthead-ornament">❧ ✦ ❧</div>
       <p class="eyebrow">TARİHİN HER GÜNÜNDE BİR İZ VARDIR</p>
@@ -28,7 +28,6 @@
 
     <main>
       <div class="edition-line"><span>BUGÜNÜN TARİH SAYFASI</span><span>—</span><span id="edition-date">10 ARALIK</span></div>
-      <div class="date-counter-wrap"><button class="date-counter" id="date-counter" type="button" aria-label="Takvimden tarih seç"><span class="counter-caption">TARİHİ DEĞİŞTİR</span><strong id="date-counter-value">11 · ARALIK · 2026</strong><span class="counter-icon" aria-hidden="true">▦</span></button><input id="history-date-picker" class="date-picker-native" type="date" aria-label="Arşiv tarihi seç"></div>
       <p class="data-status" id="data-status" role="status">Tarihî kayıtlar yükleniyor…</p>
       <section class="lead-grid" id="ana-manset">
         <article class="lead-story">
@@ -74,6 +73,6 @@
     </main>
     <footer><div class="footer-mark">Tarihte Bugün</div><p>Zamanın Hafızası, Tarihin Tanıklığı</p><div class="footer-links"><a href="#kaynak-notu">Yayın ilkeleri</a><a href="#murekkep">Okur köşesi</a></div><small>© <span id="year"></span> Tarihte Bugün • İlk tasarım sürümü</small></footer>
   </div>
-  <script src="script.js?v=16"></script>
+  <script src="script.js?v=17"></script>
 </body>
 </html>
