@@ -36,7 +36,21 @@ async function loadPublishedDate(dateValue){
     const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[];
     const engravingStory=document.getElementById("engraving-story");
     if(engravingStory){
-      const manualSlice=editorialItems.find(x=>x.section_key==="historical_slice");
+      const engraving=document.querySelector(".engraving");
+      const engravingImage=archiveItems.find(x=>x.media_url && x.origin_url);
+      if(engraving){
+        engraving.classList.toggle("has-photo",!!engravingImage);
+        engraving.querySelector(".engraving-photo")?.remove();
+        if(engravingImage){
+          const photo=document.createElement("img");
+          photo.className="engraving-photo";
+          photo.src=engravingImage.media_url;
+          photo.alt=engravingImage.title||"Tarihten bir arşiv fotoğrafı";
+          photo.loading="eager";
+          photo.onerror=()=>{photo.remove();engraving.classList.remove("has-photo");};
+          engraving.prepend(photo);
+        }
+      }
       const candidates=events.filter(e=>e.headline && !/(bomb|patlama|saldır|katliam|cinayet|öldür|şehit|savaş|işgal|intihar|terör)/i.test(e.headline));
       const chosen=candidates[0]||events[0];
       engravingStory.replaceChildren();
