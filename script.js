@@ -124,19 +124,8 @@ async function renderDailyCulture(){
  if(wordNode)wordNode.textContent=word.charAt(0).toLocaleUpperCase("tr-TR")+word.slice(1);
  if(linkNode)linkNode.href="https://sozluk.gov.tr/?ara="+encodeURIComponent(word);
  if(meaningNode)meaningNode.textContent=fallbackMeaning;
- try{
-  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  const publicKey="sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG";
-  const endpoint="https://milxvgtcxyfeowhfhvej.supabase.co/rest/v1/daily_tdk_words?select=word,meaning,source_url&word_date=eq."+today+"&limit=1";
-  const response=await fetch(endpoint,{headers:{apikey:publicKey,Authorization:"Bearer "+publicKey},cache:"no-store"});
-  if(!response.ok)throw new Error("Günün TDK kaydı alınamadı: HTTP "+response.status);
-  const rows=await response.json(),daily=Array.isArray(rows)?rows[0]:null;
-  if(daily?.word&&daily?.meaning){
-   if(wordNode)wordNode.textContent=daily.word.charAt(0).toLocaleUpperCase("tr-TR")+daily.word.slice(1);
-   if(meaningNode)meaningNode.textContent=daily.meaning;
-   if(linkNode)linkNode.href=daily.source_url||("https://sozluk.gov.tr/?ara="+encodeURIComponent(daily.word));
-  }
- }catch(error){console.warn("Günün otomatik TDK kaydı şu an alınamadı; mevcut kelime korunuyor:",error);}
+
+ // İsimleri önce ekrana bas: TDK ağ isteği beklese bile isim alanları boş kalmasın.
  function fillDailyName(targetId,list,sourceUrl,sourceLabel){
   const target=document.getElementById(targetId);if(!target)return;
   target.replaceChildren();
@@ -155,6 +144,21 @@ async function renderDailyCulture(){
  }
  fillDailyName("daily-girl-names",dailyGirls,"https://www.sihirliyolculuk.com/blog/isimler-sozlugu/kiz-isimleri","Sihirli Yolculuk");
  fillDailyName("daily-boy-names",dailyBoys,"https://www.sihirliyolculuk.com/blog/isimler-sozlugu/erkek-isimleri","Sihirli Yolculuk");
+
+ // Günün kelimesinin TDK kaydı ayrıca yüklenir; bu istek isimleri bekletmez.
+ try{
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const publicKey="sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG";
+  const endpoint="https://milxvgtcxyfeowhfhvej.supabase.co/rest/v1/daily_tdk_words?select=word,meaning,source_url&word_date=eq."+today+"&limit=1";
+  const response=await fetch(endpoint,{headers:{apikey:publicKey,Authorization:"Bearer "+publicKey},cache:"no-store"});
+  if(!response.ok)throw new Error("Günün TDK kaydı alınamadı: HTTP "+response.status);
+  const rows=await response.json(),daily=Array.isArray(rows)?rows[0]:null;
+  if(daily?.word&&daily?.meaning){
+   if(wordNode)wordNode.textContent=daily.word.charAt(0).toLocaleUpperCase("tr-TR")+daily.word.slice(1);
+   if(meaningNode)meaningNode.textContent=daily.meaning;
+   if(linkNode)linkNode.href=daily.source_url||("https://sozluk.gov.tr/?ara="+encodeURIComponent(daily.word));
+  }
+ }catch(error){console.warn("Günün otomatik TDK kaydı şu an alınamadı; mevcut kelime korunuyor:",error);}
 }
 renderDailyCulture();
 
