@@ -110,11 +110,11 @@ async function loadPublishedDate(dateValue){
     if(periodPressResult.error)throw periodPressResult.error;
     if(periodHistoryResult.error)throw periodHistoryResult.error;
     const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodPressItems=periodPressResult.data||[], periodHistoryEvents=periodHistoryResult.data||[];
-    const isTurkishEvent=text=>/(türkiye|türk|ankara|istanbul|izmir|osmanlı|tbmm|chp|dp\\b|milli güvenlik|doğu illeri|birinci genel müfettişlik|türkçe)/i.test(text);
-    const existingEventKeys=new Set(events.map(e=>(e.headline||"").toLocaleLowerCase("tr").replace(/[^\\p{L}\\p{N}]+/gu," ").trim()));
+    const isTurkishEvent=text=>/(türkiye|türk|ankara|istanbul|izmir|osmanlı|tbmm|chp|dp\b|milli güvenlik|doğu illeri|birinci genel müfettişlik|türkçe)/i.test(text);
+    const existingEventKeys=new Set(events.map(e=>(e.headline||"").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu," ").trim()));
     periodHistoryEvents.forEach(record=>{
       const headline=String(record.event_year)+" — "+record.event_text;
-      const key=headline.toLocaleLowerCase("tr").replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+      const key=headline.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu," ").trim();
       if(existingEventKeys.has(key))return;
       events.push({id:"gaste-"+record.id,event_date:dateValue,country_scope:isTurkishEvent(record.event_text)?"turkiye":"world",headline,body:"Gaste Arşivi kaynak kaydı. Bağımsız tarihî doğrulama bekliyor.",category:"Arşiv kaydı",verification_status:"source_pending",source_url:record.source_url,source_name:record.source_name});
       existingEventKeys.add(key);
