@@ -161,6 +161,6 @@
 /* Tarih seç düğmesi: ana gezinme çubuğunda, Üye Girişi yanında */
 .nav-date-control{position:relative;display:inline-flex;align-items:center;vertical-align:middle}
 .nav-date-control .top-date-button{display:inline-block}
-.nav-date-control .date-picker-native{position:absolute;inset:0;width:100%;height:100%;left:0;top:0;opacity:0;z-index:2;pointer-events:auto;cursor:pointer}
+.nav-date-control .date-picker-native{position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .main-nav .nav-date-control{margin-left:2px}
 @media(max-width:760px){.main-nav .nav-date-control{margin:2px 0}.nav-date-control .top-date-button{padding:6px 9px;font-size:10px}}
