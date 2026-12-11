@@ -164,3 +164,18 @@
 .nav-date-control .date-picker-native{position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .main-nav .nav-date-control{margin-left:2px}
 @media(max-width:760px){.main-nav .nav-date-control{margin:2px 0}.nav-date-control .top-date-button{padding:6px 9px;font-size:10px}}
+
+/* Açılır arşiv takvimi */
+.nav-date-control{position:relative;display:inline-flex;align-items:center;z-index:20}
+.nav-calendar[hidden]{display:none!important}
+.nav-calendar{position:absolute;z-index:1000;right:0;top:calc(100% + 12px);width:270px;padding:12px;background:#f5ecd9;border:2px solid #8c795b;box-shadow:0 10px 28px #30291f44;color:#29251f}
+.nav-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font:700 15px "Playfair Display",serif}
+.nav-calendar-head button{border:0;background:transparent;color:#783d2e;font-size:25px;line-height:1;cursor:pointer;padding:0 8px}
+.nav-calendar-weekdays,.nav-calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.nav-calendar-weekdays{font:700 11px "Source Serif 4";padding-bottom:6px;border-bottom:1px solid #c4b391}
+.nav-calendar-days{padding-top:7px}
+.nav-calendar-days button,.nav-calendar-days .empty{height:29px;border:0;background:transparent;color:#29251f;font:13px "Source Serif 4";display:grid;place-items:center}
+.nav-calendar-days button{cursor:pointer;border-radius:50%}
+.nav-calendar-days button:hover,.nav-calendar-days button.selected{background:#783d2e;color:#fff4df}
+.nav-calendar-days button.today{outline:1px solid #783d2e;outline-offset:-3px}
+@media(max-width:760px){.nav-calendar{right:0;width:258px}}
