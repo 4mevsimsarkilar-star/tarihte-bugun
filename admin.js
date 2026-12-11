@@ -163,10 +163,17 @@ async function saveRecord(form){
  say("Kayıt başarıyla "+(id?"güncellendi.":"oluşturuldu."));await refresh();
 }
 async function removeRecord(kind,id){
- if(!confirm(kind==="events"?"Bu olayı gazeteden kaldırmak istiyor musunuz? Kayıt, tekrar otomatik eklenmemesi için saklı tutulacak.":"Bu kaydı silmek istediğinizden emin misiniz?"))return;
- const {error}=kind==="events"?await supabase.from("historical_events").update({is_suppressed:true,is_published:false}).eq("id",Number(id)):await supabase.from(kind==="archiveItems"?"archive_items":kind==="editorialContent"?"newspaper_content":kind).delete().eq("id",Number(id));
- if(error){say("Silme işlemi başarısız: "+error.message,true);return;}
- await audit("delete",kind,Number(id));say("Kayıt silindi.");await refresh();
+ const isEvent=kind==="events";
+ if(!confirm(isEvent?"Bu olayı gazeteden kaldırmak istiyor musunuz? Kayıt, tekrar otomatik eklenmemesi için saklı tutulacak.":"Bu kaydı kalıcı olarak silmek istediğinizden emin misiniz?"))return;
+ const tableName=isEvent?"historical_events":kind==="submissions"?"reader_submissions":kind==="archiveItems"?"archive_items":kind==="editorialContent"?"newspaper_content":kind;
+ const result=isEvent
+  ?await supabase.from(tableName).update({is_suppressed:true,is_published:false}).eq("id",Number(id)).select("id").maybeSingle()
+  :await supabase.from(tableName).delete().eq("id",Number(id)).select("id").maybeSingle();
+ if(result.error){say("Silme işlemi başarısız: "+result.error.message,true);return;}
+ if(!result.data){say("Silme işlemi tamamlanamadı: kayıt bulunamadı veya silme yetkisi yok.",true);return;}
+ await audit("delete",kind,Number(id),{table:tableName});
+ say(isEvent?"Olay gazeteden kaldırıldı.":"Kayıt silindi.");
+ await refresh();
 }
 workspace.addEventListener("submit",async e=>{if(e.target.id!=="record-form")return;e.preventDefault();await saveRecord(e.target);});
 workspace.addEventListener("click",async e=>{
