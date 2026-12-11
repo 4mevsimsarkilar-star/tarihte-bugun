@@ -11,6 +11,7 @@ const istanbulToday = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul
 const datePicker = document.getElementById("history-date-picker");
 const dateCounter = document.getElementById("date-counter");
 if(datePicker) datePicker.value = istanbulToday;
+dateCounter?.addEventListener("click",()=>{ try { if(typeof datePicker?.showPicker==="function") datePicker.showPicker(); else { datePicker?.focus(); datePicker?.click(); } } catch(error) { datePicker?.focus(); } });
 function updateDateCounter(value){
   if(!value)return;
   const selected = new Date(value+"T12:00:00");
