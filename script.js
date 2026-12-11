@@ -31,11 +31,19 @@ function makeShareTools(title,description="",anchor=""){
  const links=[
   ["WhatsApp","https://wa.me/?text="+encodeURIComponent(message),"whatsapp"],
   ["Facebook","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url),"facebook"],
-  ["X","https://twitter.com/intent/tweet?text="+encodeURIComponent(title+" "+description)+"&url="+encodeURIComponent(url),"x"],
+  ["X","https://x.com/intent/tweet?text="+encodeURIComponent(title+" "+description)+"&url="+encodeURIComponent(url),"x"],
   ["Telegram","https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(title+" "+description),"telegram"],
-  ["E-posta","mailto:?subject="+encodeURIComponent(title)+"&body="+encodeURIComponent(message),"email"]
+  ["E-posta","mailto:?subject="+encodeURIComponent(title)+"&body="+encodeURIComponent(message),"email"],
+  ["Instagram","#","instagram"]
  ];
- links.forEach(([label,href,kind])=>{const a=document.createElement("a");a.className="share-link share-"+kind;a.href=href;a.textContent=label;if(kind!=="email"){a.target="_blank";a.rel="noopener noreferrer";}wrap.append(a);});
+ links.forEach(([label,href,kind])=>{
+  if(kind==="instagram"){
+   const a=document.createElement("button");a.type="button";a.className="share-link share-instagram";a.textContent=label;
+   a.addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title, text:description||title, url});}else{await navigator.clipboard.writeText(url);a.textContent="Bağlantı kopyalandı ✓";setTimeout(()=>a.textContent=label,2200);}}catch(error){if(error&&error.name==="AbortError")return;try{await navigator.clipboard.writeText(url);a.textContent="Bağlantı kopyalandı ✓";}catch{a.textContent="Bağlantıyı kopyalayın";}setTimeout(()=>a.textContent=label,2200);}});
+   wrap.append(a);return;
+  }
+  const a=document.createElement("a");a.className="share-link share-"+kind;a.href=href;a.textContent=label;if(kind!=="email"){a.target="_blank";a.rel="noopener noreferrer";}wrap.append(a);
+ });
  const copy=document.createElement("button");copy.type="button";copy.className="share-link share-copy";copy.textContent="Bağlantıyı kopyala";
  copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);copy.textContent="Kopyalandı ✓";}catch{const field=document.createElement("textarea");field.value=url;document.body.append(field);field.select();try{document.execCommand("copy");copy.textContent="Kopyalandı ✓";}catch{copy.textContent="Kopyalanamadı";}field.remove();}setTimeout(()=>copy.textContent="Bağlantıyı kopyala",1800);});
  wrap.append(copy);return wrap;
