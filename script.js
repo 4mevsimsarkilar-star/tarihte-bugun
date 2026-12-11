@@ -210,7 +210,7 @@ async function loadPublishedDate(dateValue){
         if(linkedSources.length){
           const sourceWrap=document.createElement("div");sourceWrap.className="event-source-links";
           linkedSources.slice(0,6).forEach(sourceRecord=>{
-            const source=document.createElement("a");source.className="event-source-link";source.href=sourceRecord.source_url;source.target="_blank";source.rel="noopener noreferrer";source.textContent=sourceRecord.institution+" ↗";source.title=sourceRecord.notes||sourceRecord.source_title||sourceRecord.institution;sourceWrap.append(source);
+            const source=document.createElement("a");source.className="event-source-link";source.href=sourceRecord.source_url;source.target="_blank";source.rel="noopener noreferrer";source.textContent=/^Library of Congress — katalog sonucu/i.test(sourceRecord.institution||"") ? "Library of Congress: "+String(sourceRecord.source_title||"Katalog kaydı").slice(0,72)+" ↗" : sourceRecord.institution+" ↗";source.title=sourceRecord.notes||sourceRecord.source_title||sourceRecord.institution;sourceWrap.append(source);
           });
           card.append(sourceWrap);
         }
