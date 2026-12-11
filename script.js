@@ -159,8 +159,8 @@ async function loadPublishedDate(dateValue){
               else field+=ch;
             }else if(ch==='"')quoted=true;
             else if(ch===","){row.push(field);field="";}
-            else if(ch==="\\n"){row.push(field);rows.push(row);row=[];field="";}
-            else if(ch!=="\\r")field+=ch;
+            else if(ch==="\n"){row.push(field);rows.push(row);row=[];field="";}
+            else if(ch!=="\r")field+=ch;
           }
           if(field.length||row.length){row.push(field);rows.push(row);}
           return rows;
@@ -189,6 +189,34 @@ async function loadPublishedDate(dateValue){
         }
       }
     }catch(error){console.warn("Osmanlı kronolojisi yüklenemedi:",error);}
+    // Aynı tarihî olayı farklı cümlelerle veren kayıtları tek haberde birleştir.
+    const normalizeEventText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").toLocaleLowerCase("en-US").replace(/\b(19|20)\d{2}\b/g," ").replace(/[^a-z0-9]+/g," ").trim();
+    const stopEventWords=new Set(["yilinda","oldu","olarak","ile","icin","bir","the","and","was","were","from","that","this","its","of","in","on","at","to","ve","da","de","nin","nın","nun","nün","sonra","once"]);
+    const eventTokens=value=>new Set(normalizeEventText(value).split(" ").filter(w=>w.length>2&&!stopEventWords.has(w)));
+    const getEventYear=ev=>{const match=String(ev.body||ev.headline||"").match(/\b(1[0-9]{3}|20[0-2][0-9])\b/);return match?Number(match[0]):null;};
+    const dedupedEvents=[];
+    for(const ev of events){
+      const tokens=eventTokens((ev.headline||"")+" "+(ev.body||""));
+      const year=getEventYear(ev);
+      let duplicate=null;
+      if(tokens.size>=2&&year){
+        duplicate=dedupedEvents.find(existing=>{
+          if(getEventYear(existing)!==year)return false;
+          const other=eventTokens((existing.headline||"")+" "+(existing.body||""));
+          let overlap=0;for(const token of tokens)if(other.has(token))overlap++;
+          return overlap/Math.max(1,Math.min(tokens.size,other.size))>=0.68;
+        })||null;
+      }
+      if(!duplicate){dedupedEvents.push(ev);continue;}
+      const merged=eventSourceMap.get(duplicate.id)||[];
+      const incoming=eventSourceMap.get(ev.id)||[];
+      eventSourceMap.set(duplicate.id,[...merged,...incoming]);
+      if(ev.source_url){
+        duplicate._mergedSources=duplicate._mergedSources||[];
+        duplicate._mergedSources.push({institution:ev.source_name||"İlişkili kaynak",source_title:ev.headline,source_url:ev.source_url,notes:"Aynı olayın eşleşen ikinci kaydı; ayrı haber olarak gösterilmedi."});
+      }
+    }
+    events.splice(0,events.length,...dedupedEvents);
     const engravingStory=document.getElementById("engraving-story");
     if(engravingStory){
       const engraving=document.querySelector(".engraving");
@@ -261,7 +289,7 @@ async function loadPublishedDate(dateValue){
             const ar=rank(a.institution),br=rank(b.institution);
             return (ar<0?99:ar)-(br<0?99:br);
           });
-        const sourceItems=linkedSources.slice(0,6).filter(sourceRecord=>sourceRecord.source_url).map(sourceRecord=>({
+        const sourceItems=[...linkedSources,...(ev._mergedSources||[])].slice(0,8).filter(sourceRecord=>sourceRecord.source_url).map(sourceRecord=>({
           label:/^Library of Congress — (?:SRU )?katalog sonucu/i.test(sourceRecord.institution||"") ? "Library of Congress: "+String(sourceRecord.source_title||"Katalog kaydı").slice(0,72) : /^Türk Tarih Kurumu Arşivi — katalog sonucu/i.test(sourceRecord.institution||"") ? "Türk Tarih Kurumu: "+String(sourceRecord.source_title||"Katalog kaydı").slice(0,72) : sourceRecord.institution,
           url:sourceRecord.source_url,
           note:sourceRecord.notes||sourceRecord.source_title||sourceRecord.institution
