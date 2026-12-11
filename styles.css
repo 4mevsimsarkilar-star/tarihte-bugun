@@ -223,7 +223,24 @@
 .news-card .share-trigger{padding:4px 8px!important;font-size:10px!important}
 
 
-/* Dış zemin: eski gazete küpürlerinden oluşan arşiv kolajı */
-body{background-color:#bcae8f;background-image:linear-gradient(rgba(189,174,143,.28),rgba(189,174,143,.28)),url('newspaper-clippings.svg');background-repeat:repeat;background-size:auto,760px 620px;background-attachment:fixed}
-.paper{z-index:1}
-@media(max-width:760px){.paper{margin:9px auto;max-width:calc(100% - 18px);box-shadow:0 5px 18px #3c302044}}
+/* Dış katman: gerçek arşiv gazetelerinden sık, üst üste binen kolaj */
+body{position:relative;background:#756b58}
+.archive-wall{position:fixed;inset:-3vh -2vw;z-index:0;overflow:hidden;pointer-events:none;background:#756b58}
+.archive-wall::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(45,36,24,.18),rgba(45,36,24,.04) 45%,rgba(45,36,24,.2)),rgba(87,68,43,.12);mix-blend-mode:multiply}
+.archive-wall .clip{position:absolute;display:block;width:clamp(260px,34vw,560px);height:clamp(360px,48vw,720px);object-fit:cover;filter:grayscale(1) sepia(.22) contrast(1.08) brightness(.88);opacity:.96;border:5px solid #e1d5bd;box-shadow:0 10px 28px rgba(20,15,9,.55);background:#d8ccb4}
+.clip-a{left:-5vw;top:-13vh;transform:rotate(-11deg)}
+.clip-b{left:20vw;top:-25vh;transform:rotate(7deg)}
+.clip-c{right:17vw;top:-19vh;transform:rotate(-6deg)}
+.clip-d{right:-7vw;top:-5vh;transform:rotate(12deg)}
+.clip-e{left:-7vw;bottom:-34vh;transform:rotate(8deg)}
+.clip-f{left:27vw;bottom:-34vh;transform:rotate(-9deg)}
+.clip-g{right:23vw;bottom:-35vh;transform:rotate(6deg)}
+.clip-h{right:-8vw;bottom:-30vh;transform:rotate(-10deg)}
+.paper{position:relative;z-index:2}
+@media(max-width:760px){
+ .archive-wall{position:fixed;inset:-2vh -35vw}
+ .archive-wall .clip{width:68vw;height:92vw;opacity:.92}
+ .clip-a{left:-35vw;top:-18vh}.clip-b{left:10vw;top:-25vh}.clip-c{right:-30vw;top:-12vh}.clip-d{right:-45vw;top:15vh}
+ .clip-e{left:-38vw;bottom:-25vh}.clip-f{left:4vw;bottom:-32vh}.clip-g{right:-25vw;bottom:-28vh}.clip-h{right:-48vw;bottom:2vh}
+ .paper{margin:9px auto;max-width:calc(100% - 18px);box-shadow:0 5px 22px #21180f77}
+}
