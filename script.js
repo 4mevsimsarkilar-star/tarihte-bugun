@@ -84,12 +84,21 @@ async function loadPublishedDate(dateValue){
         const p=document.createElement("p");p.textContent="Doğrulanmış olaylar yayımlandığında burada görünecek.";
         holder.append(title,p);continue;
       }
-      records.forEach(ev=>{
-        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.verification_status==="verified"?"DOĞRULANDI":"OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR";
+      const viewport=document.createElement("div");viewport.className="news-viewport";
+      const track=document.createElement("div");track.className="news-track";
+      const makeCard=ev=>{
+        const card=document.createElement("article");card.className="news-card";
+        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":"OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR";
         const h=document.createElement("h3");h.textContent=ev.headline;
         const p=document.createElement("p");p.textContent=ev.body;
-        holder.append(chip,h,p);
-      });
+        card.append(chip,h,p);return card;
+      };
+      records.forEach(ev=>track.append(makeCard(ev)));
+      if(records.length>1){
+        records.forEach(ev=>{const clone=makeCard(ev);clone.setAttribute("aria-hidden","true");track.append(clone);});
+        track.style.setProperty("--news-duration",Math.max(32,records.length*12)+"s");
+      }else track.classList.add("is-static");
+      viewport.append(track);holder.append(viewport);
     }
     const witness=document.querySelector(".witness-archive");
     if(witness){
@@ -129,7 +138,7 @@ async function loadPublishedDate(dateValue){
         witness.append(stamp,sheet,note);
       }
     }
-    const peopleGrid=document.querySelector(".people-grid");
+    const peopleGrid=document.querySelector(".people-scroll .people-grid");
     if(peopleGrid){
       const groups=[{type:"born",label:"BUGÜN DOĞANLAR",fallback:"Bu tarihte doğan kişiler henüz eklenmedi."},{type:"died",label:"BUGÜN VEFAT EDENLER",fallback:"Bu tarihte vefat eden kişiler henüz eklenmedi."}];
       peopleGrid.replaceChildren();
@@ -137,7 +146,7 @@ async function loadPublishedDate(dateValue){
         const wrap=document.createElement("div"),label=document.createElement("span");label.className="mini-label";label.textContent=group.label;wrap.append(label);
         const records=people.filter(p=>p.record_type===group.type);
         if(!records.length){const p=document.createElement("p");p.textContent=group.fallback;wrap.append(p);}
-        records.forEach(person=>{const h=document.createElement("h3");h.textContent=person.person_name;wrap.append(h);const status=document.createElement("span");status.className="date-chip";status.textContent=person.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":"KAYNAK KONTROLÜ BEKLİYOR";wrap.append(status);if(person.description){const p=document.createElement("p");p.textContent=person.description;wrap.append(p);}});
+        records.forEach(person=>{const item=document.createElement("div");item.className="person-mini";const h=document.createElement("h3");h.textContent=person.person_name;item.append(h);const status=document.createElement("span");status.className="date-chip";status.textContent=person.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":"KAYNAK KONTROLÜ BEKLİYOR";item.append(status);if(person.description){const p=document.createElement("p");p.textContent=person.description;item.append(p);}wrap.append(item);});
         peopleGrid.append(wrap);
       });
     }
