@@ -350,3 +350,18 @@ body{position:relative;background:#756b58}
     opacity:.78!important;
   }
 }
+
+
+/* Ön gazete katmanı: ekran genişledikçe büyümesin, yanlarda arşiv zemini görünsün. */
+.paper{
+  width: min(calc(100% - 40px), 960px) !important;
+  max-width: 960px !important;
+  margin: 28px auto !important;
+}
+@media(max-width:760px){
+  .paper{
+    width: calc(100% - 24px) !important;
+    max-width: 960px !important;
+    margin: 12px auto !important;
+  }
+}
