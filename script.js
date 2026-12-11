@@ -207,14 +207,26 @@ async function loadPublishedDate(dateValue){
             const ar=rank(a.institution),br=rank(b.institution);
             return (ar<0?99:ar)-(br<0?99:br);
           });
-        if(linkedSources.length){
-          const sourceWrap=document.createElement("div");sourceWrap.className="event-source-links";
-          linkedSources.slice(0,6).forEach(sourceRecord=>{
-            const source=document.createElement("a");source.className="event-source-link";source.href=sourceRecord.source_url;source.target="_blank";source.rel="noopener noreferrer";source.textContent=/^Library of Congress — (?:SRU )?katalog sonucu/i.test(sourceRecord.institution||"") ? "Library of Congress: "+String(sourceRecord.source_title||"Katalog kaydı").slice(0,72)+" ↗" : /^Türk Tarih Kurumu Arşivi — katalog sonucu/i.test(sourceRecord.institution||"") ? "Türk Tarih Kurumu: "+String(sourceRecord.source_title||"Katalog kaydı").slice(0,72)+" ↗" : sourceRecord.institution+" ↗";source.title=sourceRecord.notes||sourceRecord.source_title||sourceRecord.institution;sourceWrap.append(source);
+        const sourceItems=linkedSources.slice(0,6).filter(sourceRecord=>sourceRecord.source_url).map(sourceRecord=>({
+          label:/^Library of Congress — (?:SRU )?katalog sonucu/i.test(sourceRecord.institution||"") ? "Library of Congress: "+String(sourceRecord.source_title||"Katalog kaydı").slice(0,72) : /^Türk Tarih Kurumu Arşivi — katalog sonucu/i.test(sourceRecord.institution||"") ? "Türk Tarih Kurumu: "+String(sourceRecord.source_title||"Katalog kaydı").slice(0,72) : sourceRecord.institution,
+          url:sourceRecord.source_url,
+          note:sourceRecord.notes||sourceRecord.source_title||sourceRecord.institution
+        }));
+        if(ev.source_url)sourceItems.push({label:ev.source_name||"Kaynak kaydı",url:ev.source_url,note:""});
+        const uniqueSources=[...new Map(sourceItems.map(item=>[item.url,item])).values()];
+        if(uniqueSources.length){
+          const sourcePanel=document.createElement("div");sourcePanel.className="event-sources";
+          const sourceButton=document.createElement("button");sourceButton.type="button";sourceButton.className="event-sources-toggle";sourceButton.setAttribute("aria-expanded","false");
+          sourceButton.innerHTML='<span class="event-sources-icon" aria-hidden="true">↗</span><span>Kaynaklar</span><span class="event-sources-count">'+uniqueSources.length+'</span><span class="event-sources-chevron" aria-hidden="true">⌄</span>';
+          const sourceList=document.createElement("div");sourceList.className="event-sources-list";sourceList.hidden=true;
+          uniqueSources.forEach(item=>{
+            const source=document.createElement("a");source.className="event-source-link";source.href=item.url;source.target="_blank";source.rel="noopener noreferrer";source.textContent=item.label+" ↗";if(item.note)source.title=item.note;sourceList.append(source);
           });
-          card.append(sourceWrap);
+          sourceButton.addEventListener("click",()=>{
+            const opening=sourceList.hidden;sourceList.hidden=!opening;sourceButton.setAttribute("aria-expanded",String(opening));sourcePanel.classList.toggle("is-open",opening);
+          });
+          sourcePanel.append(sourceButton,sourceList);card.append(sourcePanel);
         }
-        if(ev.source_url){const source=document.createElement("a");source.className="event-source-link";source.href=ev.source_url;source.target="_blank";source.rel="noopener noreferrer";source.textContent=(ev.source_name||"Kaynak kaydı")+" ↗";card.append(source);}
         if(withShare){card.append(makeQuickShare(ev.headline,ev.body,"event-"+ev.id));}return card;
       };
       records.forEach(ev=>track.append(makeCard(ev)));
