@@ -137,17 +137,24 @@ async function renderDailyCulture(){
    if(linkNode)linkNode.href=daily.source_url||("https://sozluk.gov.tr/?ara="+encodeURIComponent(daily.word));
   }
  }catch(error){console.warn("Günün otomatik TDK kaydı şu an alınamadı; mevcut kelime korunuyor:",error);}
- const allDailyNames=[...dailyGirls,...dailyBoys];
- const [name,meaningText]=allDailyNames[dayIndex(allDailyNames.length)];
- const target=document.getElementById("daily-name");
- if(target){
+ function fillDailyName(targetId,list,sourceUrl,sourceLabel){
+  const target=document.getElementById(targetId);if(!target)return;
   target.replaceChildren();
-  const strong=document.createElement("strong"),meaning=document.createElement("span"),a=document.createElement("a");
-  strong.textContent=name;meaning.textContent=" — "+meaningText+" ";
-  a.href="https://sozluk.gov.tr/?ara="+encodeURIComponent(name);a.target="_blank";a.rel="noopener noreferrer";a.textContent="TDK";
-  a.setAttribute("aria-label",name+" adını TDK sözlüğünde incele");
-  target.append(strong,meaning,a);
+  const [name,meaningText]=list[dayIndex(list.length)];
+  const li=document.createElement("li"),strong=document.createElement("strong"),meaning=document.createElement("span");
+  const tdk=document.createElement("a"),source=document.createElement("a");
+  strong.textContent=name;
+  meaning.textContent=" — "+meaningText+" ";
+  tdk.href="https://sozluk.gov.tr/?ara="+encodeURIComponent(name);
+  tdk.target="_blank";tdk.rel="noopener noreferrer";tdk.textContent="TDK";
+  tdk.setAttribute("aria-label",name+" adını TDK'de ara");
+  source.href=sourceUrl;source.target="_blank";source.rel="noopener noreferrer";
+  source.textContent=sourceLabel;
+  li.append(strong,meaning,tdk,document.createTextNode(" · "),source);
+  target.append(li);
  }
+ fillDailyName("daily-girl-names",dailyGirls,"https://www.sihirliyolculuk.com/blog/isimler-sozlugu/kiz-isimleri","Sihirli Yolculuk");
+ fillDailyName("daily-boy-names",dailyBoys,"https://www.sihirliyolculuk.com/blog/isimler-sozlugu/erkek-isimleri","Sihirli Yolculuk");
 }
 renderDailyCulture();
 
