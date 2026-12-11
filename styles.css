@@ -84,3 +84,22 @@
 .people-scroll .people-grid>div+div{padding-left:14px}
 @media(prefers-reduced-motion:reduce){.news-track{animation:none}}
 @media(max-width:760px){.news-viewport{height:360px}.people-details summary{padding:8px 10px}.people-summary-title{font-size:16px}.people-details .head-note{font-size:8px}}
+
+
+/* Haber sütunlarında otomatik akış + okuyucunun kendi kaydırması */
+.news-viewport{
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#9a8661 #e7dbc2;
+  scroll-behavior:smooth;
+  touch-action:pan-y;
+  cursor:ns-resize;
+}
+.news-viewport::-webkit-scrollbar{width:8px}
+.news-viewport::-webkit-scrollbar-track{background:#e7dbc2}
+.news-viewport::-webkit-scrollbar-thumb{background:#9a8661;border:2px solid #e7dbc2}
+.news-viewport.is-manual .news-track{animation:none!important;transform:none!important}
+.news-viewport.is-manual{cursor:auto}
+@media(prefers-reduced-motion:reduce){.news-viewport{scroll-behavior:auto}}
