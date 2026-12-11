@@ -77,6 +77,50 @@ document.addEventListener("click",event=>{
 });
 updateDateCounter(istanbulToday);
 
+
+
+/* Günün kültür köşesi: içerikler Türkiye tarihine göre her gün değişir */
+const dailyQuotes=[
+ "İnsan, geçmişinden öğrendikleriyle yarınını güzelleştirir.",
+ "Bir güzel söz, bazen uzun bir yolculuğa ışık olur.",
+ "Bilgi paylaşıldıkça çoğalır, iyilik yapıldıkça yayılır.",
+ "Zamanı değerli kılan, içine kattığımız anlamdır.",
+ "Küçük bir iyilik, bir insanın gününü değiştirebilir.",
+ "Güzel bir dil, gönüller arasında köprü kurar.",
+ "Her yeni gün, öğrenmek için yeni bir fırsattır.",
+ "İnsan en çok merak ettiği yerde büyür.",
+ "Geçmişini tanıyan, geleceğine daha sağlam yürür.",
+ "Birlikte hatırlamak, ortak hafızayı canlı tutar.",
+ "Sabır, umudun sessiz yol arkadaşıdır.",
+ "Sözün güzeli, gönülde incelik bırakandır.",
+ "Bir kitap açılır, insanın dünyası genişler.",
+ "İyilik, sahibinden önce başkasının kalbine ulaşır.",
+ "Köklerini bilen, rüzgârda yönünü kaybetmez.",
+ "Her kelime, dilimizin geçmişinden bugüne taşınan bir emanettir.",
+ "Anlamak için dinlemek, anlatmak için düşünmek gerekir.",
+ "Güzel hatıralar, zamanın silemediği izlerdir.",
+ "Merak, öğrenmenin ilk kapısıdır.",
+ "Bir toplumun hafızası, hikâyelerini yaşattıkça güçlenir."
+];
+const dailyWords=["vefa","müjde","esin","özlem","sevinç","dirlik","yadigâr","gönül","incelik","esenlik","çerağ","kıvanç","dingin","güzide","şavk"];
+const dailyGirls=[
+ ["Umay","Türk mitolojisinde çocukları koruduğuna inanılan tanrıça"],["Duru","Bulanık olmayan, temiz; saf"],["Ayla","Ayın ve güneşin etrafındaki ışık halkası"],["Nehir","Büyük akarsu"],["Ece","Kraliçe, güzel kadın"],["İlke","Temel düşünce, prensip"],["Bahar","İlkbahar mevsimi"],["Deniz","Yeryüzünün büyük bölümünü kaplayan tuzlu su kütlesi"]
+];
+const dailyBoys=[
+ ["Alp","Yiğit, kahraman"],["Aras","Doğu Anadolu'da doğup Hazar Denizi'ne dökülen akarsu"],["Doruk","Dağ, tepe gibi yüksek yerlerin en üst noktası"],["Eren","Ermiş, iyi yetişmiş kimse"],["Barış","Savaşın sona ermesi, uzlaşma"],["Umut","Olması beklenilen veya olacağı düşünülen şey"],["Deniz","Yeryüzünün büyük bölümünü kaplayan tuzlu su kütlesi"],["Toprak","Yerkabuğunun yüzeyini kaplayan, bitkilerin yetiştiği madde"]
+];
+function dayIndex(length){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()).split("-").map(Number);const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);return ((dayNumber%length)+length)%length;}
+function renderDailyCulture(){
+ const quote=document.getElementById("daily-quote");if(quote)quote.textContent="“"+dailyQuotes[dayIndex(dailyQuotes.length)]+"”";
+ const word=dailyWords[dayIndex(dailyWords.length)];const wordNode=document.getElementById("daily-word"),meaningNode=document.getElementById("daily-word-meaning"),linkNode=document.getElementById("daily-word-link");
+ if(wordNode)wordNode.textContent=word.charAt(0).toLocaleUpperCase("tr-TR")+word.slice(1);
+ if(linkNode)linkNode.href="https://sozluk.gov.tr/?ara="+encodeURIComponent(word);
+ if(meaningNode){meaningNode.textContent="TDK sözlüğünden anlamı yükleniyor…";fetch("https://sozluk.gov.tr/gts?ara="+encodeURIComponent(word)).then(r=>{if(!r.ok)throw new Error("TDK yanıt vermedi");return r.json();}).then(data=>{const first=Array.isArray(data)?data[0]:null;const meanings=first?.anlamlarListe||[];const meaning=meanings.map(x=>x.anlam).filter(Boolean).slice(0,2).join(" • ");meaningNode.textContent=meaning||"Bu kelimenin TDK kaydı şu anda görüntülenemiyor.";}).catch(()=>{meaningNode.textContent="Anlamı TDK sözlüğünde görüntülemek için bağlantıyı kullanın.";});}
+ function fillNames(targetId,list){const target=document.getElementById(targetId);if(!target)return;target.replaceChildren();const start=dayIndex(list.length);for(let i=0;i<3;i++){const [name,meaning]=list[(start+i)%list.length];const li=document.createElement("li");const strong=document.createElement("strong");strong.textContent=name;li.append(strong,document.createTextNode(" — "+meaning+" "));const a=document.createElement("a");a.href="https://sozluk.gov.tr/?ara="+encodeURIComponent(name);a.target="_blank";a.rel="noopener noreferrer";a.textContent="TDK";a.setAttribute("aria-label",name+" adını TDK Kişi Adları Sözlüğü'nde incele");li.append(a);target.append(li);}}
+ fillNames("daily-girl-names",dailyGirls);fillNames("daily-boy-names",dailyBoys);
+}
+renderDailyCulture();
+
 /* Supabase'den yayımlanmış tarihî sayıyı yükle */
 async function loadPublishedDate(dateValue){
   const statusNode=document.getElementById("data-status");
