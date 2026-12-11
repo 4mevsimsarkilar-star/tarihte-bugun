@@ -111,9 +111,22 @@ async function loadPublishedDate(dateValue){
         const image=document.createElement("img");
         image.className="archive-real-image";
         image.src=item.media_url;
-        image.alt=item.title || "Library of Congress arşiv görseli";
-        image.loading="lazy";
-        image.referrerPolicy="no-referrer";
+        image.alt=item.title || "Tarihî arşiv görseli";
+        image.loading="eager";
+        image.decoding="async";
+        image.onerror=()=>{
+          const fileName=decodeURIComponent((item.origin_url.split("/wiki/File:")[1]||"").split("#")[0]);
+          if(fileName && !image.dataset.fallback){
+            image.dataset.fallback="1";
+            image.src="https://commons.wikimedia.org/wiki/Special:Redirect/file/"+encodeURIComponent(fileName);
+          }else{
+            image.remove();
+            const note=document.createElement("p");
+            note.className="archive-image-note";
+            note.textContent="Bu arşiv görseli kaynağından şu anda yüklenemiyor.";
+            witness.append(note);
+          }
+        };
         const link=document.createElement("a");
         link.className="archive-image-note";
         link.href=item.origin_url;
