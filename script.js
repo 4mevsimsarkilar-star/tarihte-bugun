@@ -126,24 +126,21 @@ async function renderDailyCulture(){
  if(meaningNode)meaningNode.textContent=fallbackMeaning;
 
  // İsimleri önce ekrana bas: TDK ağ isteği beklese bile isim alanları boş kalmasın.
- function fillDailyName(targetId,list,sourceUrl,sourceLabel){
+ function fillDailyName(targetId,list){
   const target=document.getElementById(targetId);if(!target)return;
   target.replaceChildren();
   const [name,meaningText]=list[dayIndex(list.length)];
-  const li=document.createElement("li"),strong=document.createElement("strong"),meaning=document.createElement("span");
-  const tdk=document.createElement("a"),source=document.createElement("a");
+  const li=document.createElement("li"),strong=document.createElement("strong"),meaning=document.createElement("span"),tdk=document.createElement("a");
   strong.textContent=name;
   meaning.textContent=" — "+meaningText+" ";
   tdk.href="https://sozluk.gov.tr/?ara="+encodeURIComponent(name);
   tdk.target="_blank";tdk.rel="noopener noreferrer";tdk.textContent="TDK";
   tdk.setAttribute("aria-label",name+" adını TDK'de ara");
-  source.href=sourceUrl;source.target="_blank";source.rel="noopener noreferrer";
-  source.textContent=sourceLabel;
-  li.append(strong,meaning,tdk,document.createTextNode(" · "),source);
+  li.append(strong,meaning,tdk);
   target.append(li);
  }
- fillDailyName("daily-girl-names",dailyGirls,"https://www.sihirliyolculuk.com/blog/isimler-sozlugu/kiz-isimleri","Sihirli Yolculuk");
- fillDailyName("daily-boy-names",dailyBoys,"https://www.sihirliyolculuk.com/blog/isimler-sozlugu/erkek-isimleri","Sihirli Yolculuk");
+ fillDailyName("daily-girl-names",dailyGirls);
+ fillDailyName("daily-boy-names",dailyBoys);
 
  // Günün kelimesinin TDK kaydı ayrıca yüklenir; bu istek isimleri bekletmez.
  try{
