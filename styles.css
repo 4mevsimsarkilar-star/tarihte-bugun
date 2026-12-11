@@ -103,3 +103,7 @@
 .news-viewport.is-manual .news-track{animation:none!important;transform:none!important}
 .news-viewport.is-manual{cursor:auto}
 @media(prefers-reduced-motion:reduce){.news-viewport{scroll-behavior:auto}}
+
+.news-resume{display:block;margin:5px 0 0 auto;padding:5px 10px;border:1px solid #a18e6c;background:#e7dbc2;color:#783d2e;font:600 11px "Source Serif 4";cursor:pointer}
+.news-resume[hidden]{display:none}
+.news-resume:hover{background:#d9c9a8}
