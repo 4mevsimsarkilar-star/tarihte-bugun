@@ -198,3 +198,6 @@
 .news-card .share-actions{margin-top:8px}
 .news-card .share-link{font-size:10px;padding:5px 7px}
 @media(max-width:600px){.edition-share{align-items:flex-start}.edition-share .share-actions{width:100%}.share-link{font-size:10px;padding:6px 8px}}
+
+.share-instagram{border-color:#b77b91;background:#f8e9ee;color:#71334c}
+.share-instagram:hover{background:#71334c;color:#fff}
