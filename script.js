@@ -110,6 +110,24 @@ async function loadPublishedDate(dateValue){
     if(periodPressResult.error)throw periodPressResult.error;
     if(periodHistoryResult.error)throw periodHistoryResult.error;
     const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodPressItems=periodPressResult.data||[], periodHistoryEvents=periodHistoryResult.data||[];
+    const eventIds=events.map(e=>e.id);
+    let eventSourceMap=new Map();
+    if(eventIds.length){
+      const linksResult=await db.from("event_sources").select("event_id,source_id").in("event_id",eventIds);
+      if(linksResult.error)throw linksResult.error;
+      const sourceIds=[...new Set((linksResult.data||[]).map(x=>x.source_id))];
+      if(sourceIds.length){
+        const sourcesResult=await db.from("sources").select("id,institution,source_title,source_url,notes").in("id",sourceIds);
+        if(sourcesResult.error)throw sourcesResult.error;
+        const sourceMap=new Map((sourcesResult.data||[]).map(x=>[x.id,x]));
+        for(const link of linksResult.data||[]){
+          const source=sourceMap.get(link.source_id);
+          if(!source)continue;
+          if(!eventSourceMap.has(link.event_id))eventSourceMap.set(link.event_id,[]);
+          eventSourceMap.get(link.event_id).push(source);
+        }
+      }
+    }
     const isTurkishEvent=text=>/(türkiye|türk|ankara|istanbul|izmir|osmanlı|tbmm|chp|dp\b|milli güvenlik|doğu illeri|birinci genel müfettişlik|türkçe)/i.test(text);
     const existingEventKeys=new Set(events.map(e=>(e.headline||"").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu," ").trim()));
     periodHistoryEvents.forEach(record=>{
@@ -206,7 +224,15 @@ async function loadPublishedDate(dateValue){
         const h=document.createElement("h3");h.textContent=ev.headline;
         const p=document.createElement("p");p.textContent=ev.body;
         card.append(chip,h,p);
-        if(ev.source_url){const source=document.createElement("a");source.className="event-source-link";source.href=ev.source_url;source.target="_blank";source.rel="noopener noreferrer";source.textContent="Kaynak kaydı ↗";card.append(source);}
+        const linkedSources=eventSourceMap.get(ev.id)||[];
+        if(linkedSources.length){
+          const sourceWrap=document.createElement("div");sourceWrap.className="event-source-links";
+          linkedSources.slice(0,6).forEach(sourceRecord=>{
+            const source=document.createElement("a");source.className="event-source-link";source.href=sourceRecord.source_url;source.target="_blank";source.rel="noopener noreferrer";source.textContent=sourceRecord.institution+" ↗";source.title=sourceRecord.notes||sourceRecord.source_title||sourceRecord.institution;sourceWrap.append(source);
+          });
+          card.append(sourceWrap);
+        }
+        if(ev.source_url){const source=document.createElement("a");source.className="event-source-link";source.href=ev.source_url;source.target="_blank";source.rel="noopener noreferrer";source.textContent=(ev.source_name||"Kaynak kaydı")+" ↗";card.append(source);}
         if(withShare){card.append(makeQuickShare(ev.headline,ev.body,"event-"+ev.id));}return card;
       };
       records.forEach(ev=>track.append(makeCard(ev)));
