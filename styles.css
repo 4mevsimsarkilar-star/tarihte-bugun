@@ -292,3 +292,26 @@ body{position:relative;background:#756b58}
 .event-sources-list .event-source-link:hover{color:#29251f}
 @keyframes source-list-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.event-sources-list{animation:none}.event-sources-chevron{transition:none}}
+
+
+/* İki katmanlı gazete zemini: kupürler yüksek çözünürlükte sınırsız büyümesin */
+.archive-wall .clip{
+  width:clamp(230px,28vw,420px)!important;
+  height:clamp(320px,42vh,560px)!important;
+  max-width:420px!important;
+  max-height:560px!important;
+}
+@media(max-width:760px){
+  .archive-wall .clip{
+    width:clamp(170px,48vw,300px)!important;
+    height:clamp(250px,50vh,420px)!important;
+    max-width:300px!important;
+    max-height:420px!important;
+  }
+}
+@media(min-width:1600px){
+  .archive-wall .clip{
+    width:clamp(300px,24vw,420px)!important;
+    height:clamp(380px,40vh,560px)!important;
+  }
+}
