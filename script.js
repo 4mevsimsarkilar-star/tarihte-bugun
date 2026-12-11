@@ -41,12 +41,12 @@ async function loadPublishedDate(dateValue){
       setText(leadTitle,lead?.headline||issue?.title||"Tarihte Bugün");
       setText(leadIntro,lead?.category||"Bu tarihin hafızasından seçilen kayıtlar.");
       setText(leadBody,lead?.body||"Bu tarihli sayı yayımlandı. Ayrıntılı olay kayıtları aşağıda yer alıyor.");
-      if(leadDemo){leadDemo.hidden=false;leadDemo.textContent=lead?.verification_status==="verified"?"Kaynakları doğrulanmış tarihî kayıt.":"Otomatik taramayla bulunan kayıt. Bağımsız kaynak doğrulaması henüz tamamlanmadı.";}
+      if(leadDemo){leadDemo.hidden=true;leadDemo.textContent="";}
     }else{
       setText(leadTitle,"Geçmiş, her gün yeniden okunmayı bekler.");
       setText(leadIntro,"Bu tarih için henüz yayımlanmış bir günlük sayı bulunmuyor.");
       setText(leadBody,"Arşiv kayıtları hazırlandıkça bu sayfada doğrulanmış tarihî olaylar yer alacak.");
-      if(leadDemo)leadDemo.hidden=false;
+      if(leadDemo){leadDemo.hidden=true;leadDemo.textContent="";}
     }
     for(const [scope,id] of [["turkiye","turkiye"],["world","dunya"]]){
       const section=document.getElementById(id),holder=section?.querySelector(".placeholder-story");
