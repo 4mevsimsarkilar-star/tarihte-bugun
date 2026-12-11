@@ -36,6 +36,31 @@ document.getElementById("next-month").addEventListener("click",()=>{shownMonth++
 drawCalendar();
 
 
+
+async function loadIssueDirectory(db){
+  const holder=document.getElementById("issue-directory");
+  if(!holder)return;
+  try{
+    const {data,error}=await db.from("issues").select("issue_date,title,status").order("issue_date",{ascending:false}).limit(24);
+    if(error)throw error;
+    holder.replaceChildren();
+    if(!data?.length){const p=document.createElement("p");p.textContent="Otomasyon günlük sayıları oluşturdukça tarihler burada listelenecek.";holder.append(p);return;}
+    data.forEach(issue=>{
+      const button=document.createElement("button");button.type="button";button.className="issue-link";
+      const label=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(new Date(issue.issue_date+"T12:00:00"));
+      const strong=document.createElement("strong");strong.textContent=label;
+      const span=document.createElement("span");span.textContent=issue.title||"Tarihte Bugün";
+      button.append(strong,span);
+      button.addEventListener("click",()=>{
+        document.querySelectorAll(".issue-link").forEach(x=>x.classList.remove("selected"));
+        button.classList.add("selected");loadPublishedDate(issue.issue_date);
+        document.getElementById("ana-manset")?.scrollIntoView({behavior:"smooth",block:"start"});
+      });
+      holder.append(button);
+    });
+  }catch(error){console.error("Günlük gazete listesi:",error);holder.textContent="Günlük gazete listesi şu anda yüklenemedi.";}
+}
+
 /* Supabase'den yayımlanmış tarihî sayıyı yükle */
 async function loadPublishedDate(dateValue){
   const setText=(node,value)=>{if(node)node.textContent=value||"";};
