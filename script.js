@@ -125,12 +125,18 @@ async function renderDailyCulture(){
  if(linkNode)linkNode.href="https://sozluk.gov.tr/?ara="+encodeURIComponent(word);
  if(meaningNode)meaningNode.textContent=fallbackMeaning;
  try{
-  const response=await fetch("https://sozluk.gov.tr/gts?ara="+encodeURIComponent(word),{cache:"no-cache"});
-  if(!response.ok)throw new Error("TDK yanıt vermedi");
-  const data=await response.json(),entry=Array.isArray(data)?data.find(item=>String(item.madde||"").toLocaleLowerCase("tr-TR")===word.toLocaleLowerCase("tr-TR"))||data[0]:null;
-  const officialMeaning=(entry?.anlamlarListe||[]).map(item=>item.anlam).filter(Boolean).slice(0,2).join(" • ");
-  if(officialMeaning&&meaningNode)meaningNode.textContent=officialMeaning;
- }catch(error){console.warn("TDK anlamı canlı alınamadı; yedek anlam gösteriliyor:",error);}
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const publicKey="sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG";
+  const endpoint="https://milxvgtcxyfeowhfhvej.supabase.co/rest/v1/daily_tdk_words?select=word,meaning,source_url&word_date=eq."+today+"&limit=1";
+  const response=await fetch(endpoint,{headers:{apikey:publicKey,Authorization:"Bearer "+publicKey},cache:"no-store"});
+  if(!response.ok)throw new Error("Günün TDK kaydı alınamadı: HTTP "+response.status);
+  const rows=await response.json(),daily=Array.isArray(rows)?rows[0]:null;
+  if(daily?.word&&daily?.meaning){
+   if(wordNode)wordNode.textContent=daily.word.charAt(0).toLocaleUpperCase("tr-TR")+daily.word.slice(1);
+   if(meaningNode)meaningNode.textContent=daily.meaning;
+   if(linkNode)linkNode.href=daily.source_url||("https://sozluk.gov.tr/?ara="+encodeURIComponent(daily.word));
+  }
+ }catch(error){console.warn("Günün otomatik TDK kaydı şu an alınamadı; mevcut kelime korunuyor:",error);}
  function fillNames(targetId,list){
   const target=document.getElementById(targetId);if(!target)return;
   target.replaceChildren();const first=dayIndex(list.length);
