@@ -34,6 +34,24 @@ async function loadPublishedDate(dateValue){
     if(readerResult.error)throw readerResult.error;
     if(editorialResult.error)throw editorialResult.error;
     const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[];
+    const engravingStory=document.getElementById("engraving-story");
+    if(engravingStory){
+      const candidates=events.filter(e=>e.headline && !/(bomb|patlama|saldır|katliam|cinayet|öldür|şehit|savaş|işgal|intihar|terör)/i.test(e.headline));
+      const chosen=candidates[0]||events[0];
+      engravingStory.replaceChildren();
+      if(chosen){
+        const label=document.createElement("span");
+        label.textContent=chosen.verification_status==="verified"?"TARİHÎ KAYIT • DOĞRULANDI":"TARİHÎ KAYIT • KAYNAK KONTROLÜ BEKLİYOR";
+        const heading=document.createElement("strong");heading.textContent=chosen.headline;
+        const detail=document.createElement("small");detail.textContent=(chosen.body||"").split(/\\n\\n/)[0];
+        engravingStory.append(label,heading,detail);
+      }else{
+        const label=document.createElement("span");label.textContent="BUGÜNÜN TARİHİNDEN";
+        const heading=document.createElement("strong");heading.textContent="Bu tarih için kayıt bekleniyor.";
+        const detail=document.createElement("small");detail.textContent="Otomatik tarih taraması tamamlandığında burada güncellenecek.";
+        engravingStory.append(label,heading,detail);
+      }
+    }
     if(statusNode)statusNode.textContent=`${fmtDate} • ${events.length} tarihî olay, ${people.length} kişi kaydı. Doğrulama bekleyenler ayrıca işaretlidir.`;
     const lead=events[0];
     const leadTitle=document.querySelector(".lead-story h2"),leadIntro=document.querySelector(".lead-story .lead-intro"),leadBody=document.querySelector(".lead-story .story-text"),leadDemo=document.querySelector(".lead-story .demo-note");
