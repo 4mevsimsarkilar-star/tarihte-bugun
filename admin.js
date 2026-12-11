@@ -119,7 +119,8 @@ function renderPromotion(){
  const verifiedCount=events.length+people.length;
  workspace.innerHTML='<section class="admin-panel"><h2>Günlük tanıtım içeriği</h2><p class="admin-note">Paylaşım metni her açılışta bugünün tarihine göre otomatik hazırlanır. Yalnızca doğrulanmış kişiler ve yayımlanmış/doğrulanmış olaylar kullanılır; doğrulanmamış kayıtlar tanıtım metnine alınmaz.</p><p><strong>'+label+'</strong> • Paylaşımda kullanılabilir kayıt: '+verifiedCount+' ('+events.length+' olay, '+people.length+' kişi)</p>'+preview+actions+'<p id="promotion-feedback" class="admin-status" aria-live="polite">Metin hazır. Platform düğmeleri paylaşım penceresini açar; Instagram ve NSosyal için metni kopyalama/cihazın paylaşım menüsü kullanılır.</p><p class="admin-note">Not: Bu panel içerikleri otomatik hazırlar. Facebook, X, WhatsApp, Instagram veya NSosyal hesaplarına sizin adınıza otomatik gönderim yapmaz. Bunun için ilgili platformların resmî API erişimi ve hesap yetkilendirmesi gerekir.</p><button type="button" class="secondary" id="refresh-promotion">Metni yeniden oluştur</button></section>';
 }
-\nfunction resetForm(){const f=$("#record-form");if(f){f.reset();f.elements.id.value="";if(f.elements.title&&f.dataset.kind==="issues")f.elements.title.value="Tarihte Bugün";}}
+
+function resetForm(){const f=$("#record-form");if(f){f.reset();f.elements.id.value="";if(f.elements.title&&f.dataset.kind==="issues")f.elements.title.value="Tarihte Bugün";}}
 function fillForm(kind,id){
  const row=state[kind].find(x=>String(x.id)===String(id));if(!row)return;
  const f=$("#record-form");if(!f)return;resetForm();
