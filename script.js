@@ -7,30 +7,6 @@ document.getElementById("date-long").textContent = fmt.format(now);
 document.getElementById("edition-date").textContent = `${now.getDate()} ${monthNames[now.getMonth()].toLocaleUpperCase("tr-TR")}`;
 document.getElementById("year").textContent = now.getFullYear();
 
-async function loadIssueDirectory(db,selectedDate){
-  const holder=document.getElementById("issue-directory");
-  if(!holder)return;
-  try{
-    const {data,error}=await db.from("issues").select("issue_date,title,status").order("issue_date",{ascending:false}).limit(24);
-    if(error)throw error;
-    holder.replaceChildren();
-    if(!data?.length){const p=document.createElement("p");p.textContent="Otomasyon günlük sayıları oluşturdukça tarihler burada listelenecek.";holder.append(p);return;}
-    data.forEach(issue=>{
-      const button=document.createElement("button");button.type="button";button.className="issue-link";if(issue.issue_date===selectedDate)button.classList.add("selected");
-      const label=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"short",year:"numeric"}).format(new Date(issue.issue_date+"T12:00:00"));
-      const strong=document.createElement("strong");strong.textContent=label;
-      const span=document.createElement("span");span.textContent=issue.title||"Tarihte Bugün";
-      button.append(strong,span);
-      button.addEventListener("click",()=>{
-        document.querySelectorAll(".issue-link").forEach(x=>x.classList.remove("selected"));
-        button.classList.add("selected");loadPublishedDate(issue.issue_date);
-        document.getElementById("ana-manset")?.scrollIntoView({behavior:"smooth",block:"start"});
-      });
-      holder.append(button);
-    });
-  }catch(error){console.error("Günlük gazete listesi:",error);holder.textContent="Günlük gazete listesi şu anda yüklenemedi.";}
-}
-
 /* Supabase'den yayımlanmış tarihî sayıyı yükle */
 async function loadPublishedDate(dateValue){
   const statusNode=document.getElementById("data-status");
@@ -43,7 +19,6 @@ async function loadPublishedDate(dateValue){
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
     const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
     const issueResult=await db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle();
-    loadIssueDirectory(db,dateValue);
     if(issueResult.error)throw issueResult.error;
     const issue=issueResult.data;
     const [eventResult,peopleResult,archiveResult,readerResult,editorialResult]=await Promise.all([
