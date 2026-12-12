@@ -168,10 +168,10 @@ photo:[
 ["Kapadokya","Cappadocia Turkey","Göreme fairy chimneys","Nevsehir Cappadocia"]
 ],
 nostalgia:[
-["Eski İstanbul'dan bir kare","Istanbul old photograph","Constantinople historical photograph","Istanbul 1900 photograph","Istanbul 1930 photograph"],
-["Cumhuriyet'in ilk yılları","Turkey historical photograph 1920","Ankara 1920s photograph","Turkish Republic early years photograph","Turkey 1930s street photograph"],
-["Eski Trabzon","Trabzon old photograph","Trabzon historical photograph","Trabzon 1950 photograph","Trabzon 1960 photograph"],
-["Eski Ankara","Ankara old photograph","Ankara historical photograph","Ankara 1930 photograph","Ankara 1950 photograph"]
+["Osmanlı İstanbul'u","Istanbul Constantinople 19th century black and white photograph","Ottoman Istanbul 1890s black and white photo","Istanbul 1880 historical photograph monochrome","old Istanbul glass plate negative"],
+["Osmanlı'dan Cumhuriyet'e","Ottoman Empire 19th century black and white photograph","Turkey 1900 historical photograph monochrome","Anatolia 1890s black and white photograph","early Turkish Republic 1920 black and white photo"],
+["Eski Trabzon","Trabzon 19th century black and white photograph","Trabzon 1900 historical monochrome photo","Trabzon old town archival black and white","Trabzon 1920s black and white photo"],
+["Eski Anadolu","Anatolia 19th century black and white photograph","Turkey 1880s historical photograph monochrome","Ottoman village 1900 black and white photo","Ankara 1920s archival black and white photograph"]
 ]};
 function dailyPick(key,dateValue=selectedHistoryDate){const a=dailyExtras[key],parts=(dateValue||istanbulToday).split("-").map(Number),n=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);return a[((n%a.length)+a.length)%a.length];}
 function fillDailyExtras(dateValue=selectedHistoryDate){
