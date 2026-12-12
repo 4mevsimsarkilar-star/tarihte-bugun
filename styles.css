@@ -407,3 +407,8 @@ body{position:relative;background:#756b58}
   .name-columns>div+div{padding-left:12px}
   .name-columns li{font-size:10px}
 }
+
+
+/* Osmanlıca Resimli Gazete: fesli vekil portreli arşiv kupürü */
+.clip-m{right:-12vw!important;top:31vh!important;transform:rotate(5deg)!important}
+@media(max-width:760px){.clip-m{right:-48vw!important;top:39vh!important;transform:rotate(5deg)!important}}
