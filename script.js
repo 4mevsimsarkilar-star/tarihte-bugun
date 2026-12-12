@@ -47,7 +47,7 @@ function makeShareTools(title,description="",anchor=""){
  wrap.append(trigger,menu);return wrap;
 }
 function makeQuickShare(title,description="",anchor=""){return makeShareTools(title,description,anchor);}
-function renderEditionShare(){const host=document.getElementById("nav-edition-share");if(host){host.replaceChildren(makeShareTools("Tarihte Bugün • "+selectedHistoryDate));const trigger=host.querySelector(".share-trigger");if(trigger)trigger.textContent="↗ BU TARİHİ PAYLAŞ";}}
+function renderEditionShare(){const host=document.getElementById("nav-edition-share");if(host){host.replaceChildren(makeShareTools("Tarihte Bugün • "+selectedHistoryDate));const trigger=host.querySelector(".share-trigger");if(trigger){trigger.textContent="BU TARİHİ PAYLAŞ";trigger.setAttribute("aria-label","Bu tarihi paylaş");}}}
 function renderHistoryCalendar(){
  const year=calendarCursor.getFullYear(),month=calendarCursor.getMonth();
  calendarMonth.textContent=monthNames[month]+" "+year;calendarDays.innerHTML="";
