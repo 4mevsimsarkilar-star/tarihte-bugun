@@ -83,7 +83,7 @@
 .people-details .head-note{margin-left:auto}
 .people-scroll{max-height:185px;overflow:auto;border-top:1px solid #b5a17a;padding:8px 12px;overscroll-behavior:contain}
 .people-scroll .people-grid{padding:0;gap:14px}
-.people-scroll .people-grid h3{font-size:15px;margin:3px 0}
+.people-scroll .people-grid h3{font-size:15px;margin:3px 0}.people-scroll .people-grid .people-column-title{font:700 13px "Playfair Display",serif;letter-spacing:1px;color:var(--red);padding-bottom:6px;margin:0 0 8px;border-bottom:1px solid #b8a783}
 .people-scroll .people-grid p{font-size:11px;margin:3px 0}
 .people-scroll .people-grid>div+div{padding-left:14px}
 @media(prefers-reduced-motion:reduce){.news-track{animation:none}}
