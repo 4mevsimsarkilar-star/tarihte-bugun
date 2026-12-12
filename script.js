@@ -456,7 +456,7 @@ async function loadPublishedDate(dateValue){
         const wrap=document.createElement("div"),label=document.createElement("h3");label.className="people-column-title";label.textContent=group.label;wrap.append(label);
         const records=people.filter(p=>p.record_type===group.type);
         if(!records.length){const p=document.createElement("p");p.textContent=group.fallback;wrap.append(p);}
-        records.forEach(person=>{const item=document.createElement("div");item.className="person-mini";const h=document.createElement("h3");h.textContent=person.person_name;item.append(h);const status=document.createElement("span");status.className="date-chip";status.textContent=person.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":"KAYNAK KONTROLÜ BEKLİYOR";item.append(status);if(person.description){const p=document.createElement("p");p.textContent=person.description;item.append(p);}wrap.append(item);});
+        records.forEach(person=>{const item=document.createElement("div");item.className="person-mini";const h=document.createElement("h3");h.textContent=person.person_name;item.append(h);if(person.description){const p=document.createElement("p");p.className="person-description";p.textContent=person.description;item.append(p);}wrap.append(item);});
         peopleGrid.append(wrap);
       });
     }
