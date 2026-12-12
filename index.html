@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Source+Serif+4:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=34">
+  <link rel="stylesheet" href="styles.css?v=35">
 </head>
 <body>
   <div class="archive-wall" aria-hidden="true">
@@ -36,6 +36,22 @@
       <p class="slogan">Zamanın Hafızası, Tarihin Tanıklığı</p>
       <div class="masthead-bottom"><span>Türkiye’den ve dünyadan tarih</span><span class="issue">DİJİTAL TARİH GAZETESİ</span><span id="date-long">10 Aralık 2026</span></div>
     </header>
+
+    <section class="special-countdown" aria-label="Yaklaşan özel gün">
+      <button id="special-countdown-trigger" type="button" title="Tıklayarak yaklaşan özel günlerin listesini görebilirsiniz." aria-haspopup="dialog" aria-controls="special-days-dialog">
+        <span id="special-countdown-name">Yaklaşan özel gün yükleniyor…</span>
+        <strong id="special-countdown-days"></strong>
+      </button>
+    </section>
+    <dialog class="special-days-dialog" id="special-days-dialog" aria-labelledby="special-days-title">
+      <div class="special-days-dialog-inner">
+        <button class="special-days-close" id="special-days-close" type="button" aria-label="Pencereyi kapat">×</button>
+        <p class="culture-kicker">TAKVİMİMİZDEN</p>
+        <h2 id="special-days-title">Yaklaşan Özel Günler</h2>
+        <div id="special-days-list" class="special-days-list"></div>
+        <p class="special-days-note">Dinî gün ve kandil tarihleri Diyanet takvimine göre güncellenir.</p>
+      </div>
+    </dialog>
 
     <nav class="main-nav" aria-label="Ana menü">
       <a href="#ana-manset">Ana Sayfa</a><a href="#turkiye">Türkiye’de Bugün</a><a href="#dunya">Dünyada Bugün</a><a href="#kisiler">Tarihe İz Bırakanlar</a><a href="#murekkep">Mürekkebin İzinde</a><a href="auth.html">Üye Girişi</a><a href="https://4mevsimsarkilar-star.github.io/Trabzon-Namaz-Vakitleri/" target="_blank" rel="noopener noreferrer">Namaz Vakitleri</a><a href="https://www.youtube.com/channel/UCipCjQD1NXNHy-T6Mf34jZg" target="_blank" rel="noopener noreferrer" aria-label="4mevsimşarkılar YouTube kanalı">♫ 4mevsimşarkılar</a><span class="nav-date-control"><button class="top-date-button" id="date-counter" type="button" aria-expanded="false" aria-controls="history-calendar">✦ TARİH SEÇ ✦</button><div class="nav-calendar" id="history-calendar" hidden><div class="nav-calendar-head"><button type="button" id="calendar-prev" aria-label="Önceki ay">‹</button><strong id="calendar-month"></strong><button type="button" id="calendar-next" aria-label="Sonraki ay">›</button></div><div class="nav-calendar-weekdays"><span>P</span><span>S</span><span>Ç</span><span>P</span><span>C</span><span>C</span><span>P</span></div><div class="nav-calendar-days" id="calendar-days"></div></div></span>
@@ -88,6 +104,39 @@
         </article>
       </section>
 
+      <section class="daily-culture daily-culture-more" aria-label="Günün diğer köşeleri">
+        <article class="culture-card poem-card">
+          <div class="culture-card-inner"><p class="culture-kicker">GÜNÜN ŞİİRİ</p><h2>Şiir</h2><span class="culture-flourish" aria-hidden="true">❧ ✦ ❧</span><h3 id="daily-poem-title"></h3><p id="daily-poem-text" class="daily-copy"></p><p id="daily-poem-author" class="culture-source"></p></div>
+        </article>
+        <article class="culture-card recipe-card">
+          <div class="culture-card-inner"><p class="culture-kicker">SOFRAMIZDAN</p><h2>Yemek Tarifi</h2><span class="culture-flourish" aria-hidden="true">❧ ✦ ❧</span><h3 id="daily-recipe-title"></h3><p id="daily-recipe-text" class="daily-copy"></p></div>
+        </article>
+        <article class="culture-card photo-card">
+          <div class="culture-card-inner"><p class="culture-kicker">HER GÜN YENİ BİR KARE</p><h2>Günün Fotoğrafı</h2><span class="culture-flourish" aria-hidden="true">❧ ✦ ❧</span><figure class="daily-photo-figure"><img id="daily-photo-image" alt="" loading="lazy" hidden><figcaption id="daily-photo-caption"></figcaption></figure><p id="daily-photo-credit" class="culture-source"></p></div>
+        </article>
+        <article class="culture-card nostalgia-card">
+          <div class="culture-card-inner"><p class="culture-kicker">GEÇMİŞTEN BİR TANIKLIK</p><h2>Nostaljik Fotoğraflar</h2><span class="culture-flourish" aria-hidden="true">❧ ✦ ❧</span><figure class="daily-photo-figure nostalgia-figure"><img id="nostalgia-photo-image" alt="" loading="lazy" hidden><figcaption id="nostalgia-photo-caption"></figcaption></figure><p id="nostalgia-photo-credit" class="culture-source"></p></div>
+        </article>
+        <article class="culture-card joke-card">
+          <div class="culture-card-inner"><p class="culture-kicker">GÜLÜMSETEN BİR MOLA</p><h2>Günün Fıkrası</h2><span class="culture-flourish" aria-hidden="true">❧ ✦ ❧</span><p id="daily-joke" class="daily-copy"></p></div>
+        </article>
+        <article class="culture-card riddle-card">
+          <div class="culture-card-inner"><p class="culture-kicker">BİR BİLMECE, BİR MERAK</p><h2>Günün Bilmecesi</h2><span class="culture-flourish" aria-hidden="true">❧ ✦ ❧</span><p id="daily-riddle" class="daily-copy"></p><button id="daily-riddle-answer" class="answer-reveal" type="button" aria-expanded="false">Cevabı göster</button><p id="daily-riddle-solution" class="riddle-solution" hidden></p></div>
+        </article>
+        <article class="culture-card fact-card">
+          <div class="culture-card-inner"><p class="culture-kicker">GEÇMİŞTEN BİR NOT</p><h2>Tarihten İlginç Bilgiler</h2><span class="culture-flourish" aria-hidden="true">❧ ✦ ❧</span><h3 id="daily-fact-title"></h3><p id="daily-fact-text" class="daily-copy"></p></div>
+        </article>
+        <article class="culture-card proverb-card">
+          <div class="culture-card-inner"><p class="culture-kicker">ATASÖZÜMÜZ</p><h2>Günün Atasözü</h2><span class="culture-flourish" aria-hidden="true">❧ ✦ ❧</span><h3 id="daily-proverb"></h3><p id="daily-proverb-meaning" class="daily-copy"></p><p id="daily-proverb-example" class="culture-source"></p></div>
+        </article>
+        <article class="culture-card discover-card">
+          <div class="culture-card-inner"><p class="culture-kicker">YENİ BİR YER TANIYALIM</p><h2>Bugün Keşfedelim</h2><span class="culture-flourish" aria-hidden="true">❧ ✦ ❧</span><h3 id="daily-discover-title"></h3><p id="daily-discover-text" class="daily-copy"></p></div>
+        </article>
+        <article class="culture-card music-card">
+          <div class="culture-card-inner"><p class="culture-kicker">TÜRK MÜZİĞİNDEN</p><h2>Günün Müzik Eseri</h2><span class="culture-flourish" aria-hidden="true">❧ ✦ ❧</span><h3 id="daily-music-title"></h3><p id="daily-music-details" class="daily-copy"></p><p id="daily-music-story" class="culture-source"></p></div>
+        </article>
+      </section>
+
             <section class="people-section" id="kisiler">
         <details class="people-details" open>
           <summary><span class="people-summary-title"><span>03</span> Tarihe İz Bırakanlar</span><span class="head-note">LİSTEYİ AÇ</span></summary>
@@ -108,6 +157,6 @@
     </main>
     <footer><div class="footer-mark">Tarihte Bugün</div><p>Zamanın Hafızası, Tarihin Tanıklığı</p><div class="footer-links"><a href="#kaynak-notu">Yayın ilkeleri</a><a href="#murekkep">Okur köşesi</a><a href="https://www.youtube.com/channel/UCipCjQD1NXNHy-T6Mf34jZg" target="_blank" rel="noopener noreferrer">♫ 4mevsimşarkılar YouTube</a></div><small>© <span id="year"></span> Tarihte Bugün • İlk tasarım sürümü</small></footer>
   </div>
-  <script src="script.js?v=53"></script>
+  <script src="script.js?v=54"></script>
 </body>
 </html>
