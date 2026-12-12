@@ -196,7 +196,8 @@ const u="https://commons.wikimedia.org/w/api.php?action=query&generator=search&g
 const r=await fetch(u);if(!r.ok)throw new Error("Arşiv erişimi başarısız");const d=await r.json(),pages=Object.values(d.query?.pages||{}),p=pages.find(v=>v.imageinfo?.[0]?.thumburl||v.imageinfo?.[0]?.url);if(!p)throw new Error("Görsel bulunamadı");
 const info=p.imageinfo[0],meta=info.extmetadata||{};img.src=info.thumburl||info.url;img.alt=item[0];img.hidden=false;
 const artist=String(meta.Artist?.value||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(),lic=String(meta.LicenseShortName?.value||"Lisans bilgisi").replace(/<[^>]*>/g,"").trim();
-if(credit)credit.textContent=(artist||"Sanatçı bilgisi belirtilmemiş")+" • "+lic;
+if(credit){credit.textContent=(artist||"Sanatçı bilgisi belirtilmemiş")+" • "+lic;const source=document.createElement("a");source.href="https://commons.wikimedia.org/wiki/"+encodeURIComponent(p.title.replace(/^File:/,"").replace(/ /g,"_"));source.target="_blank";source.rel="noopener noreferrer";source.textContent="Görsel kaynağı";source.style.marginLeft="5px";credit.append(" · ",source);}
+img.onerror=()=>{img.hidden=true;if(credit)credit.textContent="Görsel yüklenemedi; fotoğraf gösterilmiyor.";if(cap)cap.textContent=item[0];};
 }catch(e){if(credit)credit.textContent="Uygun ve lisansı belirli görsel bulunamadı.";if(cap)cap.textContent=item[0];}
 }
 const specialEvents=[
@@ -236,7 +237,7 @@ function renderSpecialCountdown(){
 const trigger=document.getElementById("special-countdown-trigger"),name=document.getElementById("special-countdown-name"),days=document.getElementById("special-countdown-days"),list=document.getElementById("special-days-list");if(!trigger||!name||!days||!list)return;
 const today=new Date(istanbulToday+"T00:00:00Z"),up=specialEvents.map(e=>({date:e[0],name:e[1],type:e[2],when:new Date(e[0]+"T00:00:00Z")})).filter(e=>e.when>=today).sort((a,b)=>a.when-b.when);
 const next=up[0];if(next){const n=Math.round((next.when-today)/86400000);name.textContent=next.name;days.textContent=n===0?"Bugün":n+" gün kaldı";}else{name.textContent="Yeni özel gün takvimi hazırlanıyor";days.textContent="";}
-list.replaceChildren();up.filter((e,i,a)=>a.findIndex(x=>x.date===e.date&&x.name===e.name)===i).slice(0,7).forEach(e=>{const row=document.createElement("div"),left=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("span"),right=document.createElement("b"),n=Math.round((e.when-today)/86400000);row.className="special-day-row";title.textContent=e.name;meta.textContent=e.type+" • "+new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(e.when);right.textContent=n===0?"Bugün":n+" gün";left.append(title,meta);row.append(left,right);list.append(row);});
+list.replaceChildren();up.filter((e,i,a)=>a.findIndex(x=>x.date===e.date&&x.name===e.name)===i).slice(0,6).forEach(e=>{const row=document.createElement("div"),left=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("span"),right=document.createElement("b"),n=Math.round((e.when-today)/86400000);row.className="special-day-row";title.textContent=e.name;meta.textContent=e.type+" • "+new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(e.when);right.textContent=n===0?"Bugün":n+" gün";left.append(title,meta);row.append(left,right);list.append(row);});
 }
 document.getElementById("special-countdown-trigger")?.addEventListener("click",()=>document.getElementById("special-days-dialog")?.showModal());
 document.getElementById("special-days-close")?.addEventListener("click",()=>document.getElementById("special-days-dialog")?.close());
