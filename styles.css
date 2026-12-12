@@ -460,3 +460,13 @@ body{position:relative;background:#756b58}
 .special-countdown button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .special-countdown button strong{flex:0 0 auto}
 @media(max-width:420px){.special-countdown button{font-size:11px;gap:6px}.special-countdown button strong{font-size:10px}}
+
+/* Günün fotoğrafı ve nostaljik kareler büyütülebilir. */
+.daily-photo-figure img[role="button"]{cursor:zoom-in}
+.daily-photo-figure img[role="button"]:focus-visible{outline:3px solid #9b7544;outline-offset:3px}
+.photo-lightbox{position:fixed;inset:0;margin:auto;padding:18px;width:min(94vw,1100px);max-width:94vw;max-height:92vh;border:5px double #b49a69;background:#17130f;color:#f4ead7;box-shadow:0 20px 70px #0009}
+.photo-lightbox::backdrop{background:#090705e8}
+.photo-lightbox figure{display:grid;place-items:center;gap:10px;margin:0;max-height:calc(92vh - 36px)}
+.photo-lightbox figure img{display:block;max-width:100%;max-height:calc(88vh - 70px);width:auto;height:auto;object-fit:contain}
+.photo-lightbox figcaption{color:#eee0c5;font:italic 13px "Source Serif 4",serif;text-align:center}
+.photo-lightbox-close{position:absolute;z-index:2;right:7px;top:5px;width:38px;height:38px;border:1px solid #b49a69;border-radius:50%;background:#2c2117;color:#fff1d8;font:30px/1 "Source Serif 4";cursor:pointer}
