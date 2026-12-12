@@ -172,7 +172,7 @@ async function saveRecord(form){
  if(kind==="people")payload.source_id=payload.source_id?Number(payload.source_id):null;
  if(kind==="archiveItems")payload.issue_id=payload.issue_id?Number(payload.issue_id):null;
  if(kind==="editorialContent"){payload.issue_id=payload.issue_id?Number(payload.issue_id):null;payload.published_at=payload.status==="published"?new Date().toISOString():null;}
- if(kind==="dailyContent")payload.sort_order=Number(payload.sort_order||0);
+ if(kind==="dailyContent"){payload.sort_order=Number(payload.sort_order||0);payload.updated_at=new Date().toISOString();}
  if(kind==="issues"&&payload.status==="published")payload.published_at=new Date().toISOString();
  if(kind==="issues"&&payload.status!=="published")payload.published_at=null;
  const tableName=kind==="archiveItems"?"archive_items":kind==="editorialContent"?"newspaper_content":kind==="dailyContent"?"daily_content":kind;
