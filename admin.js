@@ -45,7 +45,7 @@ function renderIssues(){
  shell("Günlük sayı oluştur / düzenle",form,list);
 }
 function renderEvents(){
- const form='<form class="admin-form" id="record-form" data-kind="events"><input type="hidden" name="id"><label>Gazete tarihi (olayın yıl dönümü)</label><input name="event_date" type="date" required><label>Başlık</label><input name="headline" required maxlength="220"><label>Olayın anlatımı</label><textarea name="body" required minlength="20"></textarea><label>Bölüm</label><select name="country_scope"><option value="turkiye">Türkiye’de Bugün</option><option value="world">Dünyada Bugün</option></select><label>Kategori</label><input name="category" placeholder="Bilim, kültür, siyaset…"><label>Kaynak</label><select name="source_id">'+sourceOptions()+'</select><label>Doğrulama</label><select name="verification_status"><option value="pending">İnceleme bekliyor</option><option value="verified">Doğrulandı</option><option value="rejected">Reddedildi</option></select><label class="checkline"><input type="checkbox" name="is_published"> Doğrulandıktan sonra yayımla</label><button type="submit">Olayı kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button><p class="admin-note">Yayımlanması için hem “Doğrulandı” seçilmeli hem de yayımlama kutusu işaretlenmelidir.</p></form>';
+ const form='<form class="admin-form" id="record-form" data-kind="events"><input type="hidden" name="id"><label>Gazete tarihi (olayın yıl dönümü)</label><input name="event_date" type="date" required><label>Başlık</label><input name="headline" required maxlength="220"><label>Olayın anlatımı</label><textarea name="body" required minlength="20"></textarea><label>Bölüm</label><select name="country_scope"><option value="turkiye">Türkiye’de Bugün</option><option value="world">Dünyada Bugün</option></select><label>Kategori</label><input name="category" placeholder="Bilim, kültür, siyaset…"><label>Kaynaklar (birden fazla seçebilirsiniz)</label><select name="source_id" multiple size="6">'+sourceOptions()+'</select><label>Doğrulama</label><select name="verification_status"><option value="pending">İnceleme bekliyor</option><option value="verified">Doğrulandı</option><option value="rejected">Reddedildi</option></select><label class="checkline"><input type="checkbox" name="is_published"> Doğrulandıktan sonra yayımla</label><button type="submit">Olayı kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button><p class="admin-note">Yayımlanması için hem “Doğrulandı” seçilmeli hem de yayımlama kutusu işaretlenmelidir.</p></form>';
  const list=state.events.map(x=>{const linked=state.eventSourceLinks.filter(link=>link.event_id===x.id).map(link=>state.sources.find(src=>src.id===link.source_id)).filter(Boolean);const sourceHtml=linked.length?'<p><strong>Kaynak araştırması:</strong> '+linked.map(src=>'<a href="'+esc(src.source_url)+'" target="_blank" rel="noopener">'+esc(src.institution)+' ↗</a>').join(' · ')+'</p>':'<p class="admin-note">Henüz kaynak bağlantısı yok.</p>';return '<article class="admin-card"><h3>'+esc(x.headline)+'</h3><p>'+'Olay yılı: '+esc(eventYear(x))+' • Gazete tarihi: '+dateTR(x.event_date)+' • '+(x.country_scope==="turkiye"?"Türkiye":"Dünya")+' • '+(x.verification_status==="verified"?"Doğrulandı":x.verification_status==="rejected"?"Reddedildi":"İnceleniyor")+' • '+(x.is_published?"Yayında":"Yayında değil")+'</p>'+sourceHtml+'<div class="actions"><button data-edit="events" data-id="'+x.id+'">Düzenle</button><button class="secondary" data-toggle-event="'+x.id+'" data-published="'+(!x.is_published)+'">'+(x.is_published?"Yayından kaldır":"Yayımla")+'</button><button class="danger" data-delete="events" data-id="'+x.id+'">Sil</button></div></article>';}).join("");
  shell("Tarihî olay ekle / düzenle",form,list);
 }
@@ -159,7 +159,7 @@ function fillForm(kind,id){
  const f=$("#record-form");if(!f)return;resetForm();
  Object.entries(row).forEach(([k,v])=>{const el=f.elements[k];if(!el)return;if(el.type==="checkbox")el.checked=!!v;else if(v!==null)el.value=v;});
  f.elements.id.value=row.id;
- if(kind==="events"){const rel=state.eventSourceLinks.find(x=>String(x.event_id)===String(row.id));if(rel&&f.elements.source_id)f.elements.source_id.value=rel.source_id;}
+ if(kind==="events"&&f.elements.source_id){const ids=state.eventSourceLinks.filter(x=>String(x.event_id)===String(row.id)).map(x=>String(x.source_id));Array.from(f.elements.source_id.options).forEach(o=>{o.selected=ids.includes(o.value);});}
  f.scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function audit(action,type,id,details={}){const {error}=await supabase.from("admin_audit_log").insert({action,target_type:type,target_id:id||null,details});if(error)console.warn("Audit kaydı eklenemedi:",error.message);}
@@ -180,10 +180,10 @@ async function saveRecord(form){
  const {data,error}=await query.select().single();
  if(error){say("Kayıt hatası: "+error.message,true);return;}
  if(kind==="events"&&data){
-  const sid=form.elements.source_id.value;
+  const sourceIds=Array.from(form.elements.source_id?.selectedOptions||[]).map(o=>Number(o.value)).filter(n=>Number.isFinite(n)&&n>0);
   const {error:clearError}=await supabase.from("event_sources").delete().eq("event_id",data.id);
-  if(clearError)say("Olay kaydedildi fakat eski kaynak bağlantısı temizlenemedi: "+clearError.message,true);
-  if(sid){const {error:linkError}=await supabase.from("event_sources").insert({event_id:data.id,source_id:Number(sid)});if(linkError)say("Olay kaydedildi fakat kaynak bağlantısı kurulamadı: "+linkError.message,true);}
+  if(clearError)say("Olay kaydedildi fakat eski kaynak bağlantıları temizlenemedi: "+clearError.message,true);
+  if(sourceIds.length){const {error:linkError}=await supabase.from("event_sources").insert(sourceIds.map(source_id=>({event_id:data.id,source_id})));if(linkError)say("Olay kaydedildi fakat kaynak bağlantıları kurulamadı: "+linkError.message,true);}
  }
  await audit(id?"update":"create",kind,data.id,{});
  say("Kayıt başarıyla "+(id?"güncellendi.":"oluşturuldu."));await refresh();
