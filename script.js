@@ -453,7 +453,7 @@ async function loadPublishedDate(dateValue){
       const groups=[{type:"born",label:"BUGÜN DOĞANLAR",fallback:"Bu tarihte doğan kişiler henüz eklenmedi."},{type:"died",label:"BUGÜN VEFAT EDENLER",fallback:"Bu tarihte vefat eden kişiler henüz eklenmedi."}];
       peopleGrid.replaceChildren();
       groups.forEach(group=>{
-        const wrap=document.createElement("div"),label=document.createElement("span");label.className="mini-label";label.textContent=group.label;wrap.append(label);
+        const wrap=document.createElement("div"),label=document.createElement("h3");label.className="people-column-title";label.textContent=group.type==="born"?"DOĞANLAR":"ÖLENLER";wrap.append(label);
         const records=people.filter(p=>p.record_type===group.type);
         if(!records.length){const p=document.createElement("p");p.textContent=group.fallback;wrap.append(p);}
         records.forEach(person=>{const item=document.createElement("div");item.className="person-mini";const h=document.createElement("h3");h.textContent=person.person_name;item.append(h);const status=document.createElement("span");status.className="date-chip";status.textContent=person.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":"KAYNAK KONTROLÜ BEKLİYOR";item.append(status);if(person.description){const p=document.createElement("p");p.textContent=person.description;item.append(p);}wrap.append(item);});
