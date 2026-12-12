@@ -111,12 +111,114 @@ const dailyGirls=[
 const dailyBoys=[
  ["Alp","Yiğit, kahraman"],["Aras","Doğu Anadolu'da doğup Hazar Denizi'ne dökülen akarsu"],["Doruk","Dağ, tepe gibi yüksek yerlerin en üst noktası"],["Eren","Ermiş, iyi yetişmiş kimse"],["Barış","Savaşın sona ermesi, uzlaşma"],["Umut","Olması beklenilen veya olacağı düşünülen şey"],["Deniz","Yeryüzünün büyük bölümünü kaplayan tuzlu su kütlesi"],["Toprak","Yerkabuğunun yüzeyini kaplayan, bitkilerin yetiştiği madde"]
 ];
-function dayIndex(length){
- const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()).split("-").map(Number);
+/* Tarihli günlük köşeler: geçmiş bir sayı seçildiğinde aynı günün içeriği yeniden gösterilir. */
+const dailyExtras={
+poem:[
+["Sabahın İlk Işığı","Bir pencere açılır, gün usulca doğar;\nBir fincan umut, gönle sessizce konar.\nDün uzaklaşır, yarın yolunu arar;\nİnsan, her sabah kendini yeniden yazar."],
+["Eski Bir Sokak","Taş sokakta yankılanır eski bir ses,\nBir kapı aralığında saklı bin nefes.\nZaman geçer, hatıralar kalır;\nBir şehir, insanın içinde yaşar."],
+["Memleket","Bir dağın gölgesi düşer ovaya,\nBir türkü karışır akşam havaya.\nNerede olsam yolum sana çıkar;\nMemleket, insanın kalbinde yaşar."],
+["Vefa","Bir selam saklanır yılların içinde,\nBir dost eli kalır en zor gününde.\nUnutulmayan iyilikler gibi,\nVefa da ışık olur insanın gönlünde."]
+],
+recipe:[
+["Mercimek Çorbası","Malzemeler: 1 bardak kırmızı mercimek, 1 soğan, 1 havuç, 1 kaşık yağ, 5 bardak su. Yapılışı: Soğan ve havucu yağda çevirin. Mercimek ve suyu ekleyip yumuşayana dek pişirin; blenderdan geçirip baharatlandırın."],
+["Karadeniz Mıhlaması","Malzemeler: 2 kaşık tereyağı, 2 kaşık mısır unu, 1 bardak su, kolot peyniri. Yapılışı: Tereyağında mısır ununu kavurun. Suyu azar azar ekleyin. Kıvam alınca peyniri katıp eritin."],
+["Zeytinyağlı Yaprak Sarma","Malzemeler: Asma yaprağı, pirinç, soğan, zeytinyağı, nane ve baharat. Yapılışı: Soğanı kavurup pirinç ve baharatları ekleyin. Yapraklara sarın; az su ve zeytinyağıyla kısık ateşte pişirin."],
+["Fırında Sebzeli Tavuk","Malzemeler: Tavuk, patates, havuç, soğan, biber, zeytinyağı ve kekik. Yapılışı: Doğranmış sebzeleri tavukla harmanlayın. 190 derece fırında tavuk tamamen pişene kadar yaklaşık 40–50 dakika pişirin."]
+],
+joke:[
+"Öğretmen sormuş: “En hızlı şey nedir?” Öğrenci: “Tatil zili öğretmenim; çalar çalmaz herkes kapıda!”",
+"Adam saatçiye gitmiş: “Saatim geri kalıyor.” Saatçi: “Ne kadar?” Adam: “Ben işe geç kalana kadar gayet iyi çalışıyor!”",
+"Temel arkadaşına sormuş: “Kitap okumayı sever misin?” Arkadaşı: “Çok severim, özellikle son sayfasını; sonunu öğrenince rahatlıyorum.”",
+"Çocuk babasına sormuş: “Baba, büyüyünce neden herkes işe gidiyor?” Babası: “Çünkü kimse pazartesiyi evde karşılamak istemiyor!”"
+],
+riddle:[
+["Ben giderim, o gider; arkamdan tin tin eder. Nedir?","Baston."],
+["Kat kat açılır, ne çiçektir ne yaprak. Nedir?","Lahana."],
+["Dışı var, içi yok; tekme yer, suçu yok. Nedir?","Top."],
+["Gece görünür, gündüz kaybolur; gökte parlar. Nedir?","Yıldız."]
+],
+fact:[
+["İlk Türkçe gazete","Osmanlı Devleti'nin resmî gazetesi Takvîm-i Vekâyi, 1831'de yayımlanmaya başladı."],
+["Türkiye'de ilk demiryolu","İzmir-Aydın demiryolu hattının yapım imtiyazı 1856'da verildi; hat 1866'da işletmeye açıldı."],
+["Modern Olimpiyatlar","Modern Olimpiyat Oyunları, 1896 yılında Atina'da yeniden düzenlendi."],
+["Müteferrika Matbaası","İbrahim Müteferrika matbaasında Türkçe kitap basımı 1729'da başladı. İlk eser Vankulu Lügati idi."]
+],
+proverb:[
+["Damlaya damlaya göl olur.","Küçük birikimler zamanla büyük sonuçlar doğurur.","Her ay az da olsa para ayırdı; yıllar içinde birikim yaptı."],
+["Sakla samanı, gelir zamanı.","Önemsiz görünen şeyler ileride işe yarayabilir.","Eski belgeleri atmadı; yıllar sonra arşiv çalışmasında işe yaradılar."],
+["Bir elin nesi var, iki elin sesi var.","Birlikte çalışmak daha güçlü sonuç verir.","Mahalleli el ele verince okul bahçesini yeniledi."],
+["Ağaç yaşken eğilir.","İyi alışkanlıklar küçük yaşta daha kolay kazanılır.","Çocuğa kitap sevgisini küçük yaşta kazandırdılar."]
+],
+discover:[
+["Sümela Manastırı • Trabzon","Maçka'nın Altındere Vadisi'nde sarp kayalıklar üzerine kurulu tarihî manastır, freskleri ve mimarisiyle Doğu Karadeniz'in önemli kültür miraslarındandır."],
+["Safranbolu • Karabük","Geleneksel Osmanlı şehir dokusunu koruyan Safranbolu; konakları, dar sokakları ve tarihî çarşısıyla UNESCO Dünya Mirası Listesi'ndedir."],
+["Göbeklitepe • Şanlıurfa","Anıtsal taş yapılarıyla bilinen Göbeklitepe, Neolitik dönem topluluklarının inanç ve buluşma alanlarına dair bilgileri değiştirdi."],
+["Ani Ören Yeri • Kars","Orta Çağ'ın önemli yerleşimlerinden Ani, surları ve farklı dönemlerden kalan anıt yapılarıyla dikkat çeker."]
+],
+music:[
+["Çanakkale Türküsü","Bestekâr: Anonim • Güfte: Anonim halk türküsü","Çanakkale Savaşları'nın halk hafızasındaki izlerini taşıyan ağıt niteliğinde bir türküdür."],
+["Üsküdar'a Gider İken (Kâtibim)","Bestekâr: Anonim • Güfte: Geleneksel İstanbul türküsü","İstanbul'la özdeşleşen ezgi, farklı söz ve düzenlemelerle başka ülkelerde de tanınmıştır."],
+["Sarı Gelin","Bestekâr: Anonim • Güfte: Geleneksel halk ezgisi","Doğu Anadolu ve Kafkasya çevresinde farklı dillerde ve varyantlarda söylenen ortak kültürel miras örneğidir."],
+["Allı Turnam","Bestekâr: Anonim • Güfte: Geleneksel halk türküsü","Gurbetteki kişinin özlemini turna imgesiyle anlatan, kuşaktan kuşağa aktarılan bir halk ezgisidir."]
+],
+photo:[
+["Anadolu'dan bir manzara","Anatolia Turkey landscape mountains village"],
+["Boğaz'dan bir görünüm","Bosphorus Istanbul panorama"],
+["Karadeniz yaylaları","Black Sea highlands Turkey landscape"],
+["Kapadokya","Cappadocia Turkey landscape"]
+],
+nostalgia:[
+["Eski İstanbul'dan bir kare","Istanbul historical photograph 1930"],
+["Cumhuriyet'in ilk yılları","Turkey 1920s historical photograph"],
+["Eski Trabzon","Trabzon historical photograph old"],
+["Eski Ankara","Ankara historical photograph 1930"]
+]};
+function dailyPick(key,dateValue=selectedHistoryDate){const a=dailyExtras[key],parts=(dateValue||istanbulToday).split("-").map(Number),n=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);return a[((n%a.length)+a.length)%a.length];}
+function fillDailyExtras(dateValue=selectedHistoryDate){
+let x=dailyPick("poem",dateValue);setDailyText("daily-poem-title",x[0]);setDailyText("daily-poem-text",x[1]);setDailyText("daily-poem-author","Tarihte Bugün için özgün şiir");
+x=dailyPick("recipe",dateValue);setDailyText("daily-recipe-title",x[0]);setDailyText("daily-recipe-text",x[1]);
+setDailyText("daily-joke",dailyPick("joke",dateValue));
+x=dailyPick("riddle",dateValue);setDailyText("daily-riddle",x[0]);setDailyText("daily-riddle-solution",x[1]);
+const rb=document.getElementById("daily-riddle-answer"),rs=document.getElementById("daily-riddle-solution");if(rb&&rs){rb.textContent="Cevabı göster";rb.setAttribute("aria-expanded","false");rs.hidden=true;}
+x=dailyPick("fact",dateValue);setDailyText("daily-fact-title",x[0]);setDailyText("daily-fact-text",x[1]);
+x=dailyPick("proverb",dateValue);setDailyText("daily-proverb",x[0]);setDailyText("daily-proverb-meaning",x[1]);setDailyText("daily-proverb-example","Örnek: "+x[2]);
+x=dailyPick("discover",dateValue);setDailyText("daily-discover-title",x[0]);setDailyText("daily-discover-text",x[1]);
+x=dailyPick("music",dateValue);setDailyText("daily-music-title",x[0]);setDailyText("daily-music-details",x[1]);setDailyText("daily-music-story",x[2]);
+loadDailyCommons(dailyPick("photo",dateValue),"daily-photo-image","daily-photo-caption","daily-photo-credit");
+loadDailyCommons(dailyPick("nostalgia",dateValue),"nostalgia-photo-image","nostalgia-photo-caption","nostalgia-photo-credit");
+}
+function setDailyText(id,value){const n=document.getElementById(id);if(n)n.textContent=value||"";}
+async function loadDailyCommons(item,imageId,captionId,creditId){
+const img=document.getElementById(imageId),cap=document.getElementById(captionId),credit=document.getElementById(creditId);if(!img||!item)return;
+img.hidden=true;img.removeAttribute("src");img.alt=item[0];if(cap)cap.textContent=item[0];if(credit)credit.textContent="Görsel aranıyor…";
+try{
+const u="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent("filetype:bitmap "+item[1])+"&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=800&format=json&origin=*";
+const r=await fetch(u);if(!r.ok)throw new Error("Arşiv erişimi başarısız");const d=await r.json(),pages=Object.values(d.query?.pages||{}),p=pages.find(v=>v.imageinfo?.[0]?.thumburl||v.imageinfo?.[0]?.url);if(!p)throw new Error("Görsel bulunamadı");
+const info=p.imageinfo[0],meta=info.extmetadata||{};img.src=info.thumburl||info.url;img.alt=item[0];img.hidden=false;
+const artist=String(meta.Artist?.value||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(),lic=String(meta.LicenseShortName?.value||"Lisans bilgisi").replace(/<[^>]*>/g,"").trim();
+if(credit)credit.textContent=(artist||"Sanatçı bilgisi belirtilmemiş")+" • "+lic;
+}catch(e){if(credit)credit.textContent="Uygun ve lisansı belirli görsel bulunamadı.";if(cap)cap.textContent=item[0];}
+}
+const specialEvents=[
+["2027-01-01","Yılbaşı","Resmî gün"],["2027-01-04","Miraç Kandili","Dinî gün"],["2027-01-22","Berat Kandili","Dinî gün"],["2027-02-08","Ramazan ayının başlangıcı","Dinî gün"],["2027-02-14","Sevgililer Günü","Önemli gün"],["2027-03-05","Kadir Gecesi","Dinî gün"],["2027-03-08","Dünya Kadınlar Günü","Önemli gün"],["2027-03-09","Ramazan Bayramı","Dinî bayram"],["2027-04-23","Ulusal Egemenlik ve Çocuk Bayramı","Millî bayram"],["2027-05-01","Emek ve Dayanışma Günü","Resmî gün"],["2027-05-09","Anneler Günü","Önemli gün"],["2027-05-16","Kurban Bayramı","Dinî bayram"],["2027-05-19","Atatürk’ü Anma, Gençlik ve Spor Bayramı","Millî bayram"],["2027-06-05","Dünya Çevre Günü","Önemli gün"],["2027-06-06","Hicrî Yılbaşı","Dinî gün"],["2027-06-15","Aşure Günü","Dinî gün"],["2027-06-20","Babalar Günü","Önemli gün"],["2027-07-15","Demokrasi ve Millî Birlik Günü","Millî gün"],["2027-08-13","Mevlid Kandili","Dinî gün"],["2027-08-30","Zafer Bayramı","Millî bayram"],["2027-10-29","Cumhuriyet Bayramı","Millî bayram"],["2027-11-20","Dünya Çocuk Hakları Günü","Önemli gün"],["2027-11-24","Öğretmenler Günü","Önemli gün"],["2027-11-29","Üç Ayların Başlangıcı","Dinî gün"],["2027-12-02","Regaib Kandili","Dinî gün"],["2027-12-24","Miraç Kandili","Dinî gün"],["2028-02-27","Ramazan Bayramı","Dinî bayram"],["2028-04-23","Ulusal Egemenlik ve Çocuk Bayramı","Millî bayram"],["2028-05-01","Emek ve Dayanışma Günü","Resmî gün"],["2028-05-05","Kurban Bayramı","Dinî bayram"],["2028-05-19","Atatürk’ü Anma, Gençlik ve Spor Bayramı","Millî bayram"],["2028-07-15","Demokrasi ve Millî Birlik Günü","Millî gün"],["2028-08-30","Zafer Bayramı","Millî bayram"],["2028-10-29","Cumhuriyet Bayramı","Millî bayram"]];
+function renderSpecialCountdown(){
+const trigger=document.getElementById("special-countdown-trigger"),name=document.getElementById("special-countdown-name"),days=document.getElementById("special-countdown-days"),list=document.getElementById("special-days-list");if(!trigger||!name||!days||!list)return;
+const today=new Date(istanbulToday+"T00:00:00Z"),up=specialEvents.map(e=>({date:e[0],name:e[1],type:e[2],when:new Date(e[0]+"T00:00:00Z")})).filter(e=>e.when>=today).sort((a,b)=>a.when-b.when);
+const next=up[0];if(next){const n=Math.round((next.when-today)/86400000);name.textContent=next.name;days.textContent=n===0?"Bugün":n+" gün kaldı";}else{name.textContent="Yeni özel gün takvimi hazırlanıyor";days.textContent="";}
+list.replaceChildren();up.slice(0,7).forEach(e=>{const row=document.createElement("div"),left=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("span"),right=document.createElement("b"),n=Math.round((e.when-today)/86400000);row.className="special-day-row";title.textContent=e.name;meta.textContent=e.type+" • "+new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(e.when);right.textContent=n===0?"Bugün":n+" gün";left.append(title,meta);row.append(left,right);list.append(row);});
+}
+document.getElementById("special-countdown-trigger")?.addEventListener("click",()=>document.getElementById("special-days-dialog")?.showModal());
+document.getElementById("special-days-close")?.addEventListener("click",()=>document.getElementById("special-days-dialog")?.close());
+document.getElementById("special-days-dialog")?.addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close();});
+document.getElementById("daily-riddle-answer")?.addEventListener("click",()=>{const a=document.getElementById("daily-riddle-solution"),b=document.getElementById("daily-riddle-answer");if(a&&b){a.hidden=!a.hidden;b.textContent=a.hidden?"Cevabı göster":"Cevabı gizle";b.setAttribute("aria-expanded",String(!a.hidden));}});
+
+function dayIndex(length,dateValue=selectedHistoryDate){
+ const parts=(dateValue||istanbulToday).split("-").map(Number);
  const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);
  return ((dayNumber%length)+length)%length;
 }
-async function renderDailyCulture(){
+async function renderDailyCulture(dateValue=selectedHistoryDate){
+ fillDailyExtras(dateValue);
  const quote=document.getElementById("daily-quote");
  if(quote)quote.textContent="“"+dailyQuotes[dayIndex(dailyQuotes.length)]+"”";
  const wordNode=document.getElementById("daily-word"),meaningNode=document.getElementById("daily-word-meaning"),linkNode=document.getElementById("daily-word-link");
@@ -144,7 +246,7 @@ async function renderDailyCulture(){
 
  // Günün kelimesinin TDK kaydı ayrıca yüklenir; bu istek isimleri bekletmez.
  try{
-  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const today=dateValue||selectedHistoryDate;
   const publicKey="sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG";
   const endpoint="https://milxvgtcxyfeowhfhvej.supabase.co/rest/v1/daily_tdk_words?select=word,meaning,source_url&word_date=eq."+today+"&limit=1";
   const response=await fetch(endpoint,{headers:{apikey:publicKey,Authorization:"Bearer "+publicKey},cache:"no-store"});
@@ -157,7 +259,8 @@ async function renderDailyCulture(){
   }
  }catch(error){console.warn("Günün otomatik TDK kaydı şu an alınamadı; mevcut kelime korunuyor:",error);}
 }
-renderDailyCulture();
+renderDailyCulture(selectedHistoryDate);
+renderSpecialCountdown();
 
 /* Supabase'den yayımlanmış tarihî sayıyı yükle */
 async function loadPublishedDate(dateValue){
@@ -169,6 +272,7 @@ async function loadPublishedDate(dateValue){
   setText(document.getElementById("edition-date"),fmtDate.toLocaleUpperCase("tr-TR"));
   setText(document.getElementById("date-long"),fmtDate);
   updateDateCounter(dateValue);
+  renderDailyCulture(dateValue);
   try{
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
     const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
