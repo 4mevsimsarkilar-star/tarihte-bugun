@@ -432,7 +432,7 @@ body{position:relative;background:#756b58}
 .poem-card .daily-copy{text-align:center;font:italic 13px/1.55 "Playfair Display",serif}
 .daily-culture-more .culture-source{font-size:10px;line-height:1.4}
 .daily-photo-figure{margin:7px 0 3px}
-.daily-photo-figure img{display:block;width:100%;height:145px;object-fit:cover;border:4px double #a58c63;filter:sepia(.14) contrast(1.02);background:#dfd2b6}
+.daily-photo-figure img{display:block;width:100%;height:145px;object-fit:cover;border:4px double #a58c63;filter:sepia(.14) contrast(1.02);background:#dfd2b6}.nostalgia-figure img{filter:grayscale(1) contrast(1.08) !important}
 .daily-photo-figure figcaption{margin-top:5px;color:#594a35;font:italic 11px "Source Serif 4",serif}
 .answer-reveal{margin-top:8px;padding:5px 12px;border:1px solid #a58c63;background:#e8dcc2;color:#654b2c;font:600 11px "Source Serif 4";cursor:pointer}
 .answer-reveal:hover{background:#dfcfac}
