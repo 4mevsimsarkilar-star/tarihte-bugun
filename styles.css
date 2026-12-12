@@ -479,3 +479,13 @@ body{position:relative;background:#756b58}
 .nav-edition-share .share-trigger{border-color:#a99570;background:#e7dbc2;color:#29251f}
 .nav-edition-share .share-trigger:hover{background:#783d2e;color:#fff4df}
 @media(max-width:600px){.nav-edition-share .share-trigger{font-size:10px!important;padding:5px 7px!important}}
+
+/* Özel gün bilgisi çerçeve içinde ortalı; çift çizgiler kaldırıldı ve yazı büyütüldü. */
+.edition-share{display:flex;align-items:center;justify-content:center;text-align:center;min-height:64px;padding:12px 16px;margin:0 0 16px;border:1px solid #b5a17a;background:#e7dbc2}
+.edition-share .special-countdown{width:100%;margin:0;padding:0;border:0;text-align:center}
+.edition-share .special-countdown button{justify-content:center;width:100%;padding:4px 8px;font-size:16px;line-height:1.45;text-align:center}
+.edition-share .special-countdown button span{white-space:normal;overflow:visible;text-overflow:clip}
+.edition-share .special-countdown button strong{font-size:15px}
+.nav-edition-share{display:inline-flex;align-items:center;flex:0 0 auto}
+.nav-edition-share .share-dropdown{margin:0!important}
+.nav-edition-share .share-trigger{width:auto!important;min-width:max-content!important;height:auto!important;padding:6px 10px!important;font-size:11px!important;white-space:nowrap!important;letter-spacing:.25px}
