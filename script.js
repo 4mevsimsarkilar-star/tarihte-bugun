@@ -255,7 +255,16 @@ for(let year=2027;year<=2040;year++){
 ].forEach(e=>{if(!specialEvents.some(x=>x[0]===e[0]&&x[1]===e[1]))specialEvents.push(e);});
 
 function renderSpecialCountdown(managedDays=[]){
-const trigger=document.getElementById("special-countdown-trigger")?.addEventListener("click",()=>document.getElementById("special-days-dialog")?.showModal());
+const trigger=document.getElementById("special-countdown-trigger"),name=document.getElementById("special-countdown-name"),days=document.getElementById("special-countdown-days"),list=document.getElementById("special-days-list");if(!trigger||!name||!days||!list)return;
+const suppressed=new Set(managedDays.filter(e=>e.status==="archived").map(e=>e.content_date+"|"+e.title));
+const base=specialEvents.filter(e=>!suppressed.has(e[0]+"|"+e[1])).map(e=>({date:e[0],name:e[1],type:e[2],when:new Date(e[0]+"T00:00:00Z")}));
+const managed=managedDays.filter(e=>e.status==="published").map(e=>({date:e.content_date,name:e.title,type:e.body||"Önemli gün",when:new Date(e.content_date+"T00:00:00Z")}));
+const unique=new Map();[...base,...managed].forEach(e=>unique.set(e.date+"|"+e.name,e));
+const today=new Date(istanbulToday+"T00:00:00Z"),up=[...unique.values()].filter(e=>e.when>=today).sort((a,b)=>a.when-b.when);
+const next=up[0];if(next){const n=Math.round((next.when-today)/86400000);name.textContent=next.name;days.textContent=n===0?"Bugün":n+" gün kaldı";}else{name.textContent="Yeni özel gün takvimi hazırlanıyor";days.textContent="";}
+list.replaceChildren();up.slice(0,6).forEach(e=>{const row=document.createElement("div"),left=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("span"),right=document.createElement("b"),n=Math.round((e.when-today)/86400000);row.className="special-day-row";title.textContent=e.name;meta.textContent=e.type+" • "+new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(e.when);right.textContent=n===0?"Bugün":n+" gün";left.append(title,meta);row.append(left,right);list.append(row);});
+}
+document.getElementById("special-countdown-trigger")?.addEventListener("click",()=>document.getElementById("special-days-dialog")?.showModal());
 document.getElementById("special-days-close")?.addEventListener("click",()=>document.getElementById("special-days-dialog")?.close());
 document.getElementById("special-days-dialog")?.addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close();});
 document.getElementById("daily-riddle-answer")?.addEventListener("click",()=>{const a=document.getElementById("daily-riddle-solution"),b=document.getElementById("daily-riddle-answer");if(a&&b){a.hidden=!a.hidden;b.textContent=a.hidden?"Cevabı göster":"Cevabı gizle";b.setAttribute("aria-expanded",String(!a.hidden));}});
