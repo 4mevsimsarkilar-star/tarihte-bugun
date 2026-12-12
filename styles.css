@@ -409,6 +409,7 @@ body{position:relative;background:#756b58}
 }
 
 
-/* Osmanlıca Resimli Gazete: fesli vekil portreli arşiv kupürü */
-.clip-m{right:-12vw!important;top:31vh!important;transform:rotate(5deg)!important}
-@media(max-width:760px){.clip-m{right:-48vw!important;top:39vh!important;transform:rotate(5deg)!important}}
+/* Resimli Osmanlı gazeteleri: zeminde daha küçük, diğer kupürlerle dengeli */
+.clip-m{width:21vw!important;height:34vh!important;right:2vw!important;top:34vh!important;object-fit:contain!important;transform:rotate(5deg)!important}
+@media(max-width:760px){.clip-m{width:39vw!important;height:39vh!important;right:-18vw!important;top:40vh!important;object-fit:contain!important;transform:rotate(5deg)!important}}
+}
