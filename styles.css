@@ -454,3 +454,9 @@ body{position:relative;background:#756b58}
  .special-countdown button{font-size:12px;gap:7px}
  .special-day-row strong{font-size:12px}
 }
+
+/* Geri sayım satırı tek satırda kalır; uzun adlar taşmadan kısalır. */
+.special-countdown button{flex-wrap:nowrap;min-width:0}
+.special-countdown button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.special-countdown button strong{flex:0 0 auto}
+@media(max-width:420px){.special-countdown button{font-size:11px;gap:6px}.special-countdown button strong{font-size:10px}}
