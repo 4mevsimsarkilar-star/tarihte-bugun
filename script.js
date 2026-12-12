@@ -162,16 +162,16 @@ music:[
 ["Allı Turnam","Bestekâr: Anonim • Güfte: Geleneksel halk türküsü","Gurbetteki kişinin özlemini turna imgesiyle anlatan, kuşaktan kuşağa aktarılan bir halk ezgisidir."]
 ],
 photo:[
-["Anadolu'dan bir manzara","Anatolia Turkey landscape mountains village"],
-["Boğaz'dan bir görünüm","Bosphorus Istanbul panorama"],
-["Karadeniz yaylaları","Black Sea highlands Turkey landscape"],
-["Kapadokya","Cappadocia Turkey landscape"]
+["Anadolu'dan bir manzara","Anatolia landscape Turkey","Turkey landscape village mountains","Anatolia countryside"],
+["Boğaz'dan bir görünüm","Bosphorus Istanbul","Istanbul Bosphorus panorama","Bosphorus waterfront"],
+["Karadeniz yaylaları","Black Sea highlands Turkey","Rize highlands Turkey","Trabzon highlands"],
+["Kapadokya","Cappadocia Turkey","Göreme fairy chimneys","Nevsehir Cappadocia"]
 ],
 nostalgia:[
-["Eski İstanbul'dan bir kare","Istanbul historical photograph 1930"],
-["Cumhuriyet'in ilk yılları","Turkey 1920s historical photograph"],
-["Eski Trabzon","Trabzon historical photograph old"],
-["Eski Ankara","Ankara historical photograph 1930"]
+["Eski İstanbul'dan bir kare","Istanbul old photograph","Constantinople historical photograph","Istanbul 1900 photograph","Istanbul 1930 photograph"],
+["Cumhuriyet'in ilk yılları","Turkey historical photograph 1920","Ankara 1920s photograph","Turkish Republic early years photograph","Turkey 1930s street photograph"],
+["Eski Trabzon","Trabzon old photograph","Trabzon historical photograph","Trabzon 1950 photograph","Trabzon 1960 photograph"],
+["Eski Ankara","Ankara old photograph","Ankara historical photograph","Ankara 1930 photograph","Ankara 1950 photograph"]
 ]};
 function dailyPick(key,dateValue=selectedHistoryDate){const a=dailyExtras[key],parts=(dateValue||istanbulToday).split("-").map(Number),n=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);return a[((n%a.length)+a.length)%a.length];}
 function fillDailyExtras(dateValue=selectedHistoryDate){
@@ -190,16 +190,42 @@ loadDailyCommons(dailyPick("nostalgia",dateValue),"nostalgia-photo-image","nosta
 function setDailyText(id,value){const n=document.getElementById(id);if(n)n.textContent=value||"";}
 async function loadDailyCommons(item,imageId,captionId,creditId){
 const img=document.getElementById(imageId),cap=document.getElementById(captionId),credit=document.getElementById(creditId);if(!img||!item)return;
-img.hidden=true;img.removeAttribute("src");img.alt=item[0];if(cap)cap.textContent=item[0];if(credit)credit.textContent="Görsel aranıyor…";
+img.hidden=true;img.removeAttribute("src");img.alt=item[0];if(cap)cap.textContent=item[0];if(credit)credit.textContent="Fotoğraf arşivi taranıyor…";
+const terms=[item[1],...(item[2]||[])];
 try{
-const u="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent("filetype:bitmap "+item[1])+"&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=800&format=json&origin=*";
-const r=await fetch(u);if(!r.ok)throw new Error("Arşiv erişimi başarısız");const d=await r.json(),pages=Object.values(d.query?.pages||{}),p=pages.find(v=>v.imageinfo?.[0]?.thumburl||v.imageinfo?.[0]?.url);if(!p)throw new Error("Görsel bulunamadı");
-const info=p.imageinfo[0],meta=info.extmetadata||{};img.src=info.thumburl||info.url;img.alt=item[0];img.hidden=false;
-const artist=String(meta.Artist?.value||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(),lic=String(meta.LicenseShortName?.value||"Lisans bilgisi").replace(/<[^>]*>/g,"").trim();
-if(credit){credit.textContent=(artist||"Sanatçı bilgisi belirtilmemiş")+" • "+lic;const source=document.createElement("a");source.href="https://commons.wikimedia.org/wiki/"+encodeURIComponent(p.title.replace(/^File:/,"").replace(/ /g,"_"));source.target="_blank";source.rel="noopener noreferrer";source.textContent="Görsel kaynağı";source.style.marginLeft="5px";credit.append(" · ",source);}
-img.onerror=()=>{img.hidden=true;if(credit)credit.textContent="Görsel yüklenemedi; fotoğraf gösterilmiyor.";if(cap)cap.textContent=item[0];};
-}catch(e){if(credit)credit.textContent="Uygun ve lisansı belirli görsel bulunamadı.";if(cap)cap.textContent=item[0];}
+let selected=null;
+for(const term of terms){
+ const u="https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srsearch="+encodeURIComponent(term)+"&srlimit=12&srprop=title&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1000&format=json&origin=*";
+ const r=await fetch(u);if(!r.ok)continue;const d=await r.json(),hits=d.query?.search||[];
+ if(!hits.length)continue;
+ const titles=hits.map(v=>v.title).filter(Boolean).slice(0,8);
+ const infoUrl="https://commons.wikimedia.org/w/api.php?action=query&titles="+encodeURIComponent(titles.join("|"))+"&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1000&format=json&origin=*";
+ const ir=await fetch(infoUrl);if(!ir.ok)continue;const id=await ir.json();
+ const pages=Object.values(id.query?.pages||{}),candidate=pages.find(p=>p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url);
+ if(candidate){selected=candidate;break;}
 }
+if(!selected)throw new Error("Uygun fotoğraf bulunamadı");
+const info=selected.imageinfo[0],meta=info.extmetadata||{};
+img.src=info.thumburl||info.url;img.alt=item[0];img.hidden=false;
+img.dataset.fullsrc=info.url||info.thumburl;img.dataset.caption=item[0];
+const clean=v=>String(v||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
+const artist=clean(meta.Artist?.value)||"Sanatçı bilgisi belirtilmemiş",lic=clean(meta.LicenseShortName?.value)||"Lisans bilgisi";
+if(credit){credit.textContent=artist+" • "+lic;const source=document.createElement("a");source.href="https://commons.wikimedia.org/wiki/"+encodeURIComponent(selected.title.replace(/^File:/,"").replace(/ /g,"_"));source.target="_blank";source.rel="noopener noreferrer";source.textContent="Görsel kaynağı";source.style.marginLeft="5px";credit.append(" · ",source);}
+img.tabIndex=0;img.setAttribute("role","button");img.setAttribute("aria-label",item[0]+" fotoğrafını büyüt");
+img.onerror=()=>{img.hidden=true;if(credit)credit.textContent="Fotoğraf şu anda yüklenemedi.";if(cap)cap.textContent=item[0];};
+}catch(e){if(credit)credit.textContent="Bu başlık için arşivde uygun fotoğraf bulunamadı.";if(cap)cap.textContent=item[0];}
+}
+function openDailyPhoto(img){
+const dialog=document.getElementById("photo-lightbox"),large=document.getElementById("photo-lightbox-image"),caption=document.getElementById("photo-lightbox-caption");
+if(!dialog||!large)return;large.src=img.dataset.fullsrc||img.src;large.alt=img.alt; if(caption)caption.textContent=img.dataset.caption||img.alt;
+if(typeof dialog.showModal==="function")dialog.showModal();
+}
+document.querySelectorAll("#daily-photo-image,#nostalgia-photo-image").forEach(img=>{
+img.addEventListener("click",()=>openDailyPhoto(img));
+img.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openDailyPhoto(img);}});
+});
+document.getElementById("photo-lightbox-close")?.addEventListener("click",()=>document.getElementById("photo-lightbox")?.close());
+document.getElementById("photo-lightbox")?.addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close();});
 const specialEvents=[
 ["2027-01-01","Yılbaşı","Resmî gün"],["2027-01-04","Miraç Kandili","Dinî gün"],["2027-01-22","Berat Kandili","Dinî gün"],["2027-02-08","Ramazan ayının başlangıcı","Dinî gün"],["2027-02-14","Sevgililer Günü","Önemli gün"],["2027-03-05","Kadir Gecesi","Dinî gün"],["2027-03-08","Dünya Kadınlar Günü","Önemli gün"],["2027-03-09","Ramazan Bayramı","Dinî bayram"],["2027-04-23","Ulusal Egemenlik ve Çocuk Bayramı","Millî bayram"],["2027-05-01","Emek ve Dayanışma Günü","Resmî gün"],["2027-05-09","Anneler Günü","Önemli gün"],["2027-05-16","Kurban Bayramı","Dinî bayram"],["2027-05-19","Atatürk’ü Anma, Gençlik ve Spor Bayramı","Millî bayram"],["2027-06-05","Dünya Çevre Günü","Önemli gün"],["2027-06-06","Hicrî Yılbaşı","Dinî gün"],["2027-06-15","Aşure Günü","Dinî gün"],["2027-06-20","Babalar Günü","Önemli gün"],["2027-07-15","Demokrasi ve Millî Birlik Günü","Millî gün"],["2027-08-13","Mevlid Kandili","Dinî gün"],["2027-08-30","Zafer Bayramı","Millî bayram"],["2027-10-29","Cumhuriyet Bayramı","Millî bayram"],["2027-11-20","Dünya Çocuk Hakları Günü","Önemli gün"],["2027-11-24","Öğretmenler Günü","Önemli gün"],["2027-11-29","Üç Ayların Başlangıcı","Dinî gün"],["2027-12-02","Regaib Kandili","Dinî gün"],["2027-12-24","Miraç Kandili","Dinî gün"],["2028-02-27","Ramazan Bayramı","Dinî bayram"],["2028-04-23","Ulusal Egemenlik ve Çocuk Bayramı","Millî bayram"],["2028-05-01","Emek ve Dayanışma Günü","Resmî gün"],["2028-05-05","Kurban Bayramı","Dinî bayram"],["2028-05-19","Atatürk’ü Anma, Gençlik ve Spor Bayramı","Millî bayram"],["2028-07-15","Demokrasi ve Millî Birlik Günü","Millî gün"],["2028-08-30","Zafer Bayramı","Millî bayram"],["2028-10-29","Cumhuriyet Bayramı","Millî bayram"]];
 
