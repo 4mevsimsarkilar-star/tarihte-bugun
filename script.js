@@ -201,11 +201,42 @@ if(credit)credit.textContent=(artist||"Sanatçı bilgisi belirtilmemiş")+" • 
 }
 const specialEvents=[
 ["2027-01-01","Yılbaşı","Resmî gün"],["2027-01-04","Miraç Kandili","Dinî gün"],["2027-01-22","Berat Kandili","Dinî gün"],["2027-02-08","Ramazan ayının başlangıcı","Dinî gün"],["2027-02-14","Sevgililer Günü","Önemli gün"],["2027-03-05","Kadir Gecesi","Dinî gün"],["2027-03-08","Dünya Kadınlar Günü","Önemli gün"],["2027-03-09","Ramazan Bayramı","Dinî bayram"],["2027-04-23","Ulusal Egemenlik ve Çocuk Bayramı","Millî bayram"],["2027-05-01","Emek ve Dayanışma Günü","Resmî gün"],["2027-05-09","Anneler Günü","Önemli gün"],["2027-05-16","Kurban Bayramı","Dinî bayram"],["2027-05-19","Atatürk’ü Anma, Gençlik ve Spor Bayramı","Millî bayram"],["2027-06-05","Dünya Çevre Günü","Önemli gün"],["2027-06-06","Hicrî Yılbaşı","Dinî gün"],["2027-06-15","Aşure Günü","Dinî gün"],["2027-06-20","Babalar Günü","Önemli gün"],["2027-07-15","Demokrasi ve Millî Birlik Günü","Millî gün"],["2027-08-13","Mevlid Kandili","Dinî gün"],["2027-08-30","Zafer Bayramı","Millî bayram"],["2027-10-29","Cumhuriyet Bayramı","Millî bayram"],["2027-11-20","Dünya Çocuk Hakları Günü","Önemli gün"],["2027-11-24","Öğretmenler Günü","Önemli gün"],["2027-11-29","Üç Ayların Başlangıcı","Dinî gün"],["2027-12-02","Regaib Kandili","Dinî gün"],["2027-12-24","Miraç Kandili","Dinî gün"],["2028-02-27","Ramazan Bayramı","Dinî bayram"],["2028-04-23","Ulusal Egemenlik ve Çocuk Bayramı","Millî bayram"],["2028-05-01","Emek ve Dayanışma Günü","Resmî gün"],["2028-05-05","Kurban Bayramı","Dinî bayram"],["2028-05-19","Atatürk’ü Anma, Gençlik ve Spor Bayramı","Millî bayram"],["2028-07-15","Demokrasi ve Millî Birlik Günü","Millî gün"],["2028-08-30","Zafer Bayramı","Millî bayram"],["2028-10-29","Cumhuriyet Bayramı","Millî bayram"]];
+
+/* Sabit millî ve toplumsal günler her yıl otomatik takvime eklenir. */
+function nthWeekdayDate(year,month,weekday,nth){
+ const first=new Date(Date.UTC(year,month-1,1)).getUTCDay();
+ const day=1+((weekday-first+7)%7)+7*(nth-1);
+ return year+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+}
+for(let year=2027;year<=2040;year++){
+ const add=(date,name,type)=>{if(!specialEvents.some(e=>e[0]===date&&e[1]===name))specialEvents.push([date,name,type]);};
+ add(year+"-01-01","Yılbaşı","Resmî gün");
+ add(year+"-02-14","Sevgililer Günü","Önemli gün");
+ add(year+"-03-08","Dünya Kadınlar Günü","Önemli gün");
+ add(year+"-04-23","Ulusal Egemenlik ve Çocuk Bayramı","Millî bayram");
+ add(year+"-05-01","Emek ve Dayanışma Günü","Resmî gün");
+ add(nthWeekdayDate(year,5,0,2),"Anneler Günü","Önemli gün");
+ add(year+"-05-19","Atatürk’ü Anma, Gençlik ve Spor Bayramı","Millî bayram");
+ add(year+"-06-05","Dünya Çevre Günü","Önemli gün");
+ add(nthWeekdayDate(year,6,0,3),"Babalar Günü","Önemli gün");
+ add(year+"-07-15","Demokrasi ve Millî Birlik Günü","Millî gün");
+ add(year+"-08-30","Zafer Bayramı","Millî bayram");
+ add(year+"-10-29","Cumhuriyet Bayramı","Millî bayram");
+ add(year+"-11-20","Dünya Çocuk Hakları Günü","Önemli gün");
+ add(year+"-11-24","Öğretmenler Günü","Önemli gün");
+}
+[
+["2028-01-11","Berat Kandili","Dinî gün"],["2028-01-28","Ramazan ayının başlangıcı","Dinî gün"],["2028-02-22","Kadir Gecesi","Dinî gün"],
+["2028-02-27","Ramazan Bayramı","Dinî bayram"],["2028-05-05","Kurban Bayramı","Dinî bayram"],["2028-05-25","Hicrî Yılbaşı","Dinî gün"],
+["2028-06-03","Aşure Günü","Dinî gün"],["2028-08-02","Mevlid Kandili","Dinî gün"],["2028-11-18","Üç Ayların Başlangıcı","Dinî gün"],
+["2028-11-23","Regaib Kandili","Dinî gün"],["2028-12-13","Miraç Kandili","Dinî gün"],["2028-12-30","Berat Kandili","Dinî gün"]
+].forEach(e=>{if(!specialEvents.some(x=>x[0]===e[0]&&x[1]===e[1]))specialEvents.push(e);});
+
 function renderSpecialCountdown(){
 const trigger=document.getElementById("special-countdown-trigger"),name=document.getElementById("special-countdown-name"),days=document.getElementById("special-countdown-days"),list=document.getElementById("special-days-list");if(!trigger||!name||!days||!list)return;
 const today=new Date(istanbulToday+"T00:00:00Z"),up=specialEvents.map(e=>({date:e[0],name:e[1],type:e[2],when:new Date(e[0]+"T00:00:00Z")})).filter(e=>e.when>=today).sort((a,b)=>a.when-b.when);
 const next=up[0];if(next){const n=Math.round((next.when-today)/86400000);name.textContent=next.name;days.textContent=n===0?"Bugün":n+" gün kaldı";}else{name.textContent="Yeni özel gün takvimi hazırlanıyor";days.textContent="";}
-list.replaceChildren();up.slice(0,7).forEach(e=>{const row=document.createElement("div"),left=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("span"),right=document.createElement("b"),n=Math.round((e.when-today)/86400000);row.className="special-day-row";title.textContent=e.name;meta.textContent=e.type+" • "+new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(e.when);right.textContent=n===0?"Bugün":n+" gün";left.append(title,meta);row.append(left,right);list.append(row);});
+list.replaceChildren();up.filter((e,i,a)=>a.findIndex(x=>x.date===e.date&&x.name===e.name)===i).slice(0,7).forEach(e=>{const row=document.createElement("div"),left=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("span"),right=document.createElement("b"),n=Math.round((e.when-today)/86400000);row.className="special-day-row";title.textContent=e.name;meta.textContent=e.type+" • "+new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(e.when);right.textContent=n===0?"Bugün":n+" gün";left.append(title,meta);row.append(left,right);list.append(row);});
 }
 document.getElementById("special-countdown-trigger")?.addEventListener("click",()=>document.getElementById("special-days-dialog")?.showModal());
 document.getElementById("special-days-close")?.addEventListener("click",()=>document.getElementById("special-days-dialog")?.close());
