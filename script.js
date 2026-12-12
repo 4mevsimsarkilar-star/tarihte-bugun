@@ -166,13 +166,8 @@ photo:[
 ["Boğaz'dan bir görünüm","Bosphorus Istanbul","Istanbul Bosphorus panorama","Bosphorus waterfront"],
 ["Karadeniz yaylaları","Black Sea highlands Turkey","Rize highlands Turkey","Trabzon highlands"],
 ["Kapadokya","Cappadocia Turkey","Göreme fairy chimneys","Nevsehir Cappadocia"]
-],
-nostalgia:[
-["Osmanlı İstanbul'u","Istanbul Constantinople 19th century black and white photograph","Ottoman Istanbul 1890s black and white photo","Istanbul 1880 historical photograph monochrome","old Istanbul glass plate negative"],
-["Osmanlı'dan Cumhuriyet'e","Ottoman Empire 19th century black and white photograph","Turkey 1900 historical photograph monochrome","Anatolia 1890s black and white photograph","early Turkish Republic 1920 black and white photo"],
-["Eski Trabzon","Trabzon 19th century black and white photograph","Trabzon 1900 historical monochrome photo","Trabzon old town archival black and white","Trabzon 1920s black and white photo"],
-["Eski Anadolu","Anatolia 19th century black and white photograph","Turkey 1880s historical photograph monochrome","Ottoman village 1900 black and white photo","Ankara 1920s archival black and white photograph"]
-]};
+]
+};
 function dailyPick(key,dateValue=selectedHistoryDate){const a=dailyExtras[key],parts=(dateValue||istanbulToday).split("-").map(Number),n=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);return a[((n%a.length)+a.length)%a.length];}
 function fillDailyExtras(dateValue=selectedHistoryDate){
 let x=dailyPick("poem",dateValue);setDailyText("daily-poem-title",x[0]);setDailyText("daily-poem-text",x[1]);setDailyText("daily-poem-author","Tarihte Bugün için özgün şiir");
@@ -185,7 +180,6 @@ x=dailyPick("proverb",dateValue);setDailyText("daily-proverb",x[0]);setDailyText
 x=dailyPick("discover",dateValue);setDailyText("daily-discover-title",x[0]);setDailyText("daily-discover-text",x[1]);
 x=dailyPick("music",dateValue);setDailyText("daily-music-title",x[0]);setDailyText("daily-music-details",x[1]);setDailyText("daily-music-story",x[2]);
 loadDailyCommons(dailyPick("photo",dateValue),"daily-photo-image","daily-photo-caption","daily-photo-credit");
-loadDailyCommons(dailyPick("nostalgia",dateValue),"nostalgia-photo-image","nostalgia-photo-caption","nostalgia-photo-credit");
 }
 function setDailyText(id,value){const n=document.getElementById(id);if(n)n.textContent=value||"";}
 async function loadDailyCommons(item,imageId,captionId,creditId){
@@ -220,7 +214,7 @@ const dialog=document.getElementById("photo-lightbox"),large=document.getElement
 if(!dialog||!large)return;large.src=img.dataset.fullsrc||img.src;large.alt=img.alt; if(caption)caption.textContent=img.dataset.caption||img.alt;
 if(typeof dialog.showModal==="function")dialog.showModal();
 }
-document.querySelectorAll("#daily-photo-image,#nostalgia-photo-image").forEach(img=>{
+document.querySelectorAll("#daily-photo-image").forEach(img=>{
 img.addEventListener("click",()=>openDailyPhoto(img));
 img.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openDailyPhoto(img);}});
 });
