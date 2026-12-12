@@ -253,8 +253,17 @@ for(let year=2027;year<=2040;year++){
 ["2028-11-23","Regaib Kandili","Dinî gün"],["2028-12-13","Miraç Kandili","Dinî gün"],["2028-12-30","Berat Kandili","Dinî gün"]
 ].forEach(e=>{if(!specialEvents.some(x=>x[0]===e[0]&&x[1]===e[1]))specialEvents.push(e);});
 
-function renderSpecialCountdown(){
+function renderSpecialCountdown(managedDays=[]){
 const trigger=document.getElementById("special-countdown-trigger"),name=document.getElementById("special-countdown-name"),days=document.getElementById("special-countdown-days"),list=document.getElementById("special-days-list");if(!trigger||!name||!days||!list)return;
+const suppressed=new Set(managedDays.filter(e=>e.status==="archived").map(e=>e.content_date+"|"+e.title));
+const base=specialEvents.filter(e=>!suppressed.has(e[0]+"|"+e[1])).map(e=>({date:e[0],name:e[1],type:e[2],when:new Date(e[0]+"T00:00:00Z")}));
+const managed=managedDays.filter(e=>e.status==="published").map(e=>({date:e.content_date,name:e.title,type:e.body||"Önemli gün",when:new Date(e.content_date+"T00:00:00Z")}));
+const unique=new Map();[...base,...managed].forEach(e=>unique.set(e.date+"|"+e.name,e));
+const today=new Date(istanbulToday+"T00:00:00Z"),up=[...unique.values()].filter(e=>e.when>=today).sort((a,b)=>a.when-b.when);
+const next=up[0];if(next){const n=Math.round((next.when-today)/86400000);name.textContent=next.name;days.textContent=n===0?"Bugün":n+" gün kaldı";}else{name.textContent="Yeni özel gün takvimi hazırlanıyor";days.textContent="";}
+list.replaceChildren();up.slice(0,6).forEach(e=>{const row=document.createElement("div"),left=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("span"),right=document.createElement("b"),n=Math.round((e.when-today)/86400000);row.className="special-day-row";title.textContent=e.name;meta.textContent=e.type+" • "+new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(e.when);right.textContent=n===0?"Bugün":n+" gün";left.append(title,meta);row.append(left,right);list.append(row);});
+}
+document.getElementById("special-countdown-trigger"),name=document.getElementById("special-countdown-name"),days=document.getElementById("special-countdown-days"),list=document.getElementById("special-days-list");if(!trigger||!name||!days||!list)return;
 const today=new Date(istanbulToday+"T00:00:00Z"),up=specialEvents.map(e=>({date:e[0],name:e[1],type:e[2],when:new Date(e[0]+"T00:00:00Z")})).filter(e=>e.when>=today).sort((a,b)=>a.when-b.when);
 const next=up[0];if(next){const n=Math.round((next.when-today)/86400000);name.textContent=next.name;days.textContent=n===0?"Bugün":n+" gün kaldı";}else{name.textContent="Yeni özel gün takvimi hazırlanıyor";days.textContent="";}
 list.replaceChildren();up.filter((e,i,a)=>a.findIndex(x=>x.date===e.date&&x.name===e.name)===i).slice(0,6).forEach(e=>{const row=document.createElement("div"),left=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("span"),right=document.createElement("b"),n=Math.round((e.when-today)/86400000);row.className="special-day-row";title.textContent=e.name;meta.textContent=e.type+" • "+new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(e.when);right.textContent=n===0?"Bugün":n+" gün";left.append(title,meta);row.append(left,right);list.append(row);});
@@ -269,7 +278,7 @@ function dayIndex(length,dateValue=selectedHistoryDate){
  const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);
  return ((dayNumber%length)+length)%length;
 }
-async function renderDailyCulture(dateValue=selectedHistoryDate){
+async function renderDailyCulture(dateValue=selectedHistoryDate,managedItems=[]){
  fillDailyExtras(dateValue);
  const quote=document.getElementById("daily-quote");
  if(quote)quote.textContent="“"+dailyQuotes[dayIndex(dailyQuotes.length)]+"”";
@@ -309,7 +318,28 @@ async function renderDailyCulture(dateValue=selectedHistoryDate){
    if(meaningNode)meaningNode.textContent=daily.meaning;
    if(linkNode)linkNode.href=daily.source_url||("https://sozluk.gov.tr/?ara="+encodeURIComponent(daily.word));
   }
- }catch(error){console.warn("Günün otomatik TDK kaydı şu an alınamadı; mevcut kelime korunuyor:",error);}
+ 
+}catch(error){console.warn("Günün otomatik TDK kaydı şu an alınamadı; mevcut kelime korunuyor:",error);}
+ applyManagedDailyContent(managedItems,dateValue);
+}
+function applyManagedDailyContent(items=[],dateValue=selectedHistoryDate){
+ const records=new Map(items.filter(x=>x.status==="published").map(x=>[x.section_key,x]));
+ const put=(id,value)=>{const node=document.getElementById(id);if(node&&value!==undefined&&value!==null)node.textContent=value;};
+ const word=records.get("daily_word");
+ if(word){put("daily-word",word.title);put("daily-word-meaning",word.body);const link=document.getElementById("daily-word-link");if(link&&word.source_url)link.href=word.source_url;}
+ const quote=records.get("quote");if(quote)put("daily-quote",quote.body||quote.title);
+ const poem=records.get("poem");if(poem){put("daily-poem-title",poem.title);put("daily-poem-text",poem.body);put("daily-poem-author",poem.extra_text);}
+ const recipe=records.get("recipe");if(recipe){put("daily-recipe-title",recipe.title);put("daily-recipe-text",recipe.body);}
+ const joke=records.get("joke");if(joke)put("daily-joke",joke.body||joke.title);
+ const riddle=records.get("riddle");if(riddle){put("daily-riddle",riddle.title);put("daily-riddle-solution",riddle.body);const answer=document.getElementById("daily-riddle-answer"),solution=document.getElementById("daily-riddle-solution");if(answer&&solution){answer.textContent="Cevabı göster";answer.setAttribute("aria-expanded","false");solution.hidden=true;}}
+ const fact=records.get("fact");if(fact){put("daily-fact-title",fact.title);put("daily-fact-text",fact.body);}
+ const proverb=records.get("proverb");if(proverb){put("daily-proverb",proverb.title);put("daily-proverb-meaning",proverb.body);put("daily-proverb-example",proverb.extra_text||"");}
+ const discover=records.get("discover");if(discover){put("daily-discover-title",discover.title);put("daily-discover-text",discover.body);}
+ const music=records.get("music");if(music){put("daily-music-title",music.title);put("daily-music-details",music.body);put("daily-music-story",music.extra_text);}
+ const photo=records.get("photo");
+ if(photo){const img=document.getElementById("daily-photo-image"),cap=document.getElementById("daily-photo-caption"),credit=document.getElementById("daily-photo-credit");if(img&&photo.media_url){img.dataset.managed="true";img.src=photo.media_url;img.alt=photo.title||"Günün fotoğrafı";img.dataset.fullsrc=photo.media_url;img.dataset.caption=photo.title||"Günün fotoğrafı";img.hidden=false;}if(cap)cap.textContent=photo.title||"";if(credit){credit.replaceChildren();credit.append(document.createTextNode(photo.extra_text||""));if(photo.source_url){const link=document.createElement("a");link.href=photo.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=" Görsel kaynağı";credit.append(link);}}}
+ const fillNames=(key,id)=>{const item=records.get(key),target=document.getElementById(id);if(!item||!target)return;target.replaceChildren();String(item.body||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).forEach(value=>{const li=document.createElement("li");li.textContent=value;target.append(li);});};
+ fillNames("girl_names","daily-girl-names");fillNames("boy_names","daily-boy-names");
 }
 renderDailyCulture(selectedHistoryDate);
 renderSpecialCountdown();
@@ -331,13 +361,15 @@ async function loadPublishedDate(dateValue){
     const issueResult=await db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle();
     if(issueResult.error)throw issueResult.error;
     const issue=issueResult.data;
-    const [eventResult,peopleResult,archiveResult,readerResult,editorialResult,periodHistoryResult]=await Promise.all([
+    const [eventResult,peopleResult,archiveResult,readerResult,editorialResult,periodHistoryResult,dailyContentResult,specialDayResult]=await Promise.all([
       db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).order("created_at",{ascending:true}),
       db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name"),
       issue ? db.from("archive_items").select("id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null}),
       db.from("reader_submissions").select("id,nickname,title,body,category,created_at,user_id").eq("status","approved").order("created_at",{ascending:false}),
       db.from("newspaper_content").select("id,section_key,title,body,source_url").eq("status","published").order("published_at",{ascending:false}),
-      db.from("period_history_events").select("id,day_month,event_year,event_text,source_url,source_name").eq("day_month",dateValue.slice(5)).order("event_year",{ascending:true}).limit(100)
+      db.from("period_history_events").select("id,day_month,event_year,event_text,source_url,source_name").eq("day_month",dateValue.slice(5)).order("event_year",{ascending:true}).limit(100),
+      db.from("daily_content").select("id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("content_date",dateValue).eq("status","published").neq("section_key","special_day").order("sort_order",{ascending:true}),
+      db.from("daily_content").select("content_date,title,body,status").eq("section_key","special_day").in("status",["published","archived"]).gte("content_date",istanbulToday).order("content_date",{ascending:true}).limit(300)
     ]);
     if(eventResult.error)throw eventResult.error;
     if(peopleResult.error)throw peopleResult.error;
@@ -345,7 +377,11 @@ async function loadPublishedDate(dateValue){
     if(readerResult.error)throw readerResult.error;
     if(editorialResult.error)throw editorialResult.error;
     if(periodHistoryResult.error)throw periodHistoryResult.error;
-    const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[];
+    if(dailyContentResult.error)throw dailyContentResult.error;
+    if(specialDayResult.error)throw specialDayResult.error;
+    const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
+    renderDailyCulture(dateValue,dailyContentItems);
+    renderSpecialCountdown(specialDayItems);
     const eventIds=events.map(e=>e.id);
     let eventSourceMap=new Map();
     if(eventIds.length){
