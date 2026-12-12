@@ -195,7 +195,7 @@ const terms=item.slice(1).filter(Boolean);
 try{
 let selected=null;
 for(const term of terms){
- const u="https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srsearch="+encodeURIComponent(term)+"&srlimit=12&srprop=title&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1000&format=json&origin=*";
+ const u="https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srsearch="+encodeURIComponent(term)+"&srlimit=12&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1000&format=json&origin=*";
  const r=await fetch(u);if(!r.ok)continue;const d=await r.json(),hits=d.query?.search||[];
  if(!hits.length)continue;
  const titles=hits.map(v=>v.title).filter(Boolean).slice(0,8);
