@@ -413,3 +413,12 @@ body{position:relative;background:#756b58}
 .clip-m{width:21vw!important;height:34vh!important;right:2vw!important;top:34vh!important;object-fit:contain!important;transform:rotate(5deg)!important}
 @media(max-width:760px){.clip-m{width:39vw!important;height:39vh!important;right:-18vw!important;top:40vh!important;object-fit:contain!important;transform:rotate(5deg)!important}}
 }
+
+/* Sağ kenardaki gazete kupürlerini daha seyrek ve dağınık yerleştir */
+@media(min-width:761px){
+  .clip-c{right:9vw!important;top:-18vh!important;transform:rotate(-5deg)!important}
+  .clip-d{right:-19vw!important;top:8vh!important;transform:rotate(13deg)!important}
+  .clip-j{right:-17vw!important;top:53vh!important;transform:rotate(-8deg)!important}
+  .clip-l{right:29vw!important;top:43vh!important;transform:rotate(7deg)!important}
+  .clip-m{right:-2vw!important;top:27vh!important;transform:rotate(-4deg)!important}
+}
