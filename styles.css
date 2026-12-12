@@ -407,3 +407,50 @@ body{position:relative;background:#756b58}
   .name-columns>div+div{padding-left:12px}
   .name-columns li{font-size:10px}
 }
+
+/* Yaklaşan özel gün: tek satır, gazete tarihinin hemen altında */
+.special-countdown{margin:0 0 14px;padding:7px 4px;border-top:3px double var(--rule);border-bottom:3px double var(--rule);text-align:center}
+.special-countdown button{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;width:100%;padding:2px 8px;border:0;background:transparent;color:#4a3925;font:600 13px "Source Serif 4",serif;cursor:pointer}
+.special-countdown button strong{color:var(--red);font-weight:700;white-space:nowrap}
+.special-countdown button:hover span{text-decoration:underline;text-decoration-color:#a58c63;text-underline-offset:3px}
+.special-days-dialog{width:min(560px,calc(100% - 28px));max-height:min(78vh,680px);padding:0;border:1px solid #9b8050;background:#eee3c9;color:var(--ink);box-shadow:0 18px 60px #21180f55}
+.special-days-dialog::backdrop{background:#211b13a8}
+.special-days-dialog-inner{position:relative;padding:25px 26px 20px;border:5px double #b49a69;margin:7px}
+.special-days-dialog h2{margin:4px 30px 14px 0;color:#4a3925;font:700 25px "Playfair Display",serif}
+.special-days-close{position:absolute;right:13px;top:8px;border:0;background:transparent;color:#783d2e;font:30px/1 "Source Serif 4";cursor:pointer}
+.special-days-list{display:grid;gap:0}
+.special-day-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 2px;border-top:1px solid #c3b18d}
+.special-day-row>div{display:grid;gap:2px;min-width:0}
+.special-day-row strong{font:600 14px "Source Serif 4";color:#3c3022}
+.special-day-row span{font:11px "Source Serif 4";color:#786a55}
+.special-day-row>b{font:700 12px "Source Serif 4";color:#783d2e;white-space:nowrap}
+.special-days-note{margin:13px 0 0;color:#756b5b;font:italic 10px "Source Serif 4"}
+.daily-culture-more{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-top:12px}
+.daily-culture-more .culture-card-inner{min-height:185px}
+.daily-culture-more .culture-card h3{margin:5px 0;color:#74572b;font:700 17px/1.25 "Playfair Display",serif}
+.daily-copy{margin:7px 0 3px;color:#40372b;font:12px/1.5 "Source Serif 4",serif;white-space:pre-line;text-align:left}
+.poem-card .daily-copy{text-align:center;font:italic 13px/1.55 "Playfair Display",serif}
+.daily-culture-more .culture-source{font-size:10px;line-height:1.4}
+.daily-photo-figure{margin:7px 0 3px}
+.daily-photo-figure img{display:block;width:100%;height:145px;object-fit:cover;border:4px double #a58c63;filter:sepia(.14) contrast(1.02);background:#dfd2b6}
+.daily-photo-figure figcaption{margin-top:5px;color:#594a35;font:italic 11px "Source Serif 4",serif}
+.answer-reveal{margin-top:8px;padding:5px 12px;border:1px solid #a58c63;background:#e8dcc2;color:#654b2c;font:600 11px "Source Serif 4";cursor:pointer}
+.answer-reveal:hover{background:#dfcfac}
+.riddle-solution{margin:7px 0 0;color:#783d2e;font:700 13px "Source Serif 4"}
+@media(max-width:760px){
+ .daily-culture-more{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .daily-culture-more .culture-card-inner{min-height:165px;padding:9px 8px}
+ .daily-culture-more .culture-card h2{font-size:17px}
+ .daily-culture-more .culture-card h3{font-size:15px}
+ .daily-copy{font-size:11px;line-height:1.42}
+ .daily-photo-figure img{height:125px}
+ .special-days-dialog-inner{padding:22px 15px 16px}
+}
+@media(max-width:420px){
+ .daily-culture-more{grid-template-columns:1fr}
+ .daily-culture-more .culture-card-inner{min-height:0;padding:12px 14px}
+ .daily-culture-more .daily-copy{font-size:12px}
+ .daily-photo-figure img{height:175px}
+ .special-countdown button{font-size:12px;gap:7px}
+ .special-day-row strong{font-size:12px}
+}
