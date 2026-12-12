@@ -37,12 +37,6 @@
       <div class="masthead-bottom"><span>Türkiye’den ve dünyadan tarih</span><span class="issue">DİJİTAL TARİH GAZETESİ</span><span id="date-long">10 Aralık 2026</span></div>
     </header>
 
-    <section class="special-countdown" aria-label="Yaklaşan özel gün">
-      <button id="special-countdown-trigger" type="button" title="Tıklayarak yaklaşan özel günlerin listesini görebilirsiniz." aria-haspopup="dialog" aria-controls="special-days-dialog">
-        <span id="special-countdown-name">Yaklaşan özel gün yükleniyor…</span>
-        <strong id="special-countdown-days"></strong>
-      </button>
-    </section>
     <dialog class="special-days-dialog" id="special-days-dialog" aria-labelledby="special-days-title">
       <div class="special-days-dialog-inner">
         <button class="special-days-close" id="special-days-close" type="button" aria-label="Pencereyi kapat">×</button>
@@ -54,12 +48,19 @@
     </dialog>
 
     <nav class="main-nav" aria-label="Ana menü">
-      <a href="#ana-manset">Ana Sayfa</a><a href="#turkiye">Türkiye’de Bugün</a><a href="#dunya">Dünyada Bugün</a><a href="#kisiler">Tarihe İz Bırakanlar</a><a href="#murekkep">Mürekkebin İzinde</a><a href="auth.html">Üye Girişi</a><a href="https://4mevsimsarkilar-star.github.io/Trabzon-Namaz-Vakitleri/" target="_blank" rel="noopener noreferrer">Namaz Vakitleri</a><a href="https://www.youtube.com/channel/UCipCjQD1NXNHy-T6Mf34jZg" target="_blank" rel="noopener noreferrer" aria-label="4mevsimşarkılar YouTube kanalı">♫ 4mevsimşarkılar</a><span class="nav-date-control"><button class="top-date-button" id="date-counter" type="button" aria-expanded="false" aria-controls="history-calendar">✦ TARİH SEÇ ✦</button><div class="nav-calendar" id="history-calendar" hidden><div class="nav-calendar-head"><button type="button" id="calendar-prev" aria-label="Önceki ay">‹</button><strong id="calendar-month"></strong><button type="button" id="calendar-next" aria-label="Sonraki ay">›</button></div><div class="nav-calendar-weekdays"><span>P</span><span>S</span><span>Ç</span><span>P</span><span>C</span><span>C</span><span>P</span></div><div class="nav-calendar-days" id="calendar-days"></div></div></span>
+      <a href="#ana-manset">Ana Sayfa</a><a href="#turkiye">Türkiye’de Bugün</a><a href="#dunya">Dünyada Bugün</a><a href="#kisiler">Tarihe İz Bırakanlar</a><a href="#murekkep">Mürekkebin İzinde</a><a href="auth.html">Üye Girişi</a><a href="https://4mevsimsarkilar-star.github.io/Trabzon-Namaz-Vakitleri/" target="_blank" rel="noopener noreferrer">Namaz Vakitleri</a><span id="nav-edition-share" class="nav-edition-share" aria-label="Tarih sayfasını paylaş"></span><a href="https://www.youtube.com/channel/UCipCjQD1NXNHy-T6Mf34jZg" target="_blank" rel="noopener noreferrer" aria-label="4mevsimşarkılar YouTube kanalı">♫ 4mevsimşarkılar</a><span class="nav-date-control"><button class="top-date-button" id="date-counter" type="button" aria-expanded="false" aria-controls="history-calendar">✦ TARİH SEÇ ✦</button><div class="nav-calendar" id="history-calendar" hidden><div class="nav-calendar-head"><button type="button" id="calendar-prev" aria-label="Önceki ay">‹</button><strong id="calendar-month"></strong><button type="button" id="calendar-next" aria-label="Sonraki ay">›</button></div><div class="nav-calendar-weekdays"><span>P</span><span>S</span><span>Ç</span><span>P</span><span>C</span><span>C</span><span>P</span></div><div class="nav-calendar-days" id="calendar-days"></div></div></span>
     </nav>
 
     <main>
       <div class="edition-line"><span>BUGÜNÜN TARİH SAYFASI</span><span>—</span><span id="edition-date">10 ARALIK</span></div>
-      <div class="edition-share" id="edition-share" aria-label="Bu tarih sayfasını paylaş"><strong>BU TARİHİ PAYLAŞ</strong><span class="share-actions"></span></div>
+      <div class="edition-share" id="edition-share" aria-label="Yaklaşan özel gün">
+        <section class="special-countdown">
+          <button id="special-countdown-trigger" type="button" title="Tıklayarak yaklaşan özel günlerin listesini görebilirsiniz." aria-haspopup="dialog" aria-controls="special-days-dialog">
+            <span id="special-countdown-name">Yaklaşan özel gün yükleniyor…</span>
+            <strong id="special-countdown-days"></strong>
+          </button>
+        </section>
+      </div>
       <p class="data-status" id="data-status" role="status">Tarihî kayıtlar yükleniyor…</p>
 
 <section class="columns">
