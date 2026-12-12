@@ -184,7 +184,7 @@ loadDailyCommons(dailyPick("photo",dateValue),"daily-photo-image","daily-photo-c
 function setDailyText(id,value){const n=document.getElementById(id);if(n)n.textContent=value||"";}
 async function loadDailyCommons(item,imageId,captionId,creditId){
 const img=document.getElementById(imageId),cap=document.getElementById(captionId),credit=document.getElementById(creditId);if(!img||!item)return;
-img.hidden=true;img.removeAttribute("src");img.alt=item[0];if(cap)cap.textContent=item[0];if(credit)credit.textContent="Fotoğraf arşivi taranıyor…";
+img.dataset.managed="false";img.hidden=true;img.removeAttribute("src");img.alt=item[0];if(cap)cap.textContent=item[0];if(credit)credit.textContent="Fotoğraf arşivi taranıyor…";
 const terms=item.slice(1).filter(Boolean);
 try{
 let selected=null;
@@ -200,6 +200,7 @@ for(const term of terms){
 }
 if(!selected)throw new Error("Uygun fotoğraf bulunamadı");
 const info=selected.imageinfo[0],meta=info.extmetadata||{};
+if(img.dataset.managed==="true")return;
 img.src=info.thumburl||info.url;img.alt=item[0];img.hidden=false;
 img.dataset.fullsrc=info.url||info.thumburl;img.dataset.caption=item[0];
 const clean=v=>String(v||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
@@ -207,7 +208,7 @@ const artist=clean(meta.Artist?.value)||"Sanatçı bilgisi belirtilmemiş",lic=c
 if(credit){credit.textContent=artist+" • "+lic;const source=document.createElement("a");source.href="https://commons.wikimedia.org/wiki/"+encodeURIComponent(selected.title.replace(/^File:/,"").replace(/ /g,"_"));source.target="_blank";source.rel="noopener noreferrer";source.textContent="Görsel kaynağı";source.style.marginLeft="5px";credit.append(" · ",source);}
 img.tabIndex=0;img.setAttribute("role","button");img.setAttribute("aria-label",item[0]+" fotoğrafını büyüt");
 img.onerror=()=>{img.hidden=true;if(credit)credit.textContent="Fotoğraf şu anda yüklenemedi.";if(cap)cap.textContent=item[0];};
-}catch(e){if(credit)credit.textContent="Bu başlık için arşivde uygun fotoğraf bulunamadı.";if(cap)cap.textContent=item[0];}
+}catch(e){if(img.dataset.managed==="true")return;if(credit)credit.textContent="Bu başlık için arşivde uygun fotoğraf bulunamadı.";if(cap)cap.textContent=item[0];}
 }
 function openDailyPhoto(img){
 const dialog=document.getElementById("photo-lightbox"),large=document.getElementById("photo-lightbox-image"),caption=document.getElementById("photo-lightbox-caption");
@@ -278,7 +279,9 @@ function dayIndex(length,dateValue=selectedHistoryDate){
  const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);
  return ((dayNumber%length)+length)%length;
 }
-async function renderDailyCulture(dateValue=selectedHistoryDate,managedItems=[]){
+let activeManagedDailyDate=null,activeManagedDailyItems=[];
+async function renderDailyCulture(dateValue=selectedHistoryDate){
+ if(activeManagedDailyDate!==dateValue){activeManagedDailyDate=dateValue;activeManagedDailyItems=[];}
  fillDailyExtras(dateValue);
  const quote=document.getElementById("daily-quote");
  if(quote)quote.textContent="“"+dailyQuotes[dayIndex(dailyQuotes.length)]+"”";
@@ -313,14 +316,14 @@ async function renderDailyCulture(dateValue=selectedHistoryDate,managedItems=[])
   const response=await fetch(endpoint,{headers:{apikey:publicKey,Authorization:"Bearer "+publicKey},cache:"no-store"});
   if(!response.ok)throw new Error("Günün TDK kaydı alınamadı: HTTP "+response.status);
   const rows=await response.json(),daily=Array.isArray(rows)?rows[0]:null;
-  if(daily?.word&&daily?.meaning){
+  if(daily?.word&&daily?.meaning&&dateValue===activeManagedDailyDate&&!activeManagedDailyItems.some(x=>x.section_key==="daily_word")){
    if(wordNode)wordNode.textContent=daily.word.charAt(0).toLocaleUpperCase("tr-TR")+daily.word.slice(1);
    if(meaningNode)meaningNode.textContent=daily.meaning;
    if(linkNode)linkNode.href=daily.source_url||("https://sozluk.gov.tr/?ara="+encodeURIComponent(daily.word));
   }
  
 }catch(error){console.warn("Günün otomatik TDK kaydı şu an alınamadı; mevcut kelime korunuyor:",error);}
- applyManagedDailyContent(managedItems,dateValue);
+ applyManagedDailyContent(activeManagedDailyItems,dateValue);
 }
 function applyManagedDailyContent(items=[],dateValue=selectedHistoryDate){
  const records=new Map(items.filter(x=>x.status==="published").map(x=>[x.section_key,x]));
@@ -380,7 +383,7 @@ async function loadPublishedDate(dateValue){
     if(dailyContentResult.error)throw dailyContentResult.error;
     if(specialDayResult.error)throw specialDayResult.error;
     const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
-    renderDailyCulture(dateValue,dailyContentItems);
+    activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
     renderSpecialCountdown(specialDayItems);
     const eventIds=events.map(e=>e.id);
     let eventSourceMap=new Map();
