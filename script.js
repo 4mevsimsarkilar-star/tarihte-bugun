@@ -450,7 +450,7 @@ async function loadPublishedDate(dateValue){
     }
     const peopleGrid=document.querySelector(".people-scroll .people-grid");
     if(peopleGrid){
-      const groups=[{type:"born",label:"DÜNYAYA MERHABA DİYENLER",fallback:"Bu tarihte dünyaya gelen kişiler henüz eklenmedi."},{type:"died",label:"ARDINDA İZ BIRAKANLAR",fallback:"Bu tarihte hayatını kaybeden kişiler henüz eklenmedi."}];
+      const groups=[{type:"born",label:"BUGÜN DOĞANLAR",fallback:"Bu tarihte dünyaya gelen kişiler henüz eklenmedi."},{type:"died",label:"VEFAT EDENLER",fallback:"Bu tarihte hayatını kaybeden kişiler henüz eklenmedi."}];
       peopleGrid.replaceChildren();
       groups.forEach(group=>{
         const wrap=document.createElement("div"),label=document.createElement("h3");label.className="people-column-title";label.textContent=group.label;wrap.append(label);
