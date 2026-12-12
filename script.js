@@ -191,7 +191,7 @@ function setDailyText(id,value){const n=document.getElementById(id);if(n)n.textC
 async function loadDailyCommons(item,imageId,captionId,creditId){
 const img=document.getElementById(imageId),cap=document.getElementById(captionId),credit=document.getElementById(creditId);if(!img||!item)return;
 img.hidden=true;img.removeAttribute("src");img.alt=item[0];if(cap)cap.textContent=item[0];if(credit)credit.textContent="Fotoğraf arşivi taranıyor…";
-const terms=[item[1],...(item[2]||[])];
+const terms=item.slice(1).filter(Boolean);
 try{
 let selected=null;
 for(const term of terms){
