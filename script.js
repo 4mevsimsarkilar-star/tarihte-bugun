@@ -377,8 +377,8 @@ async function loadPublishedDate(dateValue){
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
     const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
     const issueResult=await db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle();
-    if(issueResult.error)throw issueResult.error;
-    const issue=issueResult.data;
+    if(issueResult.error)console.warn("Sayı bilgisi yüklenemedi:",issueResult.error);
+    const issue=issueResult.data||null;
     const [eventResult,peopleResult,archiveResult,readerResult,editorialResult,periodHistoryResult,dailyContentResult,specialDayResult]=await Promise.all([
       db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).order("created_at",{ascending:true}),
       db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name"),
@@ -390,13 +390,13 @@ async function loadPublishedDate(dateValue){
       db.from("daily_content").select("content_date,title,body,status").eq("section_key","special_day").in("status",["published","archived"]).order("content_date",{ascending:true}).limit(1000)
     ]);
     if(eventResult.error)throw eventResult.error;
-    if(peopleResult.error)throw peopleResult.error;
-    if(archiveResult.error)throw archiveResult.error;
-    if(readerResult.error)throw readerResult.error;
-    if(editorialResult.error)throw editorialResult.error;
-    if(periodHistoryResult.error)throw periodHistoryResult.error;
-    if(dailyContentResult.error)throw dailyContentResult.error;
-    if(specialDayResult.error)throw specialDayResult.error;
+    if(peopleResult.error)console.warn("Kişi kayıtları yüklenemedi:",peopleResult.error);
+    if(archiveResult.error)console.warn("Arşiv görseli yüklenemedi:",archiveResult.error);
+    if(readerResult.error)console.warn("Okur katkıları yüklenemedi:",readerResult.error);
+    if(editorialResult.error)console.warn("Gazete içerikleri yüklenemedi:",editorialResult.error);
+    if(periodHistoryResult.error)console.warn("Yıllık tarih arşivi yüklenemedi:",periodHistoryResult.error);
+    if(dailyContentResult.error)console.warn("Günlük köşeler yüklenemedi:",dailyContentResult.error);
+    if(specialDayResult.error)console.warn("Özel günler yüklenemedi:",specialDayResult.error);
     let events=eventResult.data||[];
     const people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
     activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
@@ -405,11 +405,11 @@ async function loadPublishedDate(dateValue){
     let eventSourceMap=new Map();
     if(eventIds.length){
       const linksResult=await db.from("event_sources").select("event_id,source_id").in("event_id",eventIds);
-      if(linksResult.error)throw linksResult.error;
+      if(linksResult.error)console.warn("Olay kaynak bağlantıları yüklenemedi:",linksResult.error);
       const sourceIds=[...new Set((linksResult.data||[]).map(x=>x.source_id))];
       if(sourceIds.length){
         const sourcesResult=await db.from("sources").select("id,institution,source_title,source_url,notes").in("id",sourceIds);
-        if(sourcesResult.error)throw sourcesResult.error;
+        if(sourcesResult.error)console.warn("Kaynak ayrıntıları yüklenemedi:",sourcesResult.error);
         const sourceMap=new Map((sourcesResult.data||[]).map(x=>[x.id,x]));
         for(const link of linksResult.data||[]){
           const source=sourceMap.get(link.source_id);
