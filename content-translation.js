@@ -13,12 +13,24 @@
   }
   let running=false, timer, unavailable=false;
   const language=()=>document.querySelector('select[aria-label="Language / Dil"]')?.value;
+  function showFallback(show){
+    let note=document.getElementById("translation-fallback");
+    if(!note&&show){
+      note=document.createElement("p");
+      note.id="translation-fallback";
+      note.setAttribute("role","status");
+      note.style.cssText="font-size:13px;text-align:center;padding:8px";
+      note.textContent="Some English translations are temporarily unavailable. Original Turkish content remains accessible.";
+      document.querySelector(".main-nav")?.after(note);
+    }
+    if(note&&note.hidden===show)note.hidden=!show;
+  }
   async function refresh(){
     if(running)return;
     const nodes=Array.from(document.querySelectorAll(selector));
     for(const node of nodes)if(!originals.has(node)||(node.textContent!==originals.get(node)&&node.textContent!==applied.get(node)))originals.set(node,node.textContent);
     if(language()!=="en"){
-      unavailable=false;
+      unavailable=false;showFallback(false);
       for(const node of nodes){const original=originals.get(node);if(node.textContent!==original)node.textContent=original;node.removeAttribute("lang");}
       return;
     }
@@ -37,10 +49,10 @@
         batch.forEach((t,i)=>{if(cache.size>=1500)cache.delete(cache.keys().next().value);cache.set(t,data.translations[i]);});persist();
       }
       if(language()==="en")for(const node of nodes){const translated=cache.get(originals.get(node));if(node.isConnected&&translated&&(node.textContent===originals.get(node)||node.textContent===applied.get(node))&&node.textContent!==translated){applied.set(node,translated);node.textContent=translated;node.lang="en";}}
-    }catch{unavailable=true;}finally{running=false;if(!unavailable)schedule();}
+    }catch{unavailable=true;showFallback(language()==="en");}finally{running=false;if(!unavailable)schedule();}
   }
   function schedule(){clearTimeout(timer);timer=setTimeout(refresh,250);}
-  document.addEventListener("change",e=>{if(e.target.matches('select[aria-label="Language / Dil"]')){unavailable=false;schedule();}});
+  document.addEventListener("change",e=>{if(e.target.matches('select[aria-label="Language / Dil"]')){unavailable=false;showFallback(false);schedule();}});
   new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
   schedule();
 })();
