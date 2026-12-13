@@ -171,10 +171,10 @@ Deno.serve(async (req: Request) => {
         if (!pageResponse.ok) return false;
         const html = (await pageResponse.text()).slice(0, 1500000);
         const meta = (key: string) => {
-          const tags = html.match(/<meta\\b[^>]*>/gi) || [];
+          const tags = html.match(/<meta\b[^>]*>/gi) || [];
           for (const tag of tags) {
             const attr = (name: string) => {
-              const match = tag.match(new RegExp(name + "\\\\s*=\\\\s*['\\\"]([^'\\\"]+)['\\\"]", "i"));
+              const match = tag.match(new RegExp(name + "\\s*=\\s*['\"]([^'\"]+)['\"]", "i"));
               return match?.[1] || "";
             };
             const metaName = (attr("property") || attr("name")).toLowerCase();
