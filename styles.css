@@ -641,3 +641,14 @@ body{position:relative;background:#756b58}
 @media (display-mode: standalone) {
   body { padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
 }
+
+/* Subtle install invitation — styled as a small newspaper notice */
+.tb-install-banner{position:fixed;z-index:1000;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;background:#eee3c9;border:1px solid #8c795b;box-shadow:0 8px 28px #21180f55;color:#29251f}
+.tb-install-copy{display:flex;flex-direction:column;line-height:1.35;min-width:0}
+.tb-install-kicker{font:700 9px "Source Serif 4",Georgia,serif;letter-spacing:1.5px;color:#783d2e}
+.tb-install-copy strong{font:700 15px "Playfair Display",Georgia,serif}
+.tb-install-hint{font-size:11px;color:#716757}
+.tb-install-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.tb-install-action{border:1px solid #783d2e;background:#783d2e;color:#fff4df;padding:8px 11px;font:600 12px "Source Serif 4",Georgia,serif}
+.tb-install-close{border:0;background:transparent;color:#716757;font-size:22px;line-height:1;padding:4px}
+@media(max-width:420px){.tb-install-banner{align-items:flex-start;padding:10px}.tb-install-copy strong{font-size:13px}.tb-install-hint{font-size:10px}.tb-install-actions{gap:3px}.tb-install-action{padding:7px 8px;font-size:11px}}
