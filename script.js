@@ -543,7 +543,7 @@ async function loadPublishedDate(dateValue){
         engravingStory.append(label,heading,detail);
       }
     }
-    if(statusNode)statusNode.textContent=`${fmtDate} • ${events.length} tarihî olay, ${people.length} kişi kaydı. Doğrulama bekleyenler ayrıca işaretlidir.`;
+    if(statusNode)statusNode.textContent=`${fmtDate} • ${events.length} tarihî olay, ${people.length} kişi kaydı.`;
     for(const [scope,id] of [["turkiye","turkiye"],["world","dunya"]]){
       const section=document.getElementById(id),holder=section?.querySelector(".placeholder-story");
       if(!holder)continue;
@@ -558,7 +558,7 @@ async function loadPublishedDate(dateValue){
       const track=document.createElement("div");track.className="news-track";
       const makeCard=(ev,withShare=true)=>{
         const card=document.createElement("article");card.className="news-card";if(withShare)card.id="event-"+ev.id;
-        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.chronology_only?("TARİHTEN SEÇKİ • OSMANLI • "+ev.event_year):ev.verification_status==="verified"?"KAYNAĞI DOĞRULANDI":ev.source_name?("ARŞİV KAYDI • "+ev.source_name.toLocaleUpperCase("tr-TR")+" • DOĞRULAMA BEKLİYOR"):"OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR";
+        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.chronology_only?("TARİHTEN SEÇKİ • OSMANLI • "+ev.event_year):ev.source_name?("TARİHÎ KAYIT • "+ev.source_name.toLocaleUpperCase("tr-TR")):"TARİHÎ KAYIT";
         const h=document.createElement("h3");h.textContent=ev.headline;
         const p=document.createElement("p");p.textContent=String(ev.body||"").replace(/Bu kayıt otomatik tarih akışından keşfedilmiştir\.[\s\S]*?sayılmaz\.?/gi,"").trim();
         card.append(chip,h,p);
@@ -714,7 +714,7 @@ async function loadPublishedDate(dateValue){
       }
     }
     const hintNode=document.getElementById("calendar-hint");
-    if(hintNode)hintNode.textContent=issue||events.length||people.length?fmtDate+" tarihli arşiv kayıtları görüntüleniyor. Doğrulama bekleyen kayıtlar ayrıca işaretlenmiştir.":"Bu tarih için henüz arşiv kaydı bulunmuyor.";
+    if(hintNode)hintNode.textContent=issue||events.length||people.length?fmtDate+" tarihli arşiv kayıtları görüntüleniyor.":"Bu tarih için henüz arşiv kaydı bulunmuyor.";
   }catch(error){
     console.error("Tarihî sayı yüklenemedi:",error);
     const statusNode=document.getElementById("data-status");
@@ -724,5 +724,10 @@ async function loadPublishedDate(dateValue){
   }
 }
 updateDateCounter(selectedHistoryDate);renderEditionShare();loadPublishedDate(selectedHistoryDate);
+const workPolicyDialog=document.getElementById("work-policy-dialog");
+document.getElementById("open-work-policy")?.addEventListener("click",event=>{event.preventDefault();workPolicyDialog?.showModal();});
+document.getElementById("work-policy-close")?.addEventListener("click",()=>workPolicyDialog?.close());
+workPolicyDialog?.addEventListener("click",event=>{if(event.target===workPolicyDialog)workPolicyDialog.close();});
+
 
 
