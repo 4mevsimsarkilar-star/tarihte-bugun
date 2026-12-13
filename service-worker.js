@@ -1,9 +1,9 @@
-const CACHE_NAME = "tarihte-bugun-shell-v9";
+const CACHE_NAME = "tarihte-bugun-shell-v10";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css?v=36",
-  "./script.js?v=62",
+  "./script.js?v=63-mobile",
   "./app-install.js?v=1",
   "./manifest.webmanifest",
   "./icons/tarihte-bugun.svg",
@@ -14,7 +14,7 @@ const APP_SHELL = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(APP_SHELL.map(url => new Request(url, {cache: "reload"}))))
       .then(() => self.skipWaiting())
   );
 });
