@@ -8,7 +8,7 @@ module.exports = async function handler(req,res) {
   const key=JSON.stringify([lang,texts]);
   if(cache.has(key)) return res.status(200).json({translations:cache.get(key)});
   try {
-    const response=await fetch("https://api.deepl.com/v2/translate",{
+    const response=await fetch(process.env.TRANSLATION_PLAN === "pro" ? "https://api.deepl.com/v2/translate" : "https://api-free.deepl.com/v2/translate",{
       method:"POST",headers:{"Authorization":"DeepL-Auth-Key "+process.env.TRANSLATION_API_KEY,"Content-Type":"application/json"},
       body:JSON.stringify({text:texts,source_lang:"TR",target_lang:"EN-US",preserve_formatting:true}),
       signal:AbortSignal.timeout(15000)
