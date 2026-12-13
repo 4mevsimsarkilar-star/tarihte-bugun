@@ -257,7 +257,27 @@ for(let year=2027;year<=2040;year++){
 function renderSpecialCountdown(managedDays=[],referenceDate=selectedHistoryDate){
 const trigger=document.getElementById("special-countdown-trigger"),name=document.getElementById("special-countdown-name"),days=document.getElementById("special-countdown-days"),list=document.getElementById("special-days-list");if(!trigger||!name||!days||!list)return;
 const suppressed=new Set(managedDays.filter(e=>e.status==="archived").map(e=>e.content_date+"|"+e.title));
-const base=specialEvents.filter(e=>!suppressed.has(e[0]+"|"+e[1])).map(e=>({date:e[0],name:e[1],type:e[2],when:new Date(e[0]+"T00:00:00Z")}));
+const refYear=Number((referenceDate||selectedHistoryDate||istanbulToday).slice(0,4));
+const annual=[];
+for(let year=refYear;year<=Math.max(refYear+3,2040);year++){
+ const add=(monthDay,name,type)=>annual.push([year+"-"+monthDay,name,type]);
+ add("01-01","Yılbaşı","Resmî gün");
+ add("02-14","Sevgililer Günü","Önemli gün");
+ add("03-08","Dünya Kadınlar Günü","Önemli gün");
+ add("04-23","Ulusal Egemenlik ve Çocuk Bayramı","Millî bayram");
+ add("05-01","Emek ve Dayanışma Günü","Resmî gün");
+ add("05-19","Atatürk’ü Anma, Gençlik ve Spor Bayramı","Millî bayram");
+ add("06-05","Dünya Çevre Günü","Önemli gün");
+ add("07-15","Demokrasi ve Millî Birlik Günü","Millî gün");
+ add("08-30","Zafer Bayramı","Millî bayram");
+ add("10-29","Cumhuriyet Bayramı","Millî bayram");
+ add("11-20","Dünya Çocuk Hakları Günü","Önemli gün");
+ add("11-24","Öğretmenler Günü","Önemli gün");
+ annual.push([nthWeekdayDate(year,5,0,2),"Anneler Günü","Önemli gün"]);
+ annual.push([nthWeekdayDate(year,6,0,3),"Babalar Günü","Önemli gün"]);
+}
+const annualMap=new Map([...specialEvents,...annual].map(e=>[e[0]+"|"+e[1],e]));
+const base=[...annualMap.values()].filter(e=>!suppressed.has(e[0]+"|"+e[1])).map(e=>({date:e[0],name:e[1],type:e[2],when:new Date(e[0]+"T00:00:00Z")}));
 const managed=managedDays.filter(e=>e.status==="published").map(e=>({date:e.content_date,name:e.title,type:e.body||"Önemli gün",when:new Date(e.content_date+"T00:00:00Z")}));
 const unique=new Map();[...base,...managed].forEach(e=>unique.set(e.date+"|"+e.name,e));
 const today=new Date((referenceDate||selectedHistoryDate||istanbulToday)+"T00:00:00Z"),up=[...unique.values()].filter(e=>e.when>=today).sort((a,b)=>a.when-b.when);
