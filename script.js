@@ -356,6 +356,16 @@ function applyManagedDailyContent(items=[],dateValue=selectedHistoryDate){
  const music=records.get("music");if(music){put("daily-music-title",music.title);put("daily-music-details",music.body);put("daily-music-story",music.extra_text);}
  const photo=records.get("photo");
  if(photo){const img=document.getElementById("daily-photo-image"),cap=document.getElementById("daily-photo-caption"),credit=document.getElementById("daily-photo-credit");if(img&&photo.media_url){img.dataset.managed="true";img.src=photo.media_url;img.alt=photo.title||"Günün fotoğrafı";img.dataset.fullsrc=photo.media_url;img.dataset.caption=photo.title||"Günün fotoğrafı";img.hidden=false;}if(cap)cap.textContent=photo.title||"";if(credit){credit.replaceChildren();credit.append(document.createTextNode(photo.extra_text||""));if(photo.source_url){const link=document.createElement("a");link.href=photo.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=" Görsel kaynağı";credit.append(link);}}}
+ const mediaTargets={daily_word:".word-card",quote:".quote-card",poem:".poem-card",recipe:".recipe-card",joke:".joke-card",riddle:".riddle-card",fact:".fact-card",proverb:".proverb-card",discover:".discover-card",music:".music-card"};
+ for(const [key,selector] of Object.entries(mediaTargets)){
+   const item=records.get(key),host=document.querySelector(selector+" .culture-card-inner");
+   if(!item?.media_url||!host)continue;
+   let figure=host.querySelector(".culture-media-figure");
+   if(!figure){figure=document.createElement("figure");figure.className="culture-media-figure";const flourish=host.querySelector(".culture-flourish");if(flourish)flourish.after(figure);else{const heading=host.querySelector("h2");if(heading)heading.after(figure);else host.prepend(figure);}}
+   figure.replaceChildren();
+   const image=document.createElement("img");image.src=item.media_url;image.alt=item.title||"Görsel";image.loading="lazy";image.decoding="async";image.onerror=()=>figure.remove();figure.append(image);
+   if(item.source_url){const credit=document.createElement("a");credit.href=item.source_url;credit.target="_blank";credit.rel="noopener noreferrer";credit.textContent="Görsel kaynağı";figure.append(credit);}
+ }
  const fillNames=(key,id)=>{const item=records.get(key),target=document.getElementById(id);if(!item||!target)return;target.replaceChildren();String(item.body||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).forEach(value=>{const li=document.createElement("li");li.textContent=value;target.append(li);});};
  fillNames("girl_names","daily-girl-names");fillNames("boy_names","daily-boy-names");
 }
@@ -402,6 +412,20 @@ async function loadPublishedDate(dateValue){
     activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
     renderSpecialCountdown(specialDayItems,dateValue);
     const eventIds=events.map(e=>e.id);
+    const eventImageMap=new Map();
+    if(eventIds.length){
+      const eventImagesResult=await db.from("archive_items")
+        .select("id,event_id,title,media_url,origin_url,license,attribution")
+        .in("event_id",eventIds).not("media_url","is",null)
+        .order("created_at",{ascending:false});
+      if(eventImagesResult.error)console.warn("Olay fotoğrafları yüklenemedi:",eventImagesResult.error);
+      for(const imageItem of (eventImagesResult.data||[])){
+        if(imageItem.event_id && imageItem.media_url && !eventImageMap.has(imageItem.event_id)){
+          eventImageMap.set(imageItem.event_id,imageItem);
+        }
+      }
+      for(const eventItem of events)eventItem._archiveImage=eventImageMap.get(eventItem.id)||null;
+    }
     let eventSourceMap=new Map();
     if(eventIds.length){
       const linksResult=await db.from("event_sources").select("event_id,source_id").in("event_id",eventIds);
@@ -561,7 +585,23 @@ async function loadPublishedDate(dateValue){
         const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.chronology_only?("TARİHTEN SEÇKİ • OSMANLI • "+ev.event_year):ev.source_name?("TARİHÎ KAYIT • "+ev.source_name.toLocaleUpperCase("tr-TR")):"TARİHÎ KAYIT";
         const h=document.createElement("h3");h.textContent=ev.headline;
         const p=document.createElement("p");p.textContent=String(ev.body||"").replace(/Bu olay otomatik takvim akışında keşfedilmiştir\.[\s\S]*?doğrulanmış kabul edilmez\.?/gi,"").replace(/Bu kayıt otomatik tarih akışından keşfedilmiştir\.[\s\S]*?sayılmaz\.?/gi,"").trim();
-        card.append(chip,h,p);
+        card.append(chip);
+        if(ev._archiveImage?.media_url){
+          const media=ev._archiveImage;
+          const figure=document.createElement("figure");figure.className="news-card-media";
+          const image=document.createElement("img");image.src=media.media_url;
+          image.alt=media.title||("Tarihî olay fotoğrafı: "+ev.headline);
+          image.loading="lazy";image.decoding="async";
+          image.onerror=()=>figure.remove();
+          if(media.origin_url){
+            const link=document.createElement("a");link.href=media.origin_url;link.target="_blank";link.rel="noopener noreferrer";link.append(image);figure.append(link);
+          }else figure.append(image);
+          const caption=document.createElement("figcaption");
+          caption.textContent=[media.title,media.attribution,media.license].filter(Boolean).join(" • ");
+          if(caption.textContent)figure.append(caption);
+          card.append(figure);
+        }
+        card.append(h,p);
         const linkedSources=(eventSourceMap.get(ev.id)||[])
           .filter(sourceRecord=>!/(wikimedia|wikipedia)/i.test(sourceRecord.institution||""))
           .sort((a,b)=>{
@@ -731,3 +771,7 @@ workPolicyDialog?.addEventListener("click",event=>{if(event.target===workPolicyD
 
 
 
+
+
+/* Mobil hızlı menü: tarih seçimi mevcut arşiv takvimini açar. */
+document.addEventListener("click",event=>{const trigger=event.target.closest("[data-open-history-date]");if(!trigger)return;const dateButton=document.getElementById("date-counter");if(dateButton)dateButton.click();});
