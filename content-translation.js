@@ -1,5 +1,5 @@
 (() => {
-  const selector=".news-card > h3,.news-card > p,.news-card > .date-chip,#daily-word-meaning,#daily-quote,#daily-poem-title,#daily-poem-text,#daily-recipe-title,#daily-recipe-text,#daily-joke,#daily-riddle,#daily-riddle-solution,#daily-fact-title,#daily-fact-text,#daily-proverb,#daily-proverb-meaning,#daily-proverb-example,#daily-discover-title,#daily-discover-text,#daily-music-details,#daily-music-story,#daily-photo-caption";
+  const selector=".news-card > h3,.news-card > p,.news-card > .date-chip,.person-description,#editorial-headline > h2,#editorial-headline > p:not(.kicker),#editorial-slice > h2,#editorial-slice > p:not(.kicker),#daily-word-meaning,#daily-quote,#daily-poem-title,#daily-poem-text,#daily-recipe-title,#daily-recipe-text,#daily-joke,#daily-riddle,#daily-riddle-solution,#daily-fact-title,#daily-fact-text,#daily-proverb,#daily-proverb-meaning,#daily-proverb-example,#daily-discover-title,#daily-discover-text,#daily-music-details,#daily-music-story,#daily-photo-caption";
   const originals=new WeakMap(), applied=new WeakMap(), cache=new Map();
   let running=false, timer, unavailable=false;
   const language=()=>document.querySelector('select[aria-label="Language / Dil"]')?.value;
