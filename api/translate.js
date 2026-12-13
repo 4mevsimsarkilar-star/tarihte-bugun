@@ -1,3 +1,4 @@
+const shared = require("./lib/translation-cache.cjs");
 const cache = new Map();
 const limits = new Map();
 const pending = new Map();
@@ -17,8 +18,15 @@ module.exports = async function handler(req,res) {
   const {texts,lang} = req.body || {};
   if(lang !== "en" || !Array.isArray(texts) || texts.length<1 || texts.length>20 || texts.some(t=>typeof t!=="string" || !t.trim() || t.length>3000) || texts.join("").length>12000) return res.status(400).json({error:"Invalid translation request"});
   if(!process.env.TRANSLATION_API_KEY) return res.status(503).json({error:"Translation provider not configured"});
-  const missing=[...new Set(texts.filter(t=>!cache.has(t)))];
+  let missing=[...new Set(texts.filter(t=>!cache.has(t)))];
   const resultMap=new Map(texts.filter(t=>cache.has(t)).map(t=>[t,cache.get(t)]));
+  if(missing.length&&shared.configured()){
+    try{
+      const hits=await shared.read(missing);
+      for(const [t,value] of hits){if(cache.size>=1500&&!cache.has(t))cache.delete(cache.keys().next().value);cache.set(t,value);resultMap.set(t,value);}
+      missing=missing.filter(t=>!hits.has(t));
+    }catch{return res.status(503).json({error:"Shared translation cache unavailable"});}
+  }
   if(!missing.length)return res.status(200).json({translations:texts.map(t=>resultMap.get(t))});
   const ip=String(req.headers["x-vercel-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim();
   if(!allow(ip,missing.join("").length)){res.setHeader("Retry-After","60");return res.status(429).json({error:"Translation rate limit"});}
@@ -37,7 +45,9 @@ module.exports = async function handler(req,res) {
     const data=await response.json();
     const result=data.translations?.map(t=>t.text);
     if(!Array.isArray(result)||result.length!==missing.length||result.some(t=>typeof t!=="string"||!t.trim())) throw new Error("Invalid provider response");
-    return new Map(missing.map((t,i)=>[t,result[i]]));
+    const entries=new Map(missing.map((t,i)=>[t,result[i]]));
+    if(shared.configured())await shared.write(entries);
+    return entries;
     })();
     pending.set(batchKey,job);
     job.then(()=>pending.delete(batchKey),()=>pending.delete(batchKey));
