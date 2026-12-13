@@ -1,10 +1,10 @@
-const CACHE_NAME = "tarihte-bugun-shell-v3";
+const CACHE_NAME = "tarihte-bugun-shell-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./script.js",
-  "./app-install.js",
+  "./styles.css?v=36",
+  "./script.js?v=62",
+  "./app-install.js?v=1",
   "./manifest.webmanifest",
   "./icons/tarihte-bugun.svg",
   "./newspaper-clippings.svg"
@@ -32,9 +32,11 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.method !== "GET" || url.origin !== self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
 
   if (request.mode === "navigate") {
+    const root = new URL("./", self.registration.scope).pathname;
+    if (url.pathname !== root && url.pathname !== root + "index.html") return;
     event.respondWith(
       fetch(request)
         .then((response) => {
@@ -55,7 +57,7 @@ self.addEventListener("fetch", (event) => {
       return fetch(request).then((response) => {
         if (response.ok && response.type === "basic") {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
         }
         return response;
       });
