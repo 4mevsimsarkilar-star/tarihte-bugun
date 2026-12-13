@@ -1,4 +1,4 @@
-const CACHE_NAME = "tarihte-bugun-shell-v5";
+const CACHE_NAME = "tarihte-bugun-shell-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const APP_SHELL = [
   "./app-install.js?v=1",
   "./manifest.webmanifest",
   "./icons/tarihte-bugun.svg",
+  "./icons/tarihte-bugun-maskable.svg",
   "./newspaper-clippings.svg"
 ];
 
