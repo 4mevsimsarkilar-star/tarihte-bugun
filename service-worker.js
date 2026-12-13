@@ -1,4 +1,4 @@
-const CACHE_NAME = "tarihte-bugun-shell-v4";
+const CACHE_NAME = "tarihte-bugun-shell-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -34,6 +34,8 @@ self.addEventListener("fetch", (event) => {
 
   if (request.method !== "GET" || url.origin !== self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
 
+  if (request.mode !== "navigate" && !APP_SHELL.some(asset => new URL(asset, self.registration.scope).href === url.href)) return;
+
   if (request.mode === "navigate") {
     const root = new URL("./", self.registration.scope).pathname;
     if (url.pathname !== root && url.pathname !== root + "index.html") return;
@@ -46,7 +48,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(async () => (await caches.match(request)) || (await caches.match("./index.html")))
+        .catch(async () => (await caches.match("./index.html")) || new Response("İnternet bağlantısı gerekli.", {status: 503, headers: {"Content-Type": "text/plain; charset=utf-8"}}))
     );
     return;
   }
