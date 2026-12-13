@@ -14,7 +14,13 @@ const calendarDays = document.getElementById("calendar-days");
 const calendarMonth = document.getElementById("calendar-month");
 let calendarCursor = new Date(istanbulToday+"T12:00:00");
 const requestedDate = new URLSearchParams(window.location.search).get("date");
-let selectedHistoryDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate||"") ? requestedDate : istanbulToday;
+function validHistoryDate(value){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value||""))return false;
+ const date=new Date(value+"T12:00:00");
+ return !Number.isNaN(date.getTime())&&isoLocalDate(date)===value;
+}
+let selectedHistoryDate = validHistoryDate(requestedDate) ? requestedDate : istanbulToday;
+calendarCursor = new Date(selectedHistoryDate+"T12:00:00");
 function isoLocalDate(date){return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");}
 function updateDateCounter(value){
  if(!value)return; selectedHistoryDate=value;
@@ -75,7 +81,7 @@ calendarDays?.addEventListener("click",event=>{
 document.addEventListener("click",event=>{
  if(calendarPanel&&!calendarPanel.hidden&&!event.target.closest(".nav-date-control")){calendarPanel.hidden=true;dateCounter.setAttribute("aria-expanded","false");}
 });
-updateDateCounter(istanbulToday);
+updateDateCounter(selectedHistoryDate);
 
 
 
