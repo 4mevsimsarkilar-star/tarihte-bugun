@@ -18,3 +18,9 @@ Bu depo, Tarihte Bugün dijital tarih gazetesinin ilk arayüz taslağını içer
 
 ## Önemli
 Bu ilk sürüm bir ön yüz prototipidir. Tarihî olaylar, görseller ve güncel manşet için doğrulanmış kaynaklardan beslenen içerik altyapısı henüz bağlı değildir. Takvim arayüzü çalışır; seçilen tarihler için gerçek arşiv kayıtları henüz yoktur. Okur formu, üyelik, ödeme, yönetici paneli ve otomatik yayın bu sürümde etkin değildir.
+
+
+## Mobil PWA — ortak veri altyapısı
+Mobil dal, ana sitenin mevcut `script.js` dosyasını ve Supabase bağlantısını kullanır. Ayrı veritabanı oluşturulmaz. Tarihî olaylar, kişiler, günlük içerik, arşiv ve onaylı okur gönderileri mevcut tablolardan okunur. Wikimedia Commons görselleri ve Padişahlar Atlası CSV kaynağı için mevcut bağlantılar korunur. Kaynak ve doğrulama etiketleri korunmalıdır.
+
+Yukarıdaki ilk prototip notu tarihsel açıklamadır; güncel kodda veri bağlantıları bulunmaktadır. Canlı veri erişimi, yayın yetkileri (RLS), tarih seçimi, güncelleme senkronizasyonu ve mobil cihaz davranışı yayın öncesinde test edilmelidir. Çevrimdışı uygulama kabuğu, çevrimdışı tarihî veri erişimi anlamına gelmez.
