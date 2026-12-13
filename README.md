@@ -24,3 +24,14 @@ Bu ilk sürüm bir ön yüz prototipidir. Tarihî olaylar, görseller ve güncel
 Mobil dal, ana sitenin mevcut `script.js` dosyasını ve Supabase bağlantısını kullanır. Ayrı veritabanı oluşturulmaz. Tarihî olaylar, kişiler, günlük içerik, arşiv ve onaylı okur gönderileri mevcut tablolardan okunur. Wikimedia Commons görselleri ve Padişahlar Atlası CSV kaynağı için mevcut bağlantılar korunur. Kaynak ve doğrulama etiketleri korunmalıdır.
 
 Yukarıdaki ilk prototip notu tarihsel açıklamadır; güncel kodda veri bağlantıları bulunmaktadır. Canlı veri erişimi, yayın yetkileri (RLS), tarih seçimi, güncelleme senkronizasyonu ve mobil cihaz davranışı yayın öncesinde test edilmelidir. Çevrimdışı uygulama kabuğu, çevrimdışı tarihî veri erişimi anlamına gelmez.
+
+
+## Initial release: language and cost policy
+
+- Turkish and English only; Turkish remains the authoritative source edition.
+- Prefer reusable translations prepared once per unique published text, rather than per reader. Preserve source links and original records.
+- Keep translation storage separate from the existing newspaper database.
+- Use free tiers where eligible; no paid upgrades without owner approval. Verify provider quotas and commercial-use eligibility before release.
+- Before public release, implement durable shared caching, a global translation budget and graceful Turkish fallback when translation is unavailable. Current per-instance safeguards are not a global budget.
+- Never send credentials or private form input to the translation provider.
+- Keep all development on mobile-pwa until explicit merge approval.
