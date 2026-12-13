@@ -10,6 +10,11 @@
       if(cards.length)sections.push({id,items:cards.map(card=>({title:card.querySelector("h3")?.textContent||"",body:card.querySelector("p")?.textContent||""}))});
     }
     if(sections.length!==2)return;
+    const culture=[...document.querySelectorAll(".culture-card-inner")].map(card=>({
+      title:card.querySelector("h2")?.textContent||"",
+      body:[...card.querySelectorAll("h3,p:not(.culture-kicker),blockquote,figcaption")].filter(el=>!el.hidden).map(el=>el.textContent.trim()).filter(Boolean).join("\n")
+    })).filter(item=>item.title&&item.body);
+    if(culture.length)sections.push({id:"culture",items:culture});
     try{localStorage.setItem(key,JSON.stringify({saved:new Date().toISOString(),date:document.getElementById("edition-date")?.textContent||"",lang:document.querySelector('select[aria-label="Language / Dil"]')?.value||"tr",sections}));}catch{}
   }
   function display(){
@@ -22,13 +27,14 @@
     const heading=document.createElement("h2");heading.textContent=en?"Saved edition — offline":"Kayıtlı gazete — çevrimdışı";panel.append(heading);
     const note=document.createElement("p");note.textContent=(en?"Previously saved content: ":"Daha önce kaydedilen içerik: ")+data.date;panel.append(note);
     for(const section of data.sections){
-      const h=document.createElement("h3");h.textContent=section.id==="turkiye"?(en?"Türkiye":"Türkiye"):(en?"World":"Dünya");panel.append(h);
-      for(const item of section.items||[]){const title=document.createElement("h4"),body=document.createElement("p");title.textContent=item.title;body.textContent=item.body;panel.append(title,body);}
+      const h=document.createElement("h3");h.textContent=section.id==="turkiye"?(en?"Türkiye":"Türkiye"):section.id==="culture"?(en?"Culture and arts":"Kültür ve sanat"):(en?"World":"Dünya");panel.append(h);
+      for(const item of section.items||[]){const title=document.createElement("h4"),body=document.createElement("p");title.textContent=item.title;body.textContent=item.body;body.style.whiteSpace="pre-line";panel.append(title,body);}
     }
     document.querySelector(".main-nav")?.after(panel);
   }
   function schedule(){clearTimeout(timer);timer=setTimeout(save,1800);}
   for(const id of ["turkiye","dunya"]){const root=document.getElementById(id);if(root)new MutationObserver(schedule).observe(root,{subtree:true,childList:true,characterData:true});}
+  for(const root of document.querySelectorAll(".daily-culture"))new MutationObserver(schedule).observe(root,{subtree:true,childList:true,characterData:true});
   window.addEventListener("offline",display);window.addEventListener("online",()=>{display();schedule();});
   display();schedule();
 })();
