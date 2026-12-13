@@ -218,6 +218,65 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    let eventCommonsImagesAdded = 0;
+    async function saveCommonsEventImage(eventId: number, issueId: number, eventItem: any) {
+      try {
+        const eventText = String(eventItem.text || "").trim();
+        const eventYear = Number(eventItem.year);
+        const pageTitle = (Array.isArray(eventItem.pages) ? eventItem.pages : [])
+          .map((page: any) => String(page.title || "").replaceAll("_", " ").trim()).find(Boolean) || "";
+        if (!eventText || !pageTitle || !Number.isFinite(eventYear)) return false;
+        const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+          .toLocaleLowerCase("en-US").replace(/[^a-z0-9]+/g," ").trim();
+        const stop = new Set(["this","that","with","from","after","before","when","where","which","were","their","there","into","over","under","year","date","tarih","yilinda","kabul","oldu","olan","icin","bir","the","and","for","was","are","has","have","had","its","his","her","who","what","how","not"]);
+        const tokens = normalize(pageTitle + " " + eventText).split(" ")
+          .filter((word:string)=>word.length>=4 && !stop.has(word)).slice(0,8);
+        if (!tokens.length) return false;
+        const api = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=18&gsrsearch=" +
+          encodeURIComponent(pageTitle) + "&prop=imageinfo&iiprop=url%7Cextmetadata%7Cmime&iiurlwidth=1400&format=json&origin=*";
+        const response = await fetch(api, {
+          headers: { "accept":"application/json", "user-agent":"TarihteBugunArchive/1.0 (historical image attribution)" },
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!response.ok) return false;
+        const data = await response.json();
+        const pages = Object.values(data.query?.pages || {}) as any[];
+        const clean = (value: unknown) => String(value || "").replace(/<[^>]*>/g," ")
+          .replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+        const candidates = pages.map(page=>{
+          const info = Array.isArray(page.imageinfo) ? page.imageinfo[0] : null;
+          const meta = info?.extmetadata || {};
+          const licenseName = clean(meta.LicenseShortName?.value || meta.UsageTerms?.value || "");
+          const licenseUrl = clean(meta.LicenseUrl?.value || "");
+          const licenseOk = /public domain|CC0|CC BY(?:-SA)?(?:\s|$)/i.test(licenseName);
+          const mime = String(info?.mime || "").toLowerCase();
+          const raster = ["image/jpeg","image/png","image/tiff","image/webp","image/gif"].includes(mime);
+          const searchable = normalize(String(page.title || "") + " " + clean(meta.ImageDescription?.value || ""));
+          const matched = tokens.filter(token=>searchable.includes(token));
+          const relevant = tokens.length===1 ? matched.length===1 : matched.length>=2 || (matched.length===1 && matched[0].length>=9);
+          return {page,info,meta,licenseName,licenseUrl,licenseOk,raster,matched,relevant};
+        }).filter(x=>x.info && x.licenseOk && x.raster && x.relevant).sort((a,b)=>b.matched.length-a.matched.length);
+        const chosen = candidates[0];
+        if (!chosen) return false;
+        const mediaUrl = String(chosen.info.thumburl || chosen.info.url || "");
+        const originUrl = String(chosen.info.descriptionurl || "");
+        if (!mediaUrl.startsWith("https://") || !originUrl.startsWith("https://")) return false;
+        const {data:existing} = await db.from("archive_items").select("id").eq("event_id",eventId).limit(1);
+        if (existing?.length) return false;
+        const attribution = clean(chosen.meta.Artist?.value || chosen.meta.Credit?.value || chosen.meta.Attribution?.value || "Belirtilmemiş");
+        const {error} = await db.from("archive_items").insert({
+          issue_id: issueId, event_id: eventId,
+          title: clean(chosen.page.title).replace(/^File:/,"").slice(0,240),
+          media_url: mediaUrl, origin_url: originUrl,
+          license: (chosen.licenseName + (chosen.licenseUrl ? " • " + chosen.licenseUrl : "")).slice(0,500),
+          attribution: attribution + " • Wikimedia Commons",
+        });
+        if (error) return false;
+        eventCommonsImagesAdded++;
+        return true;
+      } catch (_) { return false; }
+    }
+
     function discoveryLinks(text: string, year: number, isTurkish = false) {
       const query = text + " " + year;
       const encoded = encodeURIComponent(query);
@@ -579,10 +638,15 @@ Deno.serve(async (req: Request) => {
             .upsert({ event_id: eventId, source_id: sourceId }, { onConflict: "event_id,source_id", ignoreDuplicates: true });
           if (linkError) throw linkError;
         }
-        if (eventId && sourceIds.length) {
-          const imageChecks = await Promise.all(sourceIds.slice(0,4).map(sourceId =>
-            saveLicensedSourceImage(Number(eventId), Number(issueId), sourceId, text)
-          ));
+        if (eventId) {
+          let sourceImageFound = false;
+          if (sourceIds.length) {
+            const imageChecks = await Promise.all(sourceIds.slice(0,4).map(sourceId =>
+              saveLicensedSourceImage(Number(eventId), Number(issueId), sourceId, text)
+            ));
+            sourceImageFound = imageChecks.some(Boolean);
+          }
+          if (!sourceImageFound) await saveCommonsEventImage(Number(eventId), Number(issueId), item);
         }
       }
 
@@ -755,7 +819,7 @@ Deno.serve(async (req: Request) => {
         events_found: found,
         events_added: added,
         people_found: peopleFound,
-        message: "Otomatik takvim keşfinden " + added + " yeni olay ve " + peopleAdded + " kişi kaydı. Resmî arşiv/kütüphane katalog bağlantıları iliştirildi; " + locQueries + " Library of Congress SRU katalog sorgusu çalıştırıldı; " + locCatalogRecordsRetrieved + " gerçek katalog kaydı ve katalog üstverisi alındı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " katalog kaydı; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kitap künyesi; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " katalog kaydı. LOC boş sonuç: " + locEmptyResults + ", HTTP/erişim hatası: " + locHttpFailures + ", geçersiz URL: " + locInvalidUrls + (locLastError ? ", son hata: " + locLastError : "") + ". Kaynak sayfasından lisanslı olay görseli: " + sourceImagesAdded + ". Sayı arşiv görseli: " + archiveAdded + ". Katalog eşleşmeleri belge incelemesi olmadan doğrulama sayılmaz; otomatik yayın yapılmadı.",
+        message: "Otomatik takvim keşfinden " + added + " yeni olay ve " + peopleAdded + " kişi kaydı. Resmî arşiv/kütüphane katalog bağlantıları iliştirildi; " + locQueries + " Library of Congress SRU katalog sorgusu çalıştırıldı; " + locCatalogRecordsRetrieved + " gerçek katalog kaydı ve katalog üstverisi alındı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " katalog kaydı; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kitap künyesi; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " katalog kaydı. LOC boş sonuç: " + locEmptyResults + ", HTTP/erişim hatası: " + locHttpFailures + ", geçersiz URL: " + locInvalidUrls + (locLastError ? ", son hata: " + locLastError : "") + ". Kaynak sayfasından lisanslı olay görseli: " + sourceImagesAdded + ". Wikimedia Commons lisanslı olay görseli: " + eventCommonsImagesAdded + ". Sayı arşiv görseli: " + archiveAdded + ". Katalog eşleşmeleri belge incelemesi olmadan doğrulama sayılmaz; otomatik yayın yapılmadı.",
         finished_at: new Date().toISOString(),
       }).eq("id", run.id);
 
@@ -775,6 +839,7 @@ Deno.serve(async (req: Request) => {
         people_added: peopleAdded,
         archive_items_added: archiveAdded,
         licensed_source_images_added: sourceImagesAdded,
+        event_commons_images_added: eventCommonsImagesAdded,
         issue_id: issueId,
         publication: "verification_required",
         archive_catalogs: ["Devlet Arşivleri", "Türk Tarih Kurumu", "TBMM", "Millî Kütüphane", "Library of Congress", "Europeana"],
