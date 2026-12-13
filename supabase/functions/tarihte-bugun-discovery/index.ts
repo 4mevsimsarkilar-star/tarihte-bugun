@@ -158,6 +158,7 @@ Deno.serve(async (req: Request) => {
     }
 
     let sourceImagesAdded = 0;
+    let eventImageSearches = 0;
     async function saveLicensedSourceImage(eventId: number, issueId: number, sourceId: number, eventText: string) {
       try {
         const { data: source } = await db.from("sources")
@@ -638,7 +639,8 @@ Deno.serve(async (req: Request) => {
             .upsert({ event_id: eventId, source_id: sourceId }, { onConflict: "event_id,source_id", ignoreDuplicates: true });
           if (linkError) throw linkError;
         }
-        if (eventId) {
+        if (eventId && eventImageSearches < 8) {
+          eventImageSearches++;
           let sourceImageFound = false;
           if (sourceIds.length) {
             const imageChecks = await Promise.all(sourceIds.slice(0,4).map(sourceId =>
