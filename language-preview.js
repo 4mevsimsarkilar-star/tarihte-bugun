@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const translations = new Map(Object.entries({
+    "Tarihte Bugün":"Today in History","DİJİTAL GAZETENİZ":"YOUR DIGITAL NEWSPAPER","Her gün bir sayfa tarih.":"A page of history every day.","Nasıl?":"How?","Paylaş düğmesine dokunup “Ana Ekrana Ekle”yi seçin.":"Tap Share and select Add to Home Screen.",
 "Yılbaşı":"New Year’s Day","Yeni özel gün takvimi hazırlanıyor":"The new special days calendar is being prepared","Önemli gün":"Special day",
 
 "Aile arşivinizde saklı bir fotoğraf, büyüklerinizden dinlediğiniz bir hatıra ya da geçmişe dair kaleme aldığınız bir yazı… Tarihin yaşayan tanıkları burada buluşacak.":"A photograph from your family archive, a memory passed down by your elders, or a story you have written about the past… Living witnesses to history will meet here.","HER GÜNE BİR DÜŞÜNCE":"A THOUGHT FOR EVERY DAY","GÜNÜN ŞİİRİ":"POEM OF THE DAY","SOFRAMIZDAN":"FROM OUR TABLE","GÜLÜMSETEN BİR MOLA":"A MOMENT TO SMILE","Tarihte Bugün’den günlük bir not":"A daily note from Tarihte Bugün","TDK’de incele ↗":"Explore the TDK dictionary ↗","Cevabı gizle":"Hide answer","YAYIN İLKEMİZ":"OUR EDITORIAL PRINCIPLE","Önce belge, sonra anlatı.":"Evidence first, narrative second.","Açık düzenlenebilir kaynaklar tek başına dayanak kabul edilmeyecek. Öncelik resmî arşivlere, müzelere, kütüphanelere, akademik çalışmalara ve birincil belgelere verilecek. Kaynağı doğrulanamayan bilgi kesin gerçek gibi sunulmayacak.":"Openly editable sources will not be accepted as sole evidence. Priority will be given to official archives, museums, libraries, academic research and primary documents. Information that cannot be verified will not be presented as established fact.","Tarihte Bugün • İlk tasarım sürümü":"Tarihte Bugün • Initial design edition",
@@ -27,7 +28,7 @@
     "Yükleniyor…":"Loading…","Tarihî kayıtlar yükleniyor…":"Loading historical records…"
   }));
   const reverse = new Map(Array.from(translations, ([tr,en]) => [en,tr]));
-  const scope = ".topline,.masthead,.main-nav,.edition-line,.daily-culture,.people-section,.reader-intro,.principles,footer,.special-days-dialog,#special-countdown-name,#data-status,#reader-public-list,#murekkep,.section-head,.section-deck,.event-sources-toggle,.news-resume,.share-trigger";
+  const scope = "#data-status,.app-install-banner,.topline,.masthead,.main-nav,.edition-line,.daily-culture,.people-section,.reader-intro,.principles,footer,.special-days-dialog,#special-countdown-name,#data-status,#reader-public-list,#murekkep,.section-head,.section-deck,.event-sources-toggle,.news-resume,.share-trigger";
   let saved; try { saved = localStorage.getItem("tb-language"); } catch {}
   let lang = saved === "tr" || saved === "en" ? saved : (/^tr(?:-|$)/i.test(navigator.language || "") ? "tr" : "en");
   const select = document.createElement("select");
@@ -56,7 +57,19 @@
       const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
       let node;while((node=walker.nextNode())){
         if(node.parentElement.closest("select,script,style,[id^=daily-]:not(#daily-riddle-answer):not(#daily-photo-credit):not(#daily-poem-author):not(#daily-word-link)"))continue;
-        const value=node.nodeValue.trim();if(map.has(value))node.nodeValue=node.nodeValue.replace(value,map.get(value));
+        const value=node.nodeValue.trim();if(map.has(value)){node.nodeValue=node.nodeValue.replace(value,map.get(value));continue;}
+        let next=value;
+        const weekdays=["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
+        const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+        if(/\d/.test(value)){
+          for(const [tr,en] of [...pairs,...weekdays.map((d,i)=>[d,days[i]])]){
+            const from=lang==="en"?tr:en,to=lang==="en"?en:tr;
+            next=next.replace(new RegExp(from,"giu"),m=>m===m.toLocaleUpperCase(lang==="en"?"tr":"en")?to.toLocaleUpperCase(lang==="en"?"en":"tr"):to);
+          }
+          if(lang==="en")next=next.replace(/(\d+) tarihî olay, (\d+) kişi kaydı\. Doğrulama bekleyenler ayrıca işaretlidir\./g,"$1 historical events, $2 people records. Entries awaiting verification are marked separately.");
+          else next=next.replace(/(\d+) historical events, (\d+) people records\. Entries awaiting verification are marked separately\./g,"$1 tarihî olay, $2 kişi kaydı. Doğrulama bekleyenler ayrıca işaretlidir.");
+        }
+        if(next!==value)node.nodeValue=node.nodeValue.replace(value,next);
       }
     }
   }
