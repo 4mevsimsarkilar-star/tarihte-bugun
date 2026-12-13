@@ -534,7 +534,7 @@ async function loadPublishedDate(dateValue){
         const label=document.createElement("span");
         label.textContent=chosen.verification_status==="verified"?"TARİHÎ KAYIT • DOĞRULANDI":"TARİHÎ KAYIT • KAYNAK KONTROLÜ BEKLİYOR";
         const heading=document.createElement("strong");heading.textContent=chosen.headline;
-        const detail=document.createElement("small");detail.textContent=String(chosen.body||"").replace(/Bu kayıt otomatik tarih akışından keşfedilmiştir\.[\s\S]*?sayılmaz\.?/gi,"").trim().split(/\\n\\n/)[0];
+        const detail=document.createElement("small");detail.textContent=String(chosen.body||"").replace(/Bu olay otomatik takvim akışında keşfedilmiştir\.[\s\S]*?doğrulanmış kabul edilmez\.?/gi,"").replace(/Bu kayıt otomatik tarih akışından keşfedilmiştir\.[\s\S]*?sayılmaz\.?/gi,"").trim().split(/\\n\\n/)[0];
         engravingStory.append(label,heading,detail);
       }else{
         const label=document.createElement("span");label.textContent="BUGÜNÜN TARİHİNDEN";
@@ -560,7 +560,7 @@ async function loadPublishedDate(dateValue){
         const card=document.createElement("article");card.className="news-card";if(withShare)card.id="event-"+ev.id;
         const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.chronology_only?("TARİHTEN SEÇKİ • OSMANLI • "+ev.event_year):ev.source_name?("TARİHÎ KAYIT • "+ev.source_name.toLocaleUpperCase("tr-TR")):"TARİHÎ KAYIT";
         const h=document.createElement("h3");h.textContent=ev.headline;
-        const p=document.createElement("p");p.textContent=String(ev.body||"").replace(/Bu kayıt otomatik tarih akışından keşfedilmiştir\.[\s\S]*?sayılmaz\.?/gi,"").trim();
+        const p=document.createElement("p");p.textContent=String(ev.body||"").replace(/Bu olay otomatik takvim akışında keşfedilmiştir\.[\s\S]*?doğrulanmış kabul edilmez\.?/gi,"").replace(/Bu kayıt otomatik tarih akışından keşfedilmiştir\.[\s\S]*?sayılmaz\.?/gi,"").trim();
         card.append(chip,h,p);
         const linkedSources=(eventSourceMap.get(ev.id)||[])
           .filter(sourceRecord=>!/(wikimedia|wikipedia)/i.test(sourceRecord.institution||""))
