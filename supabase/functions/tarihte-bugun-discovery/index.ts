@@ -876,6 +876,6 @@ Deno.serve(async (req: Request) => {
       throw error;
     }
   } catch (error) {
-    return json({ error: String(error?.message || error) }, 500);
+    return json({ error: (error instanceof Error ? error.message : String(error)) }, 500);
   }
 });
