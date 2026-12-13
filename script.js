@@ -14,7 +14,13 @@ const calendarDays = document.getElementById("calendar-days");
 const calendarMonth = document.getElementById("calendar-month");
 let calendarCursor = new Date(istanbulToday+"T12:00:00");
 const requestedDate = new URLSearchParams(window.location.search).get("date");
-let selectedHistoryDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate||"") ? requestedDate : istanbulToday;
+function validHistoryDate(value){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value||""))return false;
+ const date=new Date(value+"T12:00:00");
+ return !Number.isNaN(date.getTime())&&isoLocalDate(date)===value;
+}
+let selectedHistoryDate = validHistoryDate(requestedDate) ? requestedDate : istanbulToday;
+calendarCursor = new Date(selectedHistoryDate+"T12:00:00");
 function isoLocalDate(date){return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");}
 function updateDateCounter(value){
  if(!value)return; selectedHistoryDate=value;
@@ -75,7 +81,7 @@ calendarDays?.addEventListener("click",event=>{
 document.addEventListener("click",event=>{
  if(calendarPanel&&!calendarPanel.hidden&&!event.target.closest(".nav-date-control")){calendarPanel.hidden=true;dateCounter.setAttribute("aria-expanded","false");}
 });
-updateDateCounter(istanbulToday);
+updateDateCounter(selectedHistoryDate);
 
 
 
@@ -343,7 +349,10 @@ renderDailyCulture(selectedHistoryDate);
 renderSpecialCountdown();
 
 /* Supabase'den yayımlanmış tarihî sayıyı yükle */
+let historyLoadSequence=0;
 async function loadPublishedDate(dateValue){
+  const sequence=++historyLoadSequence;
+  const isCurrent=()=>sequence===historyLoadSequence;
   const statusNode=document.getElementById("data-status");
   if(statusNode)statusNode.textContent="Tarihî kayıtlar yükleniyor…";
   const setText=(node,value)=>{if(node)node.textContent=value||"";};
@@ -357,6 +366,7 @@ async function loadPublishedDate(dateValue){
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
     const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
     const issueResult=await db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle();
+    if(!isCurrent())return;
     if(issueResult.error)throw issueResult.error;
     const issue=issueResult.data;
     const [eventResult,peopleResult,archiveResult,readerResult,editorialResult,periodHistoryResult,dailyContentResult,specialDayResult]=await Promise.all([
@@ -369,6 +379,7 @@ async function loadPublishedDate(dateValue){
       db.from("daily_content").select("id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("content_date",dateValue).eq("status","published").neq("section_key","special_day").order("sort_order",{ascending:true}),
       db.from("daily_content").select("content_date,title,body,status").eq("section_key","special_day").in("status",["published","archived"]).gte("content_date",istanbulToday).order("content_date",{ascending:true}).limit(300)
     ]);
+    if(!isCurrent())return;
     if(eventResult.error)throw eventResult.error;
     if(peopleResult.error)throw peopleResult.error;
     if(archiveResult.error)throw archiveResult.error;
@@ -378,8 +389,7 @@ async function loadPublishedDate(dateValue){
     if(dailyContentResult.error)throw dailyContentResult.error;
     if(specialDayResult.error)throw specialDayResult.error;
     const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
-    activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
-    renderSpecialCountdown(specialDayItems);
+
     const eventIds=events.map(e=>e.id);
     let eventSourceMap=new Map();
     if(eventIds.length){
@@ -461,6 +471,9 @@ async function loadPublishedDate(dateValue){
         }
       }
     }catch(error){console.warn("Osmanlı kronolojisi yüklenemedi:",error);}
+    if(!isCurrent())return;
+    activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
+    renderSpecialCountdown(specialDayItems);
     // Aynı tarihî olayı farklı cümlelerle veren kayıtları tek haberde birleştir.
     const normalizeEventText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").toLocaleLowerCase("en-US").replace(/\b(19|20)\d{2}\b/g," ").replace(/[^a-z0-9]+/g," ").trim();
     const stopEventWords=new Set(["yilinda","oldu","olarak","ile","icin","bir","the","and","was","were","from","that","this","its","of","in","on","at","to","ve","da","de","nin","nın","nun","nün","sonra","once"]);
@@ -695,6 +708,7 @@ async function loadPublishedDate(dateValue){
     const hintNode=document.getElementById("calendar-hint");
     if(hintNode)hintNode.textContent=issue||events.length||people.length?fmtDate+" tarihli arşiv kayıtları görüntüleniyor. Doğrulama bekleyen kayıtlar ayrıca işaretlenmiştir.":"Bu tarih için henüz arşiv kaydı bulunmuyor.";
   }catch(error){
+    if(!isCurrent())return;
     console.error("Tarihî sayı yüklenemedi:",error);
     const statusNode=document.getElementById("data-status");
     if(statusNode)statusNode.textContent="Tarihî kayıtlar yüklenemedi: "+(error?.message||"Bağlantı hatası");

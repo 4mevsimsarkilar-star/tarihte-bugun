@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="92" fill="#8f7a5c"/>
+  <rect x="57" y="48" width="398" height="416" rx="8" fill="#eee3c9" stroke="#b9a783" stroke-width="9"/>
+  <rect x="77" y="69" width="358" height="374" fill="none" stroke="#9b8764" stroke-width="3"/>
+  <path d="M94 117h324M94 369h324" stroke="#8f7a5c" stroke-width="5"/>
+  <text x="256" y="101" text-anchor="middle" font-family="Georgia,serif" font-size="20" letter-spacing="4" fill="#783d2e">DİJİTAL ARŞİV</text>
+  <text x="256" y="218" text-anchor="middle" font-family="Georgia,serif" font-size="75" font-weight="bold" fill="#30291f">TARİH</text>
+  <text x="256" y="287" text-anchor="middle" font-family="Georgia,serif" font-size="62" font-weight="bold" fill="#30291f">BUGÜN</text>
+  <path d="M132 321h248M164 338h184" stroke="#8f7a5c" stroke-width="3"/>
+  <text x="256" y="407" text-anchor="middle" font-family="Georgia,serif" font-size="22" letter-spacing="3" fill="#783d2e">ZAMANIN HAFIZASI</text>
+</svg>
