@@ -500,3 +500,39 @@ body{position:relative;background:#756b58}
 .masthead .masthead-bottom{color:#f5ecd9;border-color:#e0cfad}
 @media(max-width:760px){.masthead{padding:18px 12px 12px}}
 
+
+
+/* Fotoğraflı tarihî haber kartları: görsel yokluğu haber akışını durdurmaz. */
+.news-card{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:15px 12px 17px}
+.news-card-media{margin:2px 0 5px;overflow:hidden;border:1px solid #b29b70;background:#e5d8bd}
+.news-card-media a{display:block}
+.news-card-media img{display:block;width:100%;height:clamp(130px,18vw,220px);object-fit:cover;filter:sepia(.12) contrast(1.04);transition:transform .35s ease}
+.news-card-media a:hover img{transform:scale(1.025)}
+.news-card-media figcaption{padding:5px 8px;color:#756348;font:italic 10px/1.35 "Source Serif 4",serif}
+.news-card h3{margin:2px 0 3px}
+.news-card p{font-size:13px;line-height:1.65}
+.culture-media-figure{margin:7px 0 5px}
+.culture-media-figure img{display:block;width:100%;height:clamp(76px,9vw,112px);object-fit:cover;border:1px solid #b49a69;filter:sepia(.1) contrast(1.03)}
+.culture-media-figure a{display:inline-block;margin-top:3px;color:#76532d;font:italic 9px "Source Serif 4";text-decoration:none}
+.mobile-dock{display:none}
+@media(max-width:760px){
+  body{padding-bottom:76px}
+  .paper{padding-bottom:8px}
+  .columns{gap:14px;padding:18px 0}
+  .column-section{min-width:0;padding:0 0 14px}
+  .column-section+.column-section{padding:16px 0 0}
+  .news-viewport{height:390px;border:1px solid #c3b18d;background:rgba(245,236,217,.6)}
+  .news-card{padding:12px 10px 14px}
+  .news-card-media img{height:155px}
+  .news-card h3{font-size:18px;line-height:1.25}
+  .news-card p{font-size:12px;line-height:1.55}
+  .daily-culture{align-items:stretch}
+  .daily-culture-more .culture-card-inner{min-height:150px}
+  .culture-media-figure img{height:104px}
+  .mobile-dock{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px max(8px,env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right));background:rgba(245,236,217,.97);border-top:1px solid #a58c63;box-shadow:0 -4px 18px rgba(42,31,18,.14);backdrop-filter:blur(12px)}
+  .mobile-dock a,.mobile-dock button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;background:transparent;color:#3b3022;text-decoration:none;padding:3px 1px;font:inherit;cursor:pointer}
+  .mobile-dock span{font:22px/1.1 "Source Serif 4",serif;color:#783d2e}
+  .mobile-dock small{font:600 9px/1.25 "Source Serif 4",serif;white-space:nowrap}
+}
+@media(max-width:380px){.mobile-dock small{font-size:8px}.news-card-media img{height:135px}}
+@media(prefers-reduced-motion:reduce){.news-card-media img{transition:none}}
