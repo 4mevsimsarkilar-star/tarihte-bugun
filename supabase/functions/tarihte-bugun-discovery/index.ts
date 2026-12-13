@@ -171,12 +171,17 @@ Deno.serve(async (req: Request) => {
         if (!pageResponse.ok) return false;
         const html = (await pageResponse.text()).slice(0, 1500000);
         const meta = (key: string) => {
-          const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\    function discoveryLinks(text: string, year: number, isTurkish = false) {");
-          const patterns = [
-            new RegExp('<meta[^>]+(?:property|name)=[\\"\\']' + escaped + '[\\"\\'][^>]+content=[\\"\\']([^\\"\\']+)', "i"),
-            new RegExp('<meta[^>]+content=[\\"\\']([^\\"\\']+)[\\"\\'][^>]+(?:property|name)=[\\"\\']' + escaped + '[\\"\\']', "i"),
-          ];
-          for (const pattern of patterns) { const match = html.match(pattern); if (match?.[1]) return match[1].replace(/&amp;/g, "&").replace(/&#x2F;/g, "/"); }
+          const tags = html.match(/<meta\\b[^>]*>/gi) || [];
+          for (const tag of tags) {
+            const attr = (name: string) => {
+              const match = tag.match(new RegExp(name + "\\\\s*=\\\\s*['\\\"]([^'\\\"]+)['\\\"]", "i"));
+              return match?.[1] || "";
+            };
+            const metaName = (attr("property") || attr("name")).toLowerCase();
+            if (metaName === key.toLowerCase()) {
+              return attr("content").replace(/&amp;/g, "&").replace(/&#x2F;/g, "/");
+            }
+          }
           return "";
         };
         const imageUrl = meta("og:image") || meta("twitter:image") || meta("twitter:image:src");
@@ -750,7 +755,7 @@ Deno.serve(async (req: Request) => {
         events_found: found,
         events_added: added,
         people_found: peopleFound,
-        message: "Otomatik takvim keşfinden " + added + " yeni olay ve " + peopleAdded + " kişi kaydı. Resmî arşiv/kütüphane katalog bağlantıları iliştirildi; " + locQueries + " Library of Congress SRU katalog sorgusu çalıştırıldı; " + locCatalogRecordsRetrieved + " gerçek katalog kaydı ve katalog üstverisi alındı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " katalog kaydı; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kitap künyesi; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " katalog kaydı. LOC boş sonuç: " + locEmptyResults + ", HTTP/erişim hatası: " + locHttpFailures + ", geçersiz URL: " + locInvalidUrls + (locLastError ? ", son hata: " + locLastError : "") + ". Arşiv görseli: " + archiveAdded + ". Katalog eşleşmeleri belge incelemesi olmadan doğrulama sayılmaz; otomatik yayın yapılmadı.",
+        message: "Otomatik takvim keşfinden " + added + " yeni olay ve " + peopleAdded + " kişi kaydı. Resmî arşiv/kütüphane katalog bağlantıları iliştirildi; " + locQueries + " Library of Congress SRU katalog sorgusu çalıştırıldı; " + locCatalogRecordsRetrieved + " gerçek katalog kaydı ve katalog üstverisi alındı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " katalog kaydı; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kitap künyesi; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " katalog kaydı. LOC boş sonuç: " + locEmptyResults + ", HTTP/erişim hatası: " + locHttpFailures + ", geçersiz URL: " + locInvalidUrls + (locLastError ? ", son hata: " + locLastError : "") + ". Kaynak sayfasından lisanslı olay görseli: " + sourceImagesAdded + ". Sayı arşiv görseli: " + archiveAdded + ". Katalog eşleşmeleri belge incelemesi olmadan doğrulama sayılmaz; otomatik yayın yapılmadı.",
         finished_at: new Date().toISOString(),
       }).eq("id", run.id);
 
