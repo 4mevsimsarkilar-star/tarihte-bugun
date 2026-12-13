@@ -22,6 +22,12 @@
   ],
   "icons": [
     {
+      "src": "./icons/upstream-logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "./icons/tarihte-bugun.svg",
       "sizes": "any",
       "type": "image/svg+xml",
