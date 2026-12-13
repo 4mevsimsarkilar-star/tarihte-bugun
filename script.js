@@ -377,7 +377,15 @@ async function loadPublishedDate(dateValue){
     if(periodHistoryResult.error)throw periodHistoryResult.error;
     if(dailyContentResult.error)throw dailyContentResult.error;
     if(specialDayResult.error)throw specialDayResult.error;
-    const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
+    let events=eventResult.data||[];
+    const selectedYear=dateValue.slice(0,4), archiveYear=istanbulToday.slice(0,4);
+    if(!events.length&&selectedYear!==archiveYear){
+      const archiveDate=`${archiveYear}-${dateValue.slice(5)}`;
+      const archiveEventsResult=await db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",archiveDate).eq("is_suppressed",false).order("created_at",{ascending:true});
+      if(archiveEventsResult.error)throw archiveEventsResult.error;
+      events=archiveEventsResult.data||[];
+    }
+    const people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
     activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
     renderSpecialCountdown(specialDayItems);
     const eventIds=events.map(e=>e.id);
