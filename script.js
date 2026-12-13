@@ -254,13 +254,13 @@ for(let year=2027;year<=2040;year++){
 ["2028-11-23","Regaib Kandili","Dinî gün"],["2028-12-13","Miraç Kandili","Dinî gün"],["2028-12-30","Berat Kandili","Dinî gün"]
 ].forEach(e=>{if(!specialEvents.some(x=>x[0]===e[0]&&x[1]===e[1]))specialEvents.push(e);});
 
-function renderSpecialCountdown(managedDays=[]){
+function renderSpecialCountdown(managedDays=[],referenceDate=selectedHistoryDate){
 const trigger=document.getElementById("special-countdown-trigger"),name=document.getElementById("special-countdown-name"),days=document.getElementById("special-countdown-days"),list=document.getElementById("special-days-list");if(!trigger||!name||!days||!list)return;
 const suppressed=new Set(managedDays.filter(e=>e.status==="archived").map(e=>e.content_date+"|"+e.title));
 const base=specialEvents.filter(e=>!suppressed.has(e[0]+"|"+e[1])).map(e=>({date:e[0],name:e[1],type:e[2],when:new Date(e[0]+"T00:00:00Z")}));
 const managed=managedDays.filter(e=>e.status==="published").map(e=>({date:e.content_date,name:e.title,type:e.body||"Önemli gün",when:new Date(e.content_date+"T00:00:00Z")}));
 const unique=new Map();[...base,...managed].forEach(e=>unique.set(e.date+"|"+e.name,e));
-const today=new Date(istanbulToday+"T00:00:00Z"),up=[...unique.values()].filter(e=>e.when>=today).sort((a,b)=>a.when-b.when);
+const today=new Date((referenceDate||selectedHistoryDate||istanbulToday)+"T00:00:00Z"),up=[...unique.values()].filter(e=>e.when>=today).sort((a,b)=>a.when-b.when);
 const next=up[0];if(next){const n=Math.round((next.when-today)/86400000);name.textContent=next.name;days.textContent=n===0?"Bugün":n+" gün kaldı";}else{name.textContent="Yeni özel gün takvimi hazırlanıyor";days.textContent="";}
 list.replaceChildren();up.slice(0,6).forEach(e=>{const row=document.createElement("div"),left=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("span"),right=document.createElement("b"),n=Math.round((e.when-today)/86400000);row.className="special-day-row";title.textContent=e.name;meta.textContent=e.type+" • "+new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(e.when);right.textContent=n===0?"Bugün":n+" gün";left.append(title,meta);row.append(left,right);list.append(row);});
 }
@@ -367,7 +367,7 @@ async function loadPublishedDate(dateValue){
       db.from("newspaper_content").select("id,section_key,title,body,source_url").eq("status","published").order("published_at",{ascending:false}),
       db.from("period_history_events").select("id,day_month,event_year,event_text,source_url,source_name").eq("day_month",dateValue.slice(5)).order("event_year",{ascending:true}).limit(100),
       db.from("daily_content").select("id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("content_date",dateValue).eq("status","published").neq("section_key","special_day").order("sort_order",{ascending:true}),
-      db.from("daily_content").select("content_date,title,body,status").eq("section_key","special_day").in("status",["published","archived"]).gte("content_date",istanbulToday).order("content_date",{ascending:true}).limit(300)
+      db.from("daily_content").select("content_date,title,body,status").eq("section_key","special_day").in("status",["published","archived"]).order("content_date",{ascending:true}).limit(1000)
     ]);
     if(eventResult.error)throw eventResult.error;
     if(peopleResult.error)throw peopleResult.error;
@@ -380,7 +380,7 @@ async function loadPublishedDate(dateValue){
     let events=eventResult.data||[];
     const people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
     activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
-    renderSpecialCountdown(specialDayItems);
+    renderSpecialCountdown(specialDayItems,dateValue);
     const eventIds=events.map(e=>e.id);
     let eventSourceMap=new Map();
     if(eventIds.length){
