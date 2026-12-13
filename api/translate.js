@@ -1,5 +1,6 @@
 const cache = new Map();
 const limits = new Map();
+const pending = new Map();
 const WINDOW=60000, MAX_CHARS=60000, MAX_REQUESTS=30;
 function allow(ip,chars){
   const now=Date.now();
@@ -21,19 +22,29 @@ module.exports = async function handler(req,res) {
   if(!missing.length)return res.status(200).json({translations:texts.map(t=>resultMap.get(t))});
   const ip=String(req.headers["x-vercel-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim();
   if(!allow(ip,missing.join("").length)){res.setHeader("Retry-After","60");return res.status(429).json({error:"Translation rate limit"});}
-  try {
+  const batchKey=JSON.stringify([...missing].sort());
+  let job=pending.get(batchKey);
+  if(!job){
+    job=(async()=>{
     const response=await fetch("https://api-free.deepl.com/v2/translate",{
       method:"POST",headers:{"Authorization":"DeepL-Auth-Key "+process.env.TRANSLATION_API_KEY,"Content-Type":"application/json"},
       body:JSON.stringify({text:missing,source_lang:"TR",target_lang:"EN-US",preserve_formatting:true}),
       signal:AbortSignal.timeout(15000)
     });
-    if(response.status===456)return res.status(503).json({error:"Translation quota exhausted"});
-    if(response.status===429){res.setHeader("Retry-After","60");return res.status(429).json({error:"Translation provider rate limit"});}
-    if(!response.ok) return res.status(502).json({error:"Translation unavailable"});
+    if(response.status===456)throw Object.assign(new Error("Translation quota exhausted"),{status:503});
+    if(response.status===429)throw Object.assign(new Error("Translation provider rate limit"),{status:429});
+    if(!response.ok)throw new Error("Translation unavailable");
     const data=await response.json();
     const result=data.translations?.map(t=>t.text);
-    if(!Array.isArray(result)||result.length!==missing.length||result.some(t=>typeof t!=="string"||!t.trim())) return res.status(502).json({error:"Invalid provider response"});
-    missing.forEach((t,i)=>{if(cache.size>=1500)cache.delete(cache.keys().next().value);cache.set(t,result[i]);resultMap.set(t,result[i]);});
+    if(!Array.isArray(result)||result.length!==missing.length||result.some(t=>typeof t!=="string"||!t.trim())) throw new Error("Invalid provider response");
+    return new Map(missing.map((t,i)=>[t,result[i]]));
+    })();
+    pending.set(batchKey,job);
+    job.then(()=>pending.delete(batchKey),()=>pending.delete(batchKey));
+  }
+  try {
+    const translated=await job;
+    for(const [t,value] of translated){if(cache.size>=1500&&!cache.has(t))cache.delete(cache.keys().next().value);cache.set(t,value);resultMap.set(t,value);}
     return res.status(200).json({translations:texts.map(t=>resultMap.get(t))});
-  } catch { return res.status(502).json({error:"Translation unavailable"}); }
+  } catch(error) { if(error.status===429)res.setHeader("Retry-After","60");return res.status(error.status===429?429:error.status===503?503:502).json({error:"Translation unavailable"}); }
 };
