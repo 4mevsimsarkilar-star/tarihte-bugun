@@ -489,3 +489,5 @@ body{position:relative;background:#756b58}
 .nav-edition-share{display:inline-flex;align-items:center;flex:0 0 auto}
 .nav-edition-share .share-dropdown{margin:0!important}
 .nav-edition-share .share-trigger{width:auto!important;min-width:max-content!important;height:auto!important;padding:6px 10px!important;font-size:11px!important;white-space:nowrap!important;letter-spacing:.25px}
+
+.work-policy-dialog{width:min(680px,calc(100% - 30px));max-height:82vh;border:1px solid #9b896b;background:#f5ecd9;color:var(--ink);padding:0;box-shadow:0 18px 60px #21190f66}.work-policy-dialog::backdrop{background:#17130dcc}.work-policy-inner{position:relative;padding:30px 34px 28px}.work-policy-inner h2{font:700 30px "Playfair Display",Georgia,serif;margin:5px 0 18px}.work-policy-inner p:not(.kicker){font:14px/1.75 "Source Serif 4",Georgia,serif;color:#514737}.work-policy-close{position:absolute;right:14px;top:10px;border:0;background:transparent;font-size:30px;color:var(--ink);cursor:pointer}.footer-links a{cursor:pointer}@media(max-width:600px){.work-policy-inner{padding:28px 22px 22px}.work-policy-inner h2{font-size:25px}}
