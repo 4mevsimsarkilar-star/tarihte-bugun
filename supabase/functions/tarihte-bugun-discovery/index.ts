@@ -185,7 +185,7 @@ Deno.serve(async (req: Request) => {
           return "";
         };
         const imageUrl = meta("og:image") || meta("twitter:image") || meta("twitter:image:src");
-        if (!imageUrl || !/^https:\\/\\//i.test(imageUrl)) return false;
+        if (!imageUrl || !imageUrl.startsWith("https://")) return false;
         const licenseText = [meta("license"),meta("dc.rights"),meta("copyright"),meta("rights")].filter(Boolean).join(" ");
         if (!/(creative commons|cc0|public domain|public-domain|\bCC BY(?:-SA)?\b)/i.test(licenseText)) return false;
         const titleText = [meta("og:title"),meta("twitter:title"),meta("og:description"),meta("description"),meta("og:image:alt")].join(" ");
