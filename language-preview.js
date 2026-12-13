@@ -1,6 +1,8 @@
 (() => {
   "use strict";
   const translations = new Map(Object.entries({
+"Bu tarihte dünyaya gelen kişiler henüz eklenmedi.":"People born on this day have not yet been added.","Bu tarihte hayatını kaybeden kişiler henüz eklenmedi.":"People who died on this day have not yet been added.","OKURLARIMIZDAN TARİHE DÜŞEN NOTLAR":"OUR READERS' NOTES ON HISTORY","Aile arşivinizde saklı bir fotoğraf, büyüklerinizden dinlediğiniz bir hatıra ya da geçmişe dair kaleme aldığınız bir yazı... Tarihin yaşayan tanıkları burada buluşacak.":"A photograph from your family archive, a memory passed down by your elders, or a story you have written about the past... Living witnesses to history will meet here.","Üyelerimiz, kendilerine ait bir yazar rumuzuyla katkılarını paylaşabilir; rumuzları değişse bile yazıları aynı üyelik altında bir arada tutulur. Üye katkıları gazetede üye olarak belirtilir.":"Members can contribute under a pen name. Their articles remain associated with the same membership even if their pen name changes. Member contributions are identified as such in the newspaper.","Misafir okurlarımız ise üyelik oluşturmadan gönderi paylaşabilir. Misafir gönderileri ayrı olarak belirtilir; yazarlık geçmişi üyelik hesabına bağlanmaz.":"Guest readers can submit contributions without creating an account. Guest submissions are identified separately and are not linked to a membership account.","Her iki yoldan gelen gönderiler de editör incelemesi ve onayı olmadan yayımlanmaz.":"All submissions require editorial review and approval before publication.","Henüz yayımlanmış okur katkısı yok. Onaylanan yazılar bu alanda yer alacak.":"No reader contributions have been published yet. Approved articles will appear here.","Tarihe tanıklığını gönder ↗":"Submit your historical account ↗","Üye ol / Üyelik paneline git ↗":"Join / Go to member dashboard ↗","BİR BİLMECE, BİR MERAK":"A RIDDLE TO PIQUE YOUR CURIOSITY","GEÇMİŞTEN BİR NOT":"A NOTE FROM THE PAST","ATASÖZÜMÜZ":"OUR PROVERB","YENİ BİR YER TANIYALIM":"EXPLORE A NEW PLACE","TÜRK MÜZİĞİNDEN":"FROM TURKISH MUSIC","HER GÜN YENİ BİR KARE":"A NEW IMAGE EVERY DAY","Görsel kaynağı":"Image source","Tarihte Bugün için özgün şiir":"Original poem for Tarihte Bugün",
+
     "Kaynaklar":"Sources","Paylaş":"Share","BU TARİHİ PAYLAŞ":"SHARE THIS DATE","Otomatik akışa dön":"Resume automatic scrolling","KAYNAĞI DOĞRULANDI":"SOURCE VERIFIED","OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR":"AUTOMATED RECORD • AWAITING VERIFICATION","Anadolu’nun ve Türkiye’nin tarihinden aynı güne düşen kayıtlar.":"Records from the history of Anatolia and Türkiye on this day.","Dünya tarihinin farklı coğrafyalarından aynı günün tanıklıkları.":"Accounts from around the world on this day in history.","HAFIZANIN SAYFALARI":"PAGES OF MEMORY","İLK SAYI • DİJİTAL ARŞİV":"FIRST EDITION • DIGITAL ARCHIVE",
     "TARİHİN HER GÜNÜNDE BİR İZ VARDIR":"EVERY DAY IN HISTORY LEAVES A TRACE",
     "Zamanın Hafızası, Tarihin Tanıklığı":"Memory of Time, Witness to History",
@@ -21,14 +23,14 @@
     "Yükleniyor…":"Loading…","Tarihî kayıtlar yükleniyor…":"Loading historical records…"
   }));
   const reverse = new Map(Array.from(translations, ([tr,en]) => [en,tr]));
-  const scope = ".topline,.masthead,.main-nav,.edition-line,.daily-culture,.people-section,.reader-intro,.principles,footer,.special-days-dialog,#data-status,.section-head,.section-deck,.event-sources-toggle,.news-resume,.share-trigger";
+  const scope = ".topline,.masthead,.main-nav,.edition-line,.daily-culture,.people-section,.reader-intro,.principles,footer,.special-days-dialog,#data-status,#reader-public-list,#murekkep,.section-head,.section-deck,.event-sources-toggle,.news-resume,.share-trigger";
   let saved; try { saved = localStorage.getItem("tb-language"); } catch {}
   let lang = saved === "tr" || saved === "en" ? saved : (/^tr(?:-|$)/i.test(navigator.language || "") ? "tr" : "en");
   const select = document.createElement("select");
   select.setAttribute("aria-label","Language / Dil");
   select.style.cssText="font:inherit;color:inherit;background:#eee3c9;border:1px solid #9b8764;padding:4px;max-width:100%";
   for (const [value,label] of [["tr","Türkçe"],["en","English"]]) { const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option); }
-  const note=document.createElement("p");note.style.cssText="font-size:12px;text-align:center;margin:6px;color:inherit";note.textContent="English interface preview — historical content remains in Turkish.";
+  const note=document.createElement("p");note.style.cssText="font-size:12px;text-align:center;margin:6px;color:inherit";note.textContent="English edition — some content is automatically translated.";
   document.querySelector(".main-nav").append(select);
   document.querySelector(".main-nav").after(note);
   function apply() {
@@ -38,7 +40,7 @@
     for(const root of document.querySelectorAll(scope)){
       const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
       let node;while((node=walker.nextNode())){
-        if(node.parentElement.closest("select,script,style,[id^=daily-]"))continue;
+        if(node.parentElement.closest("select,script,style,[id^=daily-]:not(#daily-riddle-answer):not(#daily-photo-credit):not(#daily-poem-author)"))continue;
         const value=node.nodeValue.trim();if(map.has(value))node.nodeValue=node.nodeValue.replace(value,map.get(value));
       }
     }
