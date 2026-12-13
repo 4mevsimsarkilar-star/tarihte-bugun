@@ -401,13 +401,13 @@ async function loadPublishedDate(dateValue){
     ]);
     if(!isCurrent())return;
     if(eventResult.error)throw eventResult.error;
-    if(peopleResult.error)throw peopleResult.error;
-    if(archiveResult.error)throw archiveResult.error;
-    if(readerResult.error)throw readerResult.error;
-    if(editorialResult.error)throw editorialResult.error;
-    if(periodHistoryResult.error)throw periodHistoryResult.error;
-    if(dailyContentResult.error)throw dailyContentResult.error;
-    if(specialDayResult.error)throw specialDayResult.error;
+    if(peopleResult.error)console.warn("Kişi kayıtları yüklenemedi:",peopleResult.error);
+    if(archiveResult.error)console.warn("Arşiv görseli yüklenemedi:",archiveResult.error);
+    if(readerResult.error)console.warn("Okur katkıları yüklenemedi:",readerResult.error);
+    if(editorialResult.error)console.warn("Gazete içerikleri yüklenemedi:",editorialResult.error);
+    if(periodHistoryResult.error)console.warn("Yıllık tarih arşivi yüklenemedi:",periodHistoryResult.error);
+    if(dailyContentResult.error)console.warn("Günlük köşeler yüklenemedi:",dailyContentResult.error);
+    if(specialDayResult.error)console.warn("Özel günler yüklenemedi:",specialDayResult.error);
     const events=eventResult.data||[], people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
 
     const eventIds=events.map(e=>e.id);
@@ -493,7 +493,7 @@ async function loadPublishedDate(dateValue){
     }catch(error){console.warn("Osmanlı kronolojisi yüklenemedi:",error);}
     if(!isCurrent())return;
     activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
-    renderSpecialCountdown(specialDayItems);
+    renderSpecialCountdown(specialDayItems,dateValue);
     // Aynı tarihî olayı farklı cümlelerle veren kayıtları tek haberde birleştir.
     const normalizeEventText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").toLocaleLowerCase("en-US").replace(/\b(19|20)\d{2}\b/g," ").replace(/[^a-z0-9]+/g," ").trim();
     const stopEventWords=new Set(["yilinda","oldu","olarak","ile","icin","bir","the","and","was","were","from","that","this","its","of","in","on","at","to","ve","da","de","nin","nın","nun","nün","sonra","once"]);
@@ -739,3 +739,8 @@ async function loadPublishedDate(dateValue){
 updateDateCounter(selectedHistoryDate);renderEditionShare();loadPublishedDate(selectedHistoryDate);
 
 
+
+const workPolicyDialog=document.getElementById("work-policy-dialog");
+document.getElementById("open-work-policy")?.addEventListener("click",event=>{event.preventDefault();workPolicyDialog?.showModal();});
+document.getElementById("work-policy-close")?.addEventListener("click",()=>workPolicyDialog?.close());
+workPolicyDialog?.addEventListener("click",event=>{if(event.target===workPolicyDialog)workPolicyDialog.close();});
