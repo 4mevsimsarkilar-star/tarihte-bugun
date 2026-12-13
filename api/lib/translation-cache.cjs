@@ -18,4 +18,12 @@ async function read(texts){
 async function write(entries){
   await pipeline([...entries].map(([t,value])=>["SET",key(t),value,"EX",2592000]));
 }
-module.exports={configured,read,write};
+async function reserve(chars){
+  const month=new Date().toISOString().slice(0,7);
+  const cap=Number(process.env.TRANSLATION_MONTHLY_BUDGET||"400000");
+  if(!Number.isSafeInteger(cap)||cap<0||!Number.isSafeInteger(chars)||chars<1)return false;
+  const lua="local n=tonumber(redis.call('GET',KEYS[1]) or '0'); local a=tonumber(ARGV[1]); if n+a>tonumber(ARGV[2]) then return 0 end; redis.call('INCRBY',KEYS[1],a); redis.call('EXPIRE',KEYS[1],3456000); return 1";
+  const [result]=await pipeline([["EVAL",lua,1,"tb:translation:budget:"+month,chars,cap]]);
+  return result===1;
+}
+module.exports={configured,read,write,reserve};
