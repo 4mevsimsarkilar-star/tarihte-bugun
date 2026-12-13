@@ -1,18 +1,19 @@
 (() => {
-  const selector=".news-card > h3,.news-card > p,.news-card > .date-chip";
-  const originals=new WeakMap(), cache=new Map();
+  const selector=".news-card > h3,.news-card > p,.news-card > .date-chip,#daily-word-meaning,#daily-quote,#daily-poem-title,#daily-poem-text,#daily-recipe-title,#daily-recipe-text,#daily-joke,#daily-riddle,#daily-riddle-solution,#daily-fact-title,#daily-fact-text,#daily-proverb,#daily-proverb-meaning,#daily-proverb-example,#daily-discover-title,#daily-discover-text,#daily-music-details,#daily-music-story,#daily-photo-caption";
+  const originals=new WeakMap(), applied=new WeakMap(), cache=new Map();
   let running=false, timer, unavailable=false;
   const language=()=>document.querySelector('select[aria-label="Language / Dil"]')?.value;
   async function refresh(){
     if(running)return;
     const nodes=Array.from(document.querySelectorAll(selector));
-    for(const node of nodes)if(!originals.has(node))originals.set(node,node.textContent);
+    for(const node of nodes)if(!originals.has(node)||(node.textContent!==originals.get(node)&&node.textContent!==applied.get(node)))originals.set(node,node.textContent);
     if(language()!=="en"){
       unavailable=false;
       for(const node of nodes){const original=originals.get(node);if(node.textContent!==original)node.textContent=original;node.removeAttribute("lang");}
       return;
     }
     if(unavailable)return;
+    if(nodes.every(n=>!originals.get(n)||originals.get(n).length>3000||cache.has(originals.get(n))&&n.textContent===cache.get(originals.get(n))))return;
     running=true;
     try{
       const texts=[...new Set(nodes.map(n=>originals.get(n)).filter(t=>t&&t.length<=3000&&!cache.has(t)))];
@@ -23,10 +24,10 @@
         if(!response.ok)throw Error("Translation unavailable");
         const data=await response.json();
         if(!Array.isArray(data.translations)||data.translations.length!==batch.length||data.translations.some(t=>typeof t!=="string"||!t.trim()))throw Error("Invalid translation");
-        batch.forEach((t,i)=>cache.set(t,data.translations[i]));
+        batch.forEach((t,i)=>{if(cache.size>=1500)cache.delete(cache.keys().next().value);cache.set(t,data.translations[i]);});
       }
-      if(language()==="en")for(const node of nodes){const translated=cache.get(originals.get(node));if(node.isConnected&&translated&&node.textContent!==translated){node.textContent=translated;node.lang="en";}}
-    }catch{unavailable=true;}finally{running=false;}
+      if(language()==="en")for(const node of nodes){const translated=cache.get(originals.get(node));if(node.isConnected&&translated&&(node.textContent===originals.get(node)||node.textContent===applied.get(node))&&node.textContent!==translated){applied.set(node,translated);node.textContent=translated;node.lang="en";}}
+    }catch{unavailable=true;}finally{running=false;if(!unavailable)schedule();}
   }
   function schedule(){clearTimeout(timer);timer=setTimeout(refresh,250);}
   document.addEventListener("change",e=>{if(e.target.matches('select[aria-label="Language / Dil"]')){unavailable=false;schedule();}});
