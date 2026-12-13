@@ -1,6 +1,8 @@
 (() => {
   "use strict";
   const translations = new Map(Object.entries({
+"Yılbaşı":"New Year’s Day","Yeni özel gün takvimi hazırlanıyor":"The new special days calendar is being prepared","Önemli gün":"Special day",
+
 "Aile arşivinizde saklı bir fotoğraf, büyüklerinizden dinlediğiniz bir hatıra ya da geçmişe dair kaleme aldığınız bir yazı… Tarihin yaşayan tanıkları burada buluşacak.":"A photograph from your family archive, a memory passed down by your elders, or a story you have written about the past… Living witnesses to history will meet here.","HER GÜNE BİR DÜŞÜNCE":"A THOUGHT FOR EVERY DAY","GÜNÜN ŞİİRİ":"POEM OF THE DAY","SOFRAMIZDAN":"FROM OUR TABLE","GÜLÜMSETEN BİR MOLA":"A MOMENT TO SMILE","Tarihte Bugün’den günlük bir not":"A daily note from Tarihte Bugün","TDK’de incele ↗":"Explore the TDK dictionary ↗","Cevabı gizle":"Hide answer","YAYIN İLKEMİZ":"OUR EDITORIAL PRINCIPLE","Önce belge, sonra anlatı.":"Evidence first, narrative second.","Açık düzenlenebilir kaynaklar tek başına dayanak kabul edilmeyecek. Öncelik resmî arşivlere, müzelere, kütüphanelere, akademik çalışmalara ve birincil belgelere verilecek. Kaynağı doğrulanamayan bilgi kesin gerçek gibi sunulmayacak.":"Openly editable sources will not be accepted as sole evidence. Priority will be given to official archives, museums, libraries, academic research and primary documents. Information that cannot be verified will not be presented as established fact.","Tarihte Bugün • İlk tasarım sürümü":"Tarihte Bugün • Initial design edition",
 
 "Bu tarihte dünyaya gelen kişiler henüz eklenmedi.":"People born on this day have not yet been added.","Bu tarihte hayatını kaybeden kişiler henüz eklenmedi.":"People who died on this day have not yet been added.","OKURLARIMIZDAN TARİHE DÜŞEN NOTLAR":"OUR READERS' NOTES ON HISTORY","Aile arşivinizde saklı bir fotoğraf, büyüklerinizden dinlediğiniz bir hatıra ya da geçmişe dair kaleme aldığınız bir yazı... Tarihin yaşayan tanıkları burada buluşacak.":"A photograph from your family archive, a memory passed down by your elders, or a story you have written about the past... Living witnesses to history will meet here.","Üyelerimiz, kendilerine ait bir yazar rumuzuyla katkılarını paylaşabilir; rumuzları değişse bile yazıları aynı üyelik altında bir arada tutulur. Üye katkıları gazetede üye olarak belirtilir.":"Members can contribute under a pen name. Their articles remain associated with the same membership even if their pen name changes. Member contributions are identified as such in the newspaper.","Misafir okurlarımız ise üyelik oluşturmadan gönderi paylaşabilir. Misafir gönderileri ayrı olarak belirtilir; yazarlık geçmişi üyelik hesabına bağlanmaz.":"Guest readers can submit contributions without creating an account. Guest submissions are identified separately and are not linked to a membership account.","Her iki yoldan gelen gönderiler de editör incelemesi ve onayı olmadan yayımlanmaz.":"All submissions require editorial review and approval before publication.","Henüz yayımlanmış okur katkısı yok. Onaylanan yazılar bu alanda yer alacak.":"No reader contributions have been published yet. Approved articles will appear here.","Tarihe tanıklığını gönder ↗":"Submit your historical account ↗","Üye ol / Üyelik paneline git ↗":"Join / Go to member dashboard ↗","BİR BİLMECE, BİR MERAK":"A RIDDLE TO PIQUE YOUR CURIOSITY","GEÇMİŞTEN BİR NOT":"A NOTE FROM THE PAST","ATASÖZÜMÜZ":"OUR PROVERB","YENİ BİR YER TANIYALIM":"EXPLORE A NEW PLACE","TÜRK MÜZİĞİNDEN":"FROM TURKISH MUSIC","HER GÜN YENİ BİR KARE":"A NEW IMAGE EVERY DAY","Görsel kaynağı":"Image source","Tarihte Bugün için özgün şiir":"Original poem for Tarihte Bugün",
@@ -25,7 +27,7 @@
     "Yükleniyor…":"Loading…","Tarihî kayıtlar yükleniyor…":"Loading historical records…"
   }));
   const reverse = new Map(Array.from(translations, ([tr,en]) => [en,tr]));
-  const scope = ".topline,.masthead,.main-nav,.edition-line,.daily-culture,.people-section,.reader-intro,.principles,footer,.special-days-dialog,#data-status,#reader-public-list,#murekkep,.section-head,.section-deck,.event-sources-toggle,.news-resume,.share-trigger";
+  const scope = ".topline,.masthead,.main-nav,.edition-line,.daily-culture,.people-section,.reader-intro,.principles,footer,.special-days-dialog,#special-countdown-name,#data-status,#reader-public-list,#murekkep,.section-head,.section-deck,.event-sources-toggle,.news-resume,.share-trigger";
   let saved; try { saved = localStorage.getItem("tb-language"); } catch {}
   let lang = saved === "tr" || saved === "en" ? saved : (/^tr(?:-|$)/i.test(navigator.language || "") ? "tr" : "en");
   const select = document.createElement("select");
@@ -37,8 +39,19 @@
   document.querySelector(".main-nav").after(note);
   function apply() {
     const map=lang==="en"?translations:reverse;
-    document.documentElement.lang="tr";
+    document.documentElement.lang=lang;
     select.value=lang;note.hidden=lang!=="en";
+    const months=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+    const english=["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const pairs=months.map((m,i)=>[m,english[i]]);
+    for(const el of document.querySelectorAll("#calendar-month,#edition-date,#date-counter,#special-countdown-days,.special-day-row span,.special-day-row b")){
+      let value=el.textContent;
+      for(const [tr,en] of pairs){value=lang==="en"?value.replace(tr,en):value.replace(en,tr);}
+      if(lang==="en")value=value.replace(/(\d+) gün kaldı/g,(_,n)=>n+" day"+(n==="1"?"":"s")+" remaining").replace(/(\d+) gün\b/g,(_,n)=>n+" day"+(n==="1"?"":"s")).replace(/^Bugün$/,"Today");
+      else value=value.replace(/(\d+) days? remaining/g,"$1 gün kaldı").replace(/(\d+) days?\b/g,"$1 gün").replace(/^Today$/,"Bugün");
+      if(el.textContent!==value)el.textContent=value;
+    }
+    document.querySelectorAll(".nav-calendar-weekdays span").forEach((el,i)=>{const value=(lang==="en"?["M","T","W","T","F","S","S"]:["P","S","Ç","P","C","C","P"])[i];if(el.textContent!==value)el.textContent=value;});
     for(const root of document.querySelectorAll(scope)){
       const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
       let node;while((node=walker.nextNode())){
