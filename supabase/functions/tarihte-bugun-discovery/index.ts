@@ -402,7 +402,7 @@ Deno.serve(async (req: Request) => {
         locLastError = "LOC SRU results did not contain an exact multi-keyword match";
       } catch (error) {
         locHttpFailures++;
-        locLastError = "LOC SRU: " + String(error?.message || error).slice(0, 160);
+        locLastError = "LOC SRU: " + (error instanceof Error ? error.message : String(error)).slice(0, 160);
       }
       return [];
     }
@@ -443,7 +443,7 @@ Deno.serve(async (req: Request) => {
           const matched = terms.filter(term => tokens.has(archiveNormalize(term)));
           const titleMatched = terms.filter(term => titleTokens.has(archiveNormalize(term)));
           return { doc, title, creator, date, subjects, matched, titleMatched };
-        }).filter(x => x.title && x.doc.identifier && x.titleMatched.length >= Math.min(3, terms.length) && x.matched.length >= Math.min(3, terms.length));
+        }).filter((x: any) => x.title && x.doc.identifier && x.titleMatched.length >= Math.min(3, terms.length) && x.matched.length >= Math.min(3, terms.length));
         const chosen = matches[0];
         if (!chosen) return [];
         const identifier = String(chosen.doc.identifier);
@@ -491,7 +491,7 @@ Deno.serve(async (req: Request) => {
           const titleMatched = terms.filter(term => titleTokens.has(archiveNormalize(term)));
           const matched = terms.filter(term => allTokens.has(archiveNormalize(term)));
           return { doc, title, authors, subjects, titleMatched, matched };
-        }).filter(x => x.title && x.doc.key && x.titleMatched.length >= Math.min(3, terms.length) && x.matched.length >= Math.min(3, terms.length));
+        }).filter((x: any) => x.title && x.doc.key && x.titleMatched.length >= Math.min(3, terms.length) && x.matched.length >= Math.min(3, terms.length));
         const chosen = matches[0];
         if (!chosen) return [];
         const key = String(chosen.doc.key);
@@ -540,7 +540,7 @@ Deno.serve(async (req: Request) => {
           const matched = terms.filter(term => tokens.has(archiveNormalize(term)));
           const titleMatched = terms.filter(term => titleTokens.has(archiveNormalize(term)));
           return { item, info, title, authors, subjects, matched, titleMatched };
-        }).filter(x => x.title && x.titleMatched.length >= Math.min(3, terms.length) && x.matched.length >= Math.min(3, terms.length));
+        }).filter((x: any) => x.title && x.titleMatched.length >= Math.min(3, terms.length) && x.matched.length >= Math.min(3, terms.length));
         const chosen = matches[0];
         if (!chosen) return [];
         const id = String(chosen.item.id || "");
@@ -864,14 +864,14 @@ Deno.serve(async (req: Request) => {
         events_found: found,
         events_added: added,
         people_found: peopleFound,
-        message: String(error?.message || error),
+        message: (error instanceof Error ? error.message : String(error)),
         finished_at: new Date().toISOString(),
       }).eq("id", run.id);
       // Geçici kaynak/API hatalarında gün kaybolmasın; kuyruğa geri bırak.
       await db.from("historical_backfill_queue").update({
         status: "pending",
         finished_at: new Date().toISOString(),
-        last_message: String(error?.message || error).slice(0, 900)
+        last_message: (error instanceof Error ? error.message : String(error)).slice(0, 900)
       }).eq("run_date", runDate).eq("status", "sent");
       throw error;
     }
