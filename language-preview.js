@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const translations = new Map(Object.entries({
-    "HAFIZANIN SAYFALARI":"PAGES OF MEMORY","İLK SAYI • DİJİTAL ARŞİV":"FIRST EDITION • DIGITAL ARCHIVE",
+    "Kaynaklar":"Sources","Paylaş":"Share","BU TARİHİ PAYLAŞ":"SHARE THIS DATE","Otomatik akışa dön":"Resume automatic scrolling","KAYNAĞI DOĞRULANDI":"SOURCE VERIFIED","OTOMATİK KAYIT • DOĞRULAMA BEKLİYOR":"AUTOMATED RECORD • AWAITING VERIFICATION","Anadolu’nun ve Türkiye’nin tarihinden aynı güne düşen kayıtlar.":"Records from the history of Anatolia and Türkiye on this day.","Dünya tarihinin farklı coğrafyalarından aynı günün tanıklıkları.":"Accounts from around the world on this day in history.","HAFIZANIN SAYFALARI":"PAGES OF MEMORY","İLK SAYI • DİJİTAL ARŞİV":"FIRST EDITION • DIGITAL ARCHIVE",
     "TARİHİN HER GÜNÜNDE BİR İZ VARDIR":"EVERY DAY IN HISTORY LEAVES A TRACE",
     "Zamanın Hafızası, Tarihin Tanıklığı":"Memory of Time, Witness to History",
     "Türkiye’den ve dünyadan tarih":"History from Türkiye and around the world",
@@ -21,7 +21,7 @@
     "Yükleniyor…":"Loading…","Tarihî kayıtlar yükleniyor…":"Loading historical records…"
   }));
   const reverse = new Map(Array.from(translations, ([tr,en]) => [en,tr]));
-  const scope = ".topline,.masthead,.main-nav,.edition-line,.daily-culture,.people-section,.reader-intro,.principles,footer,.special-days-dialog,#data-status,.section-head";
+  const scope = ".topline,.masthead,.main-nav,.edition-line,.daily-culture,.people-section,.reader-intro,.principles,footer,.special-days-dialog,#data-status,.section-head,.section-deck,.event-sources-toggle,.news-resume,.share-trigger";
   let saved; try { saved = localStorage.getItem("tb-language"); } catch {}
   let lang = saved === "tr" || saved === "en" ? saved : (/^tr(?:-|$)/i.test(navigator.language || "") ? "tr" : "en");
   const select = document.createElement("select");
@@ -38,7 +38,7 @@
     for(const root of document.querySelectorAll(scope)){
       const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
       let node;while((node=walker.nextNode())){
-        if(node.parentElement.closest("select,script,style,[id^=daily-],.placeholder-story"))continue;
+        if(node.parentElement.closest("select,script,style,[id^=daily-]"))continue;
         const value=node.nodeValue.trim();if(map.has(value))node.nodeValue=node.nodeValue.replace(value,map.get(value));
       }
     }
