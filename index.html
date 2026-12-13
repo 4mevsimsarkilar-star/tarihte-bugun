@@ -3,7 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eee3c9">
+  <meta name="theme-color" content="#8f7a5c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tarihte Bugün">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/tarihte-bugun.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/tarihte-bugun.svg">
   <meta name="description" content="Tarihte Bugün — Zamanın Hafızası, Tarihin Tanıklığı. Türkiye ve dünya tarihinden bugüne düşen notlar.">
   <title>Tarihte Bugün — Zamanın Hafızası</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -159,5 +166,14 @@
     <footer><div class="footer-mark">Tarihte Bugün</div><p>Zamanın Hafızası, Tarihin Tanıklığı</p><div class="footer-links"><a href="#kaynak-notu">Yayın ilkeleri</a><a href="#murekkep">Okur köşesi</a><a href="https://www.youtube.com/channel/UCipCjQD1NXNHy-T6Mf34jZg" target="_blank" rel="noopener noreferrer">♫ 4mevsimşarkılar YouTube</a></div><small>© <span id="year"></span> Tarihte Bugün • İlk tasarım sürümü</small></footer>
   </div>
   <script src="script.js?v=62"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch((error) => {
+          console.warn("Çevrimdışı kullanım şu anda etkinleştirilemedi:", error);
+        });
+      });
+    }
+  </script>
 </body>
 </html>
