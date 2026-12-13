@@ -1,16 +1,17 @@
-const CACHE_NAME = "tarihte-bugun-shell-v15";
+const CACHE_NAME = "tarihte-bugun-shell-v16";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css?v=38-mobile",
-  "./script.js?v=71-mobile",
+  "./script.js?v=72-mobile",
   "./app-install.js?v=1",
-  "./language-preview.js?v=3",
+  "./language-preview.js?v=4",
   "./content-translation.js?v=2",
   "./offline-edition.js?v=1",
   "./manifest.webmanifest",
   "./icons/tarihte-bugun.svg",
-  "./icons/upstream-logo.png",
+  "./icons/tarihte-bugun-192.png",
+  "./icons/tarihte-bugun-512.png",
   "./icons/tarihte-bugun-maskable.svg",
   "./newspaper-clippings.svg"
 ];

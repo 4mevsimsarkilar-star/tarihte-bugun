@@ -52,7 +52,7 @@
     "Yükleniyor…":"Loading…","Tarihî kayıtlar yükleniyor…":"Loading historical records…"
   }));
   const reverse = new Map(Array.from(translations, ([tr,en]) => [en,tr]));
-  const scope = ".work-policy-dialog,#data-status,.app-install-banner,.topline,.masthead,.main-nav,.edition-line,.daily-culture,.people-section,.reader-intro,.principles,footer,.special-days-dialog,#special-countdown-name,#data-status,#reader-public-list,#murekkep,.section-head,.section-deck,.event-sources-toggle,.news-resume,.share-trigger";
+  const scope = ".open-work-policy,.work-policy-dialog,#data-status,.app-install-banner,.topline,.masthead,.main-nav,.edition-line,.daily-culture,.people-section,.reader-intro,.principles,footer,.special-days-dialog,#special-countdown-name,#data-status,#reader-public-list,#murekkep,.section-head,.section-deck,.event-sources-toggle,.news-resume,.share-trigger";
   let saved; try { saved = localStorage.getItem("tb-language"); } catch {}
   let lang = saved === "tr" || saved === "en" ? saved : (/^tr(?:-|$)/i.test(navigator.language || "") ? "tr" : "en");
   const select = document.createElement("select");

@@ -741,6 +741,6 @@ updateDateCounter(selectedHistoryDate);renderEditionShare();loadPublishedDate(se
 
 
 const workPolicyDialog=document.getElementById("work-policy-dialog");
-document.getElementById("open-work-policy")?.addEventListener("click",event=>{event.preventDefault();workPolicyDialog?.showModal();});
+document.addEventListener("click",event=>{if(event.target.closest("#open-work-policy,.open-work-policy")){event.preventDefault();if(!workPolicyDialog?.open)workPolicyDialog?.showModal();}});
 document.getElementById("work-policy-close")?.addEventListener("click",()=>workPolicyDialog?.close());
 workPolicyDialog?.addEventListener("click",event=>{if(event.target===workPolicyDialog)workPolicyDialog.close();});
