@@ -1,6 +1,30 @@
 (() => {
   "use strict";
   const translations = new Map(Object.entries({
+"Çalışma Politikamız":"Our Editorial Policy",
+"TARİHTE BUGÜN":"TODAY IN HISTORY",
+"Tarihte Bugün, geçmişte yaşanan olayları ve tarihe iz bırakmış kişileri farklı kaynaklardan derleyerek okurlarına sunar.":"Today in History presents past events and people who left their mark on history, drawing on a variety of sources.",
+"Resmî arşivler, kütüphaneler, müzeler, akademik yayınlar, gazete arşivleri ve güvenilir başvuru kaynakları taranır. Kaynak bağlantıları, okurların bilgileri inceleyebilmesi için içeriklerin altında açıkça paylaşılır.":"Official archives, libraries, museums, academic publications, newspaper archives and reliable reference sources are consulted. Source links are openly shared beneath the content so readers can examine the information.",
+"Otomatik takvim ve katalog taramaları, araştırmaya değer kayıtları keşfetmek için kullanılabilir. Bir kaydın otomatik akışta bulunması tek başına doğruluk kanıtı sayılmaz; mümkün olduğunda farklı ve bağımsız kaynaklarla karşılaştırılır.":"Automated calendar and catalogue searches may help discover records worth researching. Appearance in an automated feed alone is not proof of accuracy; records are compared with independent sources whenever possible.",
+"Kaynaklar arasında farklılık varsa veya bilgi kesinleştirilemiyorsa bu durum açıkça belirtilir. Amaç, geçmişi erişilebilir kılmak, kaynakları gizlememek ve okurun kendi değerlendirmesini yapabilmesine imkân tanımaktır.":"Differences between sources or uncertainty are stated openly. The aim is to make the past accessible, disclose sources and enable readers to form their own assessments.",
+"İçerikler yeni kaynaklar ve düzeltmeler geldikçe güncellenebilir.":"Content may be updated as new sources and corrections become available.",
+"Sevgililer Günü":"Valentine’s Day",
+"Dünya Kadınlar Günü":"International Women’s Day",
+"Ulusal Egemenlik ve Çocuk Bayramı":"National Sovereignty and Children’s Day",
+"Emek ve Dayanışma Günü":"Labour and Solidarity Day",
+"Atatürk’ü Anma, Gençlik ve Spor Bayramı":"Commemoration of Atatürk, Youth and Sports Day",
+"Dünya Çevre Günü":"World Environment Day",
+"Demokrasi ve Millî Birlik Günü":"Democracy and National Unity Day",
+"Zafer Bayramı":"Victory Day",
+"Cumhuriyet Bayramı":"Republic Day",
+"Dünya Çocuk Hakları Günü":"World Children’s Day",
+"Öğretmenler Günü":"Teachers’ Day",
+"Anneler Günü":"Mother’s Day",
+"Babalar Günü":"Father’s Day",
+"Resmî gün":"Public holiday",
+"Millî bayram":"National holiday",
+"Millî gün":"National day",
+
     "Tarihte Bugün":"Today in History","DİJİTAL GAZETENİZ":"YOUR DIGITAL NEWSPAPER","Her gün bir sayfa tarih.":"A page of history every day.","Nasıl?":"How?","Paylaş düğmesine dokunup “Ana Ekrana Ekle”yi seçin.":"Tap Share and select Add to Home Screen.",
 "Yılbaşı":"New Year’s Day","Yeni özel gün takvimi hazırlanıyor":"The new special days calendar is being prepared","Önemli gün":"Special day",
 
@@ -28,7 +52,7 @@
     "Yükleniyor…":"Loading…","Tarihî kayıtlar yükleniyor…":"Loading historical records…"
   }));
   const reverse = new Map(Array.from(translations, ([tr,en]) => [en,tr]));
-  const scope = "#data-status,.app-install-banner,.topline,.masthead,.main-nav,.edition-line,.daily-culture,.people-section,.reader-intro,.principles,footer,.special-days-dialog,#special-countdown-name,#data-status,#reader-public-list,#murekkep,.section-head,.section-deck,.event-sources-toggle,.news-resume,.share-trigger";
+  const scope = ".work-policy-dialog,#data-status,.app-install-banner,.topline,.masthead,.main-nav,.edition-line,.daily-culture,.people-section,.reader-intro,.principles,footer,.special-days-dialog,#special-countdown-name,#data-status,#reader-public-list,#murekkep,.section-head,.section-deck,.event-sources-toggle,.news-resume,.share-trigger";
   let saved; try { saved = localStorage.getItem("tb-language"); } catch {}
   let lang = saved === "tr" || saved === "en" ? saved : (/^tr(?:-|$)/i.test(navigator.language || "") ? "tr" : "en");
   const select = document.createElement("select");
@@ -66,8 +90,8 @@
             const from=lang==="en"?tr:en,to=lang==="en"?en:tr;
             next=next.replace(new RegExp(from,"giu"),m=>m===m.toLocaleUpperCase(lang==="en"?"tr":"en")?to.toLocaleUpperCase(lang==="en"?"en":"tr"):to);
           }
-          if(lang==="en")next=next.replace(/(\d+) tarihî olay, (\d+) kişi kaydı\. Doğrulama bekleyenler ayrıca işaretlidir\./g,"$1 historical events, $2 people records. Entries awaiting verification are marked separately.");
-          else next=next.replace(/(\d+) historical events, (\d+) people records\. Entries awaiting verification are marked separately\./g,"$1 tarihî olay, $2 kişi kaydı. Doğrulama bekleyenler ayrıca işaretlidir.");
+          if(lang==="en")next=next.replace(/(\d+) tarihî olay, (\d+) kişi kaydı\.(?! Doğrulama)/g,"$1 historical events, $2 people records.").replace(/(\d+) tarihî olay, (\d+) kişi kaydı\. Doğrulama bekleyenler ayrıca işaretlidir\./g,"$1 historical events, $2 people records. Entries awaiting verification are marked separately.");
+          else next=next.replace(/(\d+) historical events, (\d+) people records\.(?! Entries)/g,"$1 tarihî olay, $2 kişi kaydı.").replace(/(\d+) historical events, (\d+) people records\. Entries awaiting verification are marked separately\./g,"$1 tarihî olay, $2 kişi kaydı. Doğrulama bekleyenler ayrıca işaretlidir.");
         }
         if(next!==value)node.nodeValue=node.nodeValue.replace(value,next);
       }
