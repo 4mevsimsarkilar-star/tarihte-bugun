@@ -22,11 +22,13 @@ module.exports = async function handler(req,res) {
   const ip=String(req.headers["x-vercel-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim();
   if(!allow(ip,missing.join("").length)){res.setHeader("Retry-After","60");return res.status(429).json({error:"Translation rate limit"});}
   try {
-    const response=await fetch(process.env.TRANSLATION_PLAN === "pro" ? "https://api.deepl.com/v2/translate" : "https://api-free.deepl.com/v2/translate",{
+    const response=await fetch("https://api-free.deepl.com/v2/translate",{
       method:"POST",headers:{"Authorization":"DeepL-Auth-Key "+process.env.TRANSLATION_API_KEY,"Content-Type":"application/json"},
       body:JSON.stringify({text:missing,source_lang:"TR",target_lang:"EN-US",preserve_formatting:true}),
       signal:AbortSignal.timeout(15000)
     });
+    if(response.status===456)return res.status(503).json({error:"Translation quota exhausted"});
+    if(response.status===429){res.setHeader("Retry-After","60");return res.status(429).json({error:"Translation provider rate limit"});}
     if(!response.ok) return res.status(502).json({error:"Translation unavailable"});
     const data=await response.json();
     const result=data.translations?.map(t=>t.text);
