@@ -663,3 +663,25 @@ body{position:relative;background:#756b58}
 .masthead .masthead-bottom{color:#f5ecd9;border-color:#e0cfad}
 @media(max-width:760px){.masthead{padding:18px 12px 12px}}
 
+
+
+/* Mobile newspaper visual refresh — desktop unchanged */
+@media (max-width:760px){
+ body{background:#f4ead7}
+ .archive-wall{display:none!important}
+ .paper{width:100%!important;margin:0 auto!important;padding:12px 14px 0!important;background:#f8efdd!important;box-shadow:none!important;border:0!important}
+ .paper:before{pointer-events:none}
+ .masthead{background:transparent!important;color:#24364b!important;border-bottom:3px double #ad9470;margin:0!important}
+ .masthead h1{color:#24364b!important;text-shadow:none!important;letter-spacing:-1px!important}
+ .masthead .masthead-ornament,.masthead .eyebrow,.masthead .slogan,.masthead .masthead-bottom{color:#793b3d!important}
+ .main-nav a{background:#f8efdd;border-color:#c5ae89;color:#24364b;border-radius:4px}
+ .edition-share{background:#efe0c4;border-radius:5px}
+ .column-section{background:#fff8e9;border:1px solid #c5ae89!important;border-radius:6px;padding:12px!important;min-width:0}
+ .section-head h2{color:#24364b!important}
+ .culture-card{background:#fff8e9;border-radius:5px}
+ .daily-culture-more{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .daily-culture-more .culture-card-inner{min-width:0;padding:9px 7px!important}
+ .daily-culture-more .culture-card h2{overflow-wrap:anywhere}
+ .daily-photo-figure img{height:120px}
+}
+@media(max-width:350px){.daily-culture-more{grid-template-columns:1fr!important}}
