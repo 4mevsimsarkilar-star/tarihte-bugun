@@ -34,6 +34,7 @@ module.exports = async function handler(req,res) {
   let job=pending.get(batchKey);
   if(!job){
     job=(async()=>{
+    if(shared.configured()&&!(await shared.reserve(missing.reduce((n,t)=>n+Array.from(t).length,0))))throw Object.assign(new Error("Monthly translation budget exhausted"),{status:503});
     const response=await fetch("https://api-free.deepl.com/v2/translate",{
       method:"POST",headers:{"Authorization":"DeepL-Auth-Key "+process.env.TRANSLATION_API_KEY,"Content-Type":"application/json"},
       body:JSON.stringify({text:missing,source_lang:"TR",target_lang:"EN-US",preserve_formatting:true}),
