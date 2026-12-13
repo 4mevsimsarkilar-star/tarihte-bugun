@@ -8,17 +8,30 @@
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait-primary",
   "background_color": "#eee3c9",
   "theme_color": "#8f7a5c",
-  "categories": ["education", "books", "news"],
+  "categories": [
+    "education",
+    "books",
+    "news"
+  ],
   "icons": [
     {
       "src": "./icons/tarihte-bugun.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "./icons/tarihte-bugun-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
