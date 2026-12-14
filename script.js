@@ -213,6 +213,36 @@ img.onerror=()=>{img.hidden=true;if(credit)credit.textContent="Fotoğraf şu and
 }catch(e){if(img.dataset.managed==="true")return;if(credit)credit.textContent="Bu başlık için arşivde uygun fotoğraf bulunamadı.";if(cap)cap.textContent=item[0];}
 }
 
+
+/* Tarihe İz Bırakanlar: kişi adına göre portre ara; bulunamazsa metin kartı korunur. */
+async function loadPersonPortrait(person,item){
+ if(!person?.person_name||!item||item.querySelector(".person-portrait"))return;
+ const figure=document.createElement("figure");figure.className="person-portrait";
+ const img=document.createElement("img");img.alt=person.person_name+" portresi";img.loading="lazy";
+ figure.append(img);
+ try{
+  const term=person.person_name+" portrait";
+  const url="https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srsearch="+encodeURIComponent(term)+"&srlimit=8&format=json&origin=*";
+  const response=await fetch(url);if(!response.ok)throw new Error("Commons erişilemedi");
+  const data=await response.json(),titles=(data.query?.search||[]).map(x=>x.title).filter(Boolean).slice(0,6);
+  if(!titles.length)throw new Error("Portre bulunamadı");
+  const infoUrl="https://commons.wikimedia.org/w/api.php?action=query&titles="+encodeURIComponent(titles.join("|"))+"&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=420&format=json&origin=*";
+  const infoResponse=await fetch(infoUrl);if(!infoResponse.ok)throw new Error("Portre bilgisi alınamadı");
+  const infoData=await infoResponse.json(),pages=Object.values(infoData.query?.pages||{});
+  const chosen=pages.find(p=>p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url);
+  if(!chosen)throw new Error("Portre bulunamadı");
+  const image=chosen.imageinfo[0],meta=image.extmetadata||{};
+  img.src=image.thumburl||image.url;
+  const clean=v=>String(v||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
+  const credit=document.createElement("a");
+  credit.href="https://commons.wikimedia.org/wiki/"+encodeURIComponent(chosen.title.replace(/^File:/,"").replace(/ /g,"_"));
+  credit.target="_blank";credit.rel="noopener noreferrer";
+  credit.textContent=(clean(meta.Artist?.value)||"Wikimedia Commons")+" · "+(clean(meta.LicenseShortName?.value)||"Lisans");
+  figure.append(credit);
+  const first=item.firstChild;item.insertBefore(figure,first);
+  img.onerror=()=>figure.remove();
+ }catch(error){figure.remove();}
+}
 /* Referans mobil tasarımındaki özel köşelere konuya uygun Commons görselleri. */
 const cultureIllustrationQueries=[
  ["word-card","Tüy kalem / Güzel Türkçemiz","quill feather antique pen"],
@@ -754,7 +784,7 @@ async function loadPublishedDate(dateValue){
         const wrap=document.createElement("div"),label=document.createElement("h3");label.className="people-column-title";label.textContent=group.label;wrap.append(label);
         const records=people.filter(p=>p.record_type===group.type);
         if(!records.length){const p=document.createElement("p");p.textContent=group.fallback;wrap.append(p);}
-        records.forEach(person=>{const item=document.createElement("div");item.className="person-mini";const h=document.createElement("h3");h.textContent=person.person_name;item.append(h);if(person.description){const p=document.createElement("p");p.className="person-description";p.textContent=person.description;item.append(p);}wrap.append(item);});
+        records.forEach(person=>{const item=document.createElement("div");item.className="person-mini";const h=document.createElement("h3");h.textContent=person.person_name;item.append(h);if(person.description){const p=document.createElement("p");p.className="person-description";p.textContent=person.description;item.append(p);}wrap.append(item);loadPersonPortrait(person,item);});
         peopleGrid.append(wrap);
       });
     }
