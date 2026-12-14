@@ -243,34 +243,31 @@ async function loadPersonPortrait(person,item){
   img.onerror=()=>figure.remove();
  }catch(error){figure.remove();}
 }
-/* Referans mobil tasarımındaki özel köşelere konuya uygun Commons görselleri. */
-const cultureIllustrationQueries=[
- ["word-card","Tüy kalem / Güzel Türkçemiz","quill feather antique pen"],
- ["quote-card","Günün Sözü","whirling dervish"],
- ["poem-card","Şiir","single red rose flower"],
- ["recipe-card","Yemek Tarifi","Turkish lentil soup bowl"],
- ["riddle-card","Günün Bilmecesi","large question mark illustration"],
- ["proverb-card","Günün Atasözü","water drop ripple"],
- ["discover-card","Bugün Keşfedelim","historical landmark Turkey architecture"],
- ["music-card","Günün Müzik Eseri","musical notes sheet music"]
+/* Kültür köşesi: küçük, metin akışına katılan ve başlığa göre aranan görseller. */
+const cultureImageSpecs=[
+ ["word-card",()=> "quill feather writing pen"],
+ ["quote-card",()=> "antique handwritten quotation manuscript"],
+ ["poem-card",()=> "handwritten poetry manuscript book"],
+ ["recipe-card",()=> (document.getElementById("daily-recipe-title")?.textContent||"Turkish traditional food")+" food dish"],
+ ["discover-card",()=> (document.getElementById("daily-discover-title")?.textContent||"historical site Turkey")+" landmark"],
+ ["music-card",()=> (document.getElementById("daily-music-title")?.textContent||"traditional music")+" sheet music"]
 ];
 async function loadCultureIllustrations(dateValue){
- const cards=document.querySelectorAll(".daily-culture .culture-card");
- for(const [className,label,term] of cultureIllustrationQueries){
+ for(const [className,termFactory] of cultureImageSpecs){
   const card=document.querySelector(".daily-culture ."+className+" .culture-card-inner");
   if(!card||card.querySelector(".culture-reference-figure"))continue;
+  const term=termFactory();
   const figure=document.createElement("figure");figure.className="culture-reference-figure";
-  const img=document.createElement("img");img.alt=label;img.loading="lazy";
-  const caption=document.createElement("figcaption");caption.textContent=label;
-  figure.append(img,caption);
+  const img=document.createElement("img");img.alt=term;img.loading="lazy";
+  figure.append(img);
   const heading=card.querySelector("h2");
   if(heading)heading.insertAdjacentElement("afterend",figure);else card.prepend(figure);
   try{
-   const searchUrl="https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srsearch="+encodeURIComponent(term)+"&srlimit=10&format=json&origin=*";
+   const searchUrl="https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srsearch="+encodeURIComponent(term)+"&srlimit=8&format=json&origin=*";
    const response=await fetch(searchUrl);if(!response.ok)throw new Error("Commons erişilemedi");
-   const data=await response.json(),titles=(data.query?.search||[]).map(x=>x.title).filter(Boolean).slice(0,8);
+   const data=await response.json(),titles=(data.query?.search||[]).map(x=>x.title).filter(Boolean).slice(0,6);
    if(!titles.length)throw new Error("Görsel bulunamadı");
-   const infoUrl="https://commons.wikimedia.org/w/api.php?action=query&titles="+encodeURIComponent(titles.join("|"))+"&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=720&format=json&origin=*";
+   const infoUrl="https://commons.wikimedia.org/w/api.php?action=query&titles="+encodeURIComponent(titles.join("|"))+"&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=360&format=json&origin=*";
    const infoResponse=await fetch(infoUrl);if(!infoResponse.ok)throw new Error("Görsel bilgisi alınamadı");
    const infoData=await infoResponse.json(),pages=Object.values(infoData.query?.pages||{});
    const chosen=pages.find(p=>p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url);
@@ -281,9 +278,9 @@ async function loadCultureIllustrations(dateValue){
    const source=document.createElement("a");
    source.href="https://commons.wikimedia.org/wiki/"+encodeURIComponent(chosen.title.replace(/^File:/,"").replace(/ /g,"_"));
    source.target="_blank";source.rel="noopener noreferrer";
-   source.textContent="Görsel: "+(clean(meta.Artist?.value)||"Wikimedia Commons")+" · "+(clean(meta.LicenseShortName?.value)||"Lisans");
-   caption.append(" · ",source);
-   img.onerror=()=>{figure.remove();};
+   source.textContent="Kaynak: "+(clean(meta.Artist?.value)||"Wikimedia Commons")+" · "+(clean(meta.LicenseShortName?.value)||"Lisans");
+   const caption=document.createElement("figcaption");caption.append(source);figure.append(caption);
+   img.onerror=()=>figure.remove();
   }catch(error){figure.remove();}
  }
 }
