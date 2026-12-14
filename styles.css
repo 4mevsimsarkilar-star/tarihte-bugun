@@ -807,22 +807,22 @@ footer{
 .editorial-card h2{color:var(--ink)}
 .reader-corner h2{color:var(--ink)}
 
-/* Gazete başlıklarının önceki bordo zeminli görünümü */
+/* Başlık zeminleri: yayımdaki eski sade gazete düzeni */
 .edition-line{
-  background:#702d37;
-  color:#fff0d8;
-  border-top:2px solid #b99b6b;
-  border-bottom:2px solid #b99b6b;
+  background:transparent;
+  color:var(--red);
+  border:0;
 }
-.edition-line span:nth-child(2){color:#d9c49a}
+.edition-line span:nth-child(2){color:var(--red)}
 .section-head{
-  background:linear-gradient(90deg,#702d37,#87434a);
-  border:1px solid #9c6e58;
-  color:#fff0d9;
+  background:transparent;
+  border:0;
+  border-bottom:2px solid var(--ink);
+  color:var(--ink);
 }
 .section-head>span:first-child{
-  color:#f1d9a9;
-  border-right:1px solid rgba(255,238,207,.45);
-  padding-right:10px;
+  color:var(--red);
+  border-right:0;
+  padding-right:0;
 }
-.section-head h2{color:#fff3df}
+.section-head h2{color:var(--ink)}
