@@ -499,25 +499,3 @@ body{position:relative;background:#756b58}
 .masthead .slogan{color:#f2e5ca}
 .masthead .masthead-bottom{color:#f5ecd9;border-color:#e0cfad}
 @media(max-width:760px){.masthead{padding:18px 12px 12px}}
-
-
-
-/* Başlık zeminleri: kullanıcının beğendiği bordo gazete görünümü */
-.edition-line{
-  background:#702d37;
-  color:#fff0d8;
-  border-top:2px solid #b99b6b;
-  border-bottom:2px solid #b99b6b;
-}
-.edition-line span:nth-child(2){color:#d9c49a}
-.section-head{
-  background:linear-gradient(90deg,#702d37,#87434a);
-  border:1px solid #9c6e58;
-  color:#fff0d9;
-}
-.section-head>span:first-child{
-  color:#f1d9a9;
-  border-right:1px solid rgba(255,238,207,.45);
-  padding-right:10px;
-}
-.section-head h2{color:#fff3df}
