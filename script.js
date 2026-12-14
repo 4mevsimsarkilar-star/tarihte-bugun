@@ -240,17 +240,6 @@ async function loadPersonPortrait(person,item){
   img.onerror=()=>figure.remove();
  }catch(error){figure.remove();}
 }
-/* Referans mobil tasarımındaki özel köşelere konuya uygun Commons görselleri. */
-const cultureIllustrationQueries=[
- ["word-card","Tüy kalem / Güzel Türkçemiz","quill feather antique pen"],
- ["quote-card","Günün Sözü","whirling dervish"],
- ["poem-card","Şiir","single red rose flower"],
- ["recipe-card","Yemek Tarifi","Turkish lentil soup bowl"],
- ["riddle-card","Günün Bilmecesi","large question mark illustration"],
- ["proverb-card","Günün Atasözü","water drop ripple"],
- ["discover-card","Bugün Keşfedelim","historical landmark Turkey architecture"],
- ["music-card","Günün Müzik Eseri","musical notes sheet music"]
-];
 function openDailyPhoto(img){
 const dialog=document.getElementById("photo-lightbox"),large=document.getElementById("photo-lightbox-image"),caption=document.getElementById("photo-lightbox-caption");
 if(!dialog||!large)return;large.src=img.dataset.fullsrc||img.src;large.alt=img.alt; if(caption)caption.textContent=img.dataset.caption||img.alt;
