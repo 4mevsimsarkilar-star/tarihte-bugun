@@ -785,3 +785,16 @@ footer{
  .culture-reference-figure img{height:145px}
  .quote-card .culture-reference-figure img,.poem-card .culture-reference-figure img{height:155px}
 }
+
+/* Tarihe İz Bırakanlar portreli kişi kartları */
+.person-mini{display:grid;grid-template-columns:82px minmax(0,1fr);column-gap:12px;align-items:start;padding:12px;margin:10px 0;background:rgba(255,250,238,.62);border:1px solid rgba(139,111,67,.32);box-shadow:0 2px 7px rgba(52,39,23,.07)}
+.person-mini h3{margin:2px 0 5px}
+.person-mini .person-description{grid-column:2;margin:0}
+.person-portrait{grid-column:1;grid-row:1 / span 2;margin:0;padding:4px;background:#eee2c9;border:1px solid #b79a67;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.person-portrait img{display:block;width:100%;height:96px;object-fit:cover;object-position:center top}
+.person-portrait a{display:block;margin-top:4px;color:#775a35;font-size:8px;line-height:1.25;text-decoration:none}
+.person-portrait a:hover{text-decoration:underline}
+@media(max-width:520px){
+ .person-mini{grid-template-columns:74px minmax(0,1fr);column-gap:10px;padding:9px}
+ .person-portrait img{height:88px}
+}
