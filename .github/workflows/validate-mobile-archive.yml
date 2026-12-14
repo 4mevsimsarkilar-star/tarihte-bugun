@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: 20
       - run: node --check script.js
+      - run: node --check admin.js
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
