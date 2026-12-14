@@ -180,8 +180,6 @@ x=dailyPick("proverb",dateValue);setDailyText("daily-proverb",x[0]);setDailyText
 x=dailyPick("discover",dateValue);setDailyText("daily-discover-title",x[0]);setDailyText("daily-discover-text",x[1]);
 x=dailyPick("music",dateValue);setDailyText("daily-music-title",x[0]);setDailyText("daily-music-details",x[1]);setDailyText("daily-music-story",x[2]);
 loadDailyCommons(dailyPick("photo",dateValue),"daily-photo-image","daily-photo-caption","daily-photo-credit");
- loadCultureIllustrations(dateValue);
-
 }
 function setDailyText(id,value){const n=document.getElementById(id);if(n)n.textContent=value||"";}
 async function loadDailyCommons(item,imageId,captionId,creditId){
@@ -242,50 +240,6 @@ async function loadPersonPortrait(person,item){
   const first=item.firstChild;item.insertBefore(figure,first);
   img.onerror=()=>figure.remove();
  }catch(error){figure.remove();}
-}
-/* Referans mobil tasarımındaki özel köşelere konuya uygun Commons görselleri. */
-const cultureIllustrationQueries=[
- ["word-card","Tüy kalem / Güzel Türkçemiz","quill feather antique pen"],
- ["quote-card","Günün Sözü","whirling dervish"],
- ["poem-card","Şiir","single red rose flower"],
- ["recipe-card","Yemek Tarifi","Turkish lentil soup bowl"],
- ["riddle-card","Günün Bilmecesi","large question mark illustration"],
- ["proverb-card","Günün Atasözü","water drop ripple"],
- ["discover-card","Bugün Keşfedelim","historical landmark Turkey architecture"],
- ["music-card","Günün Müzik Eseri","musical notes sheet music"]
-];
-async function loadCultureIllustrations(dateValue){
- const cards=document.querySelectorAll(".daily-culture .culture-card");
- for(const [className,label,term] of cultureIllustrationQueries){
-  const card=document.querySelector(".daily-culture ."+className+" .culture-card-inner");
-  if(!card||card.querySelector(".culture-reference-figure"))continue;
-  const figure=document.createElement("figure");figure.className="culture-reference-figure";
-  const img=document.createElement("img");img.alt=label;img.loading="lazy";
-  const caption=document.createElement("figcaption");caption.textContent=label;
-  figure.append(img,caption);
-  const heading=card.querySelector("h2");
-  if(heading)heading.insertAdjacentElement("afterend",figure);else card.prepend(figure);
-  try{
-   const searchUrl="https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srsearch="+encodeURIComponent(term)+"&srlimit=10&format=json&origin=*";
-   const response=await fetch(searchUrl);if(!response.ok)throw new Error("Commons erişilemedi");
-   const data=await response.json(),titles=(data.query?.search||[]).map(x=>x.title).filter(Boolean).slice(0,8);
-   if(!titles.length)throw new Error("Görsel bulunamadı");
-   const infoUrl="https://commons.wikimedia.org/w/api.php?action=query&titles="+encodeURIComponent(titles.join("|"))+"&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=720&format=json&origin=*";
-   const infoResponse=await fetch(infoUrl);if(!infoResponse.ok)throw new Error("Görsel bilgisi alınamadı");
-   const infoData=await infoResponse.json(),pages=Object.values(infoData.query?.pages||{});
-   const chosen=pages.find(p=>p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url);
-   if(!chosen)throw new Error("Uygun görsel bulunamadı");
-   const imageInfo=chosen.imageinfo[0],meta=imageInfo.extmetadata||{};
-   img.src=imageInfo.thumburl||imageInfo.url;
-   const clean=v=>String(v||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
-   const source=document.createElement("a");
-   source.href="https://commons.wikimedia.org/wiki/"+encodeURIComponent(chosen.title.replace(/^File:/,"").replace(/ /g,"_"));
-   source.target="_blank";source.rel="noopener noreferrer";
-   source.textContent="Görsel: "+(clean(meta.Artist?.value)||"Wikimedia Commons")+" · "+(clean(meta.LicenseShortName?.value)||"Lisans");
-   caption.append(" · ",source);
-   img.onerror=()=>{figure.remove();};
-  }catch(error){figure.remove();}
- }
 }
 function openDailyPhoto(img){
 const dialog=document.getElementById("photo-lightbox"),large=document.getElementById("photo-lightbox-image"),caption=document.getElementById("photo-lightbox-caption");
