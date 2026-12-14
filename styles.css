@@ -837,3 +837,62 @@ footer{
  .daily-culture-more .daily-photo-figure img{height:85px}
 }
 @media(max-width:360px){.daily-culture .culture-card-inner{padding-right:60px}.daily-culture .culture-card-inner:after{width:58px;height:58px}.daily-culture .culture-card h2{font-size:14px}}
+
+
+/* Orta bölüm — referans görseldeki iki sütunlu, resimli gazete kutuları */
+.daily-culture{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:12px 0!important;border:0!important;align-items:stretch}
+.daily-culture .culture-card{position:relative;min-width:0;min-height:142px;padding:0!important;overflow:hidden;border:1px solid #d8b98b!important;border-radius:12px!important;background:linear-gradient(135deg,#fff4df 0%,#f8e9cc 58%,#f1dfbd 100%)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 2px 7px rgba(83,55,25,.08)!important;color:#18283d}
+.daily-culture .culture-card:before,.daily-culture .culture-card:after{content:none!important}
+.daily-culture .culture-card-inner{position:relative;display:block!important;box-sizing:border-box;min-height:140px!important;height:100%;padding:12px 84px 10px 12px!important;text-align:left!important;border:0!important;outline:0!important}
+.daily-culture .culture-kicker{display:none!important}
+.daily-culture .culture-card h2{margin:0 0 7px!important;color:#14283f!important;font:700 19px/1.15 Georgia,serif!important;text-align:left!important;letter-spacing:-.2px}
+.daily-culture .culture-flourish{display:none!important}
+.daily-culture .culture-card h3{margin:0 0 5px!important;color:#2d2a25!important;font:600 14px/1.25 Georgia,serif!important;text-align:left!important}
+.daily-culture .culture-card p,.daily-culture .culture-card blockquote{margin:4px 0!important;color:#342d25!important;font:13px/1.35 Georgia,serif!important;text-align:left!important}
+.daily-culture .culture-card blockquote{font-style:normal!important}
+.daily-culture .culture-source{font-size:10px!important;color:#79654b!important}
+.daily-culture .culture-source-link{font-size:10px!important;margin-top:5px!important}
+.daily-culture .word-card .culture-card-inner:after,.daily-culture .quote-card .culture-card-inner:after,.daily-culture-more .culture-card-inner:after{content:"";position:absolute;right:5px;top:50%;transform:translateY(-50%);width:76px;height:76px;background-repeat:no-repeat;background-position:center;background-size:contain;opacity:.96;pointer-events:none}
+/* Her kutuya ayrı, sade ve küçük görsel işaret: içerik metninin önüne geçmez. */
+.daily-culture .word-card .culture-card-inner:after{content:"✒";font:64px/1 Georgia,serif;color:#8c7250;text-align:center}
+.daily-culture .quote-card .culture-card-inner:after{content:"❧";font:76px/1 Georgia,serif;color:#9b7950;text-align:center}
+.daily-culture .names-card{grid-column:1/-1!important;order:3}
+.daily-culture .names-card .culture-card-inner{min-height:125px!important;padding:12px 14px!important}
+.daily-culture .names-card h2{text-align:center!important}
+.daily-culture .name-columns{max-width:none!important;gap:14px!important;margin:6px auto 0!important}
+.daily-culture .name-columns h3{text-align:center!important;font-size:13px!important}
+.daily-culture .name-columns li{font-size:11px!important}
+.daily-culture .quote-card{grid-column:auto!important;order:2}
+.daily-culture .word-card{order:1}
+.daily-culture-more{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:0 0 12px!important}
+.daily-culture-more .culture-card-inner{min-height:140px!important;padding:12px 82px 10px 12px!important}
+.daily-culture-more .culture-card h2{font-size:18px!important}
+.daily-culture-more .culture-card h3{font-size:14px!important}
+.daily-culture-more .daily-copy{font-size:12px!important;line-height:1.35!important}
+.daily-culture-more .poem-card .culture-card-inner:after{content:"❀";font:68px/1 Georgia,serif;color:#b66b61;text-align:center}
+.daily-culture-more .recipe-card .culture-card-inner:after{content:"◒";font:64px/1 Georgia,serif;color:#c88b3e;text-align:center}
+.daily-culture-more .riddle-card .culture-card-inner:after{content:"?";font:76px/1 Georgia,serif;color:#94764b;text-align:center}
+.daily-culture-more .proverb-card .culture-card-inner:after{content:"◉";font:62px/1 Georgia,serif;color:#7899b5;text-align:center}
+.daily-culture-more .discover-card .culture-card-inner:after{content:"⌂";font:68px/1 Georgia,serif;color:#9b7650;text-align:center}
+.daily-culture-more .music-card .culture-card-inner:after{content:"♫";font:66px/1 Georgia,serif;color:#24231f;text-align:center}
+.daily-culture-more .joke-card .culture-card-inner:after,.daily-culture-more .fact-card .culture-card-inner:after{content:"✦";font:56px/1 Georgia,serif;color:#a88b5b;text-align:center}
+.daily-culture-more .photo-card .culture-card-inner{padding-right:12px!important}
+.daily-culture-more .photo-card .culture-card-inner:after{display:none}
+.daily-culture-more .daily-photo-figure{margin:5px 0 0!important}
+.daily-culture-more .daily-photo-figure img{height:112px!important;border:0!important;border-radius:8px;object-fit:cover}
+.daily-culture-more .people-section{grid-column:2;grid-row:auto;margin:0!important;align-self:stretch}
+.daily-culture-more .people-details{height:100%;box-sizing:border-box;border:1px solid #d8b98b;border-radius:12px;background:linear-gradient(135deg,#fff4df,#f1dfbd);overflow:hidden}
+.daily-culture-more .people-details>summary{padding:10px 12px;background:#873b2e;color:#fff4df;font:700 15px Georgia,serif;list-style:none}
+.daily-culture-more .people-details>summary::-webkit-details-marker{display:none}
+.daily-culture-more .people-summary-title>span{display:none}
+.daily-culture-more .people-details .head-note{display:none}
+.daily-culture-more .people-scroll{padding:8px}
+.daily-culture-more .people-grid{display:block!important}
+.daily-culture-more .person-mini{display:grid;grid-template-columns:48px 1fr;gap:7px;padding:6px 0;border-bottom:1px solid #d7c49e}
+.daily-culture-more .person-mini h3{font-size:11px!important}
+.daily-culture-more .person-mini p{font-size:10px!important;line-height:1.25!important}
+.daily-culture-more .person-portrait{width:46px;height:54px;margin:0;grid-column:1;grid-row:1/span 3}
+.daily-culture-more .person-portrait img{width:46px;height:54px;object-fit:cover}
+.daily-culture-more .person-portrait figcaption{display:none}
+@media(max-width:760px){.daily-culture{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:10px 0!important}.daily-culture .culture-card-inner{min-height:132px!important;padding:10px 68px 9px 10px!important}.daily-culture .culture-card{min-height:132px!important}.daily-culture .culture-card h2{font-size:16px!important}.daily-culture .culture-card h3{font-size:13px!important}.daily-culture .culture-card p,.daily-culture .culture-card blockquote{font-size:11px!important}.daily-culture .culture-card-inner:after{width:62px!important;height:62px!important;right:3px!important}.daily-culture .names-card{grid-column:1/-1!important}.daily-culture-more{grid-template-columns:repeat(2,minmax(0,1fr))!important}.daily-culture-more .culture-card-inner{min-height:132px!important;padding:10px 66px 9px 10px!important}.daily-culture-more .photo-card .culture-card-inner{padding:10px!important}.daily-culture-more .daily-photo-figure img{height:92px!important}.daily-culture-more .people-section{grid-column:2!important}.daily-culture-more .people-details>summary{font-size:13px}.daily-culture-more .person-mini{grid-template-columns:38px 1fr}.daily-culture-more .person-portrait,.daily-culture-more .person-portrait img{width:36px;height:44px}}
+@media(max-width:360px){.daily-culture .culture-card-inner,.daily-culture-more .culture-card-inner{padding-right:58px!important}.daily-culture .culture-card-inner:after,.daily-culture-more .culture-card-inner:after{width:54px!important;height:54px!important}.daily-culture .culture-card h2,.daily-culture-more .culture-card h2{font-size:14px!important}}
