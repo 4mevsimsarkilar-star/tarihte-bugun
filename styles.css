@@ -798,32 +798,3 @@ footer{
  .person-mini{grid-template-columns:74px minmax(0,1fr);column-gap:10px;padding:9px}
  .person-portrait img{height:88px}
 }
-
-
-/* Kültür köşesi — gazete sütunu akışı: görsel metne karışır, metnin önüne geçmez. */
-.daily-culture-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:18px 0 22px}
-.daily-culture-more .culture-card{min-width:0;padding:0;background:transparent;border:0;border-top:1px solid #b6a27d;box-shadow:none}
-.daily-culture-more .culture-card-inner{min-height:0;padding:10px 8px 13px;background:transparent}
-.daily-culture-more .culture-card h2{margin:2px 0 5px;font-size:18px;line-height:1.2}
-.daily-culture-more .culture-card h3{font-size:14px;line-height:1.3}
-.daily-culture-more .daily-copy{font-size:12px;line-height:1.55}
-.culture-reference-figure{float:right;width:64px;margin:2px 0 5px 9px;padding:0;border:0;background:transparent;box-shadow:none}
-.culture-reference-figure img{display:block;width:64px;height:54px;object-fit:cover;border:1px solid #b7a078;filter:sepia(.12) contrast(1.02)}
-.culture-reference-figure figcaption{margin-top:2px;padding:0;color:#806c4e;font:8px/1.2 "Source Serif 4",serif;text-align:right}
-.culture-reference-figure figcaption a{color:#806c4e;text-decoration:none}
-.daily-culture-more .culture-card-inner:after{content:"";display:block;clear:both}
-@media(max-width:760px){
- .daily-culture-more{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 9px;padding:12px 0 17px}
- .daily-culture-more .culture-card-inner{padding:8px 5px 10px}
- .daily-culture-more .culture-card h2{font-size:15px}
- .daily-culture-more .culture-card h3{font-size:12px}
- .daily-culture-more .daily-copy{font-size:10.5px;line-height:1.42}
- .culture-reference-figure{width:48px;margin:2px 0 4px 6px}
- .culture-reference-figure img{width:48px;height:43px}
- .culture-reference-figure figcaption{font-size:7px}
-}
-@media(max-width:360px){
- .daily-culture-more{grid-template-columns:1fr}
- .daily-culture-more .culture-card h2{font-size:16px}
- .daily-culture-more .daily-copy{font-size:11px}
-}
