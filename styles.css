@@ -798,3 +798,89 @@ footer{
  .person-mini{grid-template-columns:74px minmax(0,1fr);column-gap:10px;padding:9px}
  .person-portrait img{height:88px}
 }
+
+
+/* REFERANS UYARLAMASI — yalnızca orta bölüm */
+.reference-culture-top,
+.reference-culture-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:14px!important;
+  align-items:stretch;
+  padding:18px 0!important;
+}
+.reference-culture-top .culture-card,
+.reference-culture-grid .culture-card{
+  min-width:0; padding:9px; border:1px solid #b59a6a;
+  background:linear-gradient(145deg,#fbf3e3 0%,#f1e5ce 100%);
+  box-shadow:inset 0 0 0 2px #e6d5b4,0 3px 10px #47351b14;
+  border-radius:11px;
+}
+.reference-culture-top .culture-card:before,
+.reference-culture-top .culture-card:after,
+.reference-culture-grid .culture-card:before,
+.reference-culture-grid .culture-card:after{content:none}
+.reference-culture-top .culture-card-inner,
+.reference-culture-grid .culture-card-inner{
+  min-height:172px; height:100%; padding:12px 13px;
+  text-align:left; border:0; outline:0;
+}
+.reference-culture-top .culture-kicker,
+.reference-culture-grid .culture-kicker{font-size:9px;letter-spacing:1.15px;color:#80643a}
+.reference-culture-top .culture-card h2,
+.reference-culture-grid .culture-card h2{
+  margin:2px 0 7px; font:700 clamp(17px,1.8vw,22px)/1.18 "Playfair Display",Georgia,serif;
+  color:#26384a; text-align:left;
+}
+.reference-culture-top .culture-flourish,
+.reference-culture-grid .culture-flourish{display:none}
+.reference-culture-grid .culture-card h3{font-size:16px;line-height:1.25;color:#58432a}
+.reference-culture-grid .daily-copy{font-size:12px;line-height:1.45}
+.reference-culture-grid .culture-source{font-size:10px}
+.culture-reference-figure{
+  float:right; width:34%; max-width:156px; margin:1px 0 6px 12px;
+  text-align:center; border:0; background:transparent;
+}
+.culture-reference-figure img{
+  display:block; width:100%; height:104px; object-fit:cover;
+  border-radius:7px; border:1px solid #c3aa7b;
+  box-shadow:0 2px 6px #3b2b191f; background:#e7d9bd;
+}
+.culture-reference-figure figcaption{margin-top:3px;color:#806b4d;font:italic 9px/1.2 "Source Serif 4",serif}
+.reference-culture-grid .photo-card .daily-photo-figure img{height:118px;border-radius:7px}
+.reference-culture-grid .reference-people-card{grid-column:auto;min-width:0;margin:0;padding:9px;border:1px solid #b59a6a;border-radius:11px;background:#f4ead6;box-shadow:inset 0 0 0 2px #e6d5b4,0 3px 10px #47351b14}
+.reference-people-card .people-details{height:100%;border:0;background:transparent}
+.reference-people-card .people-details summary{margin:0;padding:9px 11px;background:#783d2e;color:#fff5e4;border-radius:6px;font:700 15px "Playfair Display",Georgia,serif}
+.reference-people-card .people-details summary .head-note{font:600 9px "Source Serif 4",serif;color:#f1dfbf}
+.reference-people-card .people-scroll{padding:8px 2px}
+.reference-people-card .people-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.reference-people-card .people-grid>div{min-width:0;padding:7px;background:#f8f0e1;border:1px solid #ddcba8;border-radius:6px}
+.reference-people-card .people-column-title{font:700 11px "Source Serif 4",serif;color:#80643a}
+.reference-people-card .person-mini{padding:5px 0;border-top:1px solid #dfd0b3}
+.reference-people-card .person-mini h3{font:700 12px "Source Serif 4",serif;color:#302a22}
+.reference-people-card .person-portrait{float:left;width:42px;height:48px;object-fit:cover;margin:0 7px 4px 0;border-radius:3px}
+.culture-extra-label{grid-column:1/-1;padding:7px 10px;border-top:1px solid #b49a69;border-bottom:1px solid #b49a69;color:#80643a;text-align:center;font:700 10px "Source Serif 4",serif;letter-spacing:1.5px}
+.reference-culture-grid .names-card{grid-column:auto}
+@media(max-width:760px){
+ .reference-culture-top,.reference-culture-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:12px 0!important}
+ .reference-culture-top .culture-card-inner,.reference-culture-grid .culture-card-inner{min-height:148px;padding:9px 8px}
+ .reference-culture-top .culture-card h2,.reference-culture-grid .culture-card h2{font-size:16px;line-height:1.15}
+ .reference-culture-grid .culture-card h3{font-size:13px}
+ .reference-culture-grid .daily-copy{font-size:10px;line-height:1.35}
+ .culture-reference-figure{width:39%;margin:0 0 5px 7px}
+ .culture-reference-figure img{height:72px}
+ .culture-reference-figure figcaption{font-size:8px}
+ .reference-culture-grid .photo-card .daily-photo-figure img{height:80px}
+ .reference-people-card .people-details summary{font-size:12px;padding:8px 6px}
+ .reference-people-card .people-grid{grid-template-columns:1fr;gap:5px}
+ .reference-people-card .people-grid>div{padding:5px}
+ .reference-people-card .people-column-title{font-size:9px}
+ .reference-people-card .person-mini h3{font-size:10px}
+ .culture-extra-label{font-size:9px}
+}
+@media(max-width:360px){
+ .reference-culture-top,.reference-culture-grid{gap:6px!important}
+ .reference-culture-top .culture-card-inner,.reference-culture-grid .culture-card-inner{padding:8px 6px}
+ .culture-reference-figure{width:36%}
+ .culture-reference-figure img{height:62px}
+}
