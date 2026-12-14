@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Source+Serif+4:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=38">
+  <link rel="stylesheet" href="styles.css?v=41">
 </head>
 <body>
   <div class="archive-wall" aria-hidden="true">
@@ -29,7 +29,7 @@
     <img class="clip clip-l" src="https://istanbulansiklopedisi.org/bitstream/rek/4374/3/IAM0206280926.jpg" alt="" loading="eager">
   </div>
 
-  <div class="paper">
+  <div class="paper" id="sayfa-ustu">
     <div class="topline"><span>HAFIZANIN SAYFALARI</span><span id="today-label">10 ARALIK 2026 • PERŞEMBE</span><span>İLK SAYI • DİJİTAL ARŞİV</span></div>
     <header class="masthead">
       <div class="masthead-ornament">❧ ✦ ❧</div>
@@ -63,7 +63,6 @@
           </button>
         </section>
       </div>
-      <p class="data-status" id="data-status" role="status">Tarihî kayıtlar yükleniyor…</p>
 
 <section class="columns">
         <article class="column-section" id="turkiye">
@@ -80,7 +79,7 @@
 
 
 
-      <section class="daily-culture" aria-label="Günün kültür köşesi">
+      <section class="daily-culture" id="kesfet" aria-label="Günün kültür köşesi">
         <article class="culture-card word-card">
           <div class="culture-card-inner"><p class="culture-kicker">DİLİMİZİN ZENGİNLİĞİ</p><h2>Güzel Türkçemiz</h2><span class="culture-flourish" aria-hidden="true">❧ ✦ ❧</span><h3 id="daily-word">Vefa</h3><p id="daily-word-meaning" class="culture-meaning">TDK sözlüğünden anlamı yükleniyor…</p><a id="daily-word-link" class="culture-source-link" href="https://sozluk.gov.tr/" target="_blank" rel="noopener noreferrer">TDK’de incele ↗</a></div>
         </article>
@@ -159,7 +158,8 @@
     <dialog class="work-policy-dialog" id="work-policy-dialog" aria-labelledby="work-policy-title"><div class="work-policy-inner"><button type="button" class="work-policy-close" id="work-policy-close" aria-label="Kapat">×</button><p class="kicker">TARİHTE BUGÜN</p><h2 id="work-policy-title">Çalışma Politikamız</h2><p>Tarihte Bugün, geçmişte yaşanan olayları ve tarihe iz bırakmış kişileri farklı kaynaklardan derleyerek okurlarına sunar.</p><p>Resmî arşivler, kütüphaneler, müzeler, akademik yayınlar, gazete arşivleri ve güvenilir başvuru kaynakları taranır. Kaynak bağlantıları, okurların bilgileri inceleyebilmesi için içeriklerin altında açıkça paylaşılır.</p><p>Otomatik takvim ve katalog taramaları, araştırmaya değer kayıtları keşfetmek için kullanılabilir. Bir kaydın otomatik akışta bulunması tek başına doğruluk kanıtı sayılmaz; mümkün olduğunda farklı ve bağımsız kaynaklarla karşılaştırılır.</p><p>Kaynaklar arasında farklılık varsa veya bilgi kesinleştirilemiyorsa bu durum açıkça belirtilir. Amaç, geçmişi erişilebilir kılmak, kaynakları gizlememek ve okurun kendi değerlendirmesini yapabilmesine imkân tanımaktır.</p><p>İçerikler yeni kaynaklar ve düzeltmeler geldikçe güncellenebilir.</p></div></dialog>
     <dialog class="photo-lightbox" id="photo-lightbox" aria-label="Büyütülmüş fotoğraf"><button type="button" id="photo-lightbox-close" class="photo-lightbox-close" aria-label="Kapat">×</button><figure><img id="photo-lightbox-image" alt=""><figcaption id="photo-lightbox-caption"></figcaption></figure></dialog>
     </main>
-    <footer><div class="footer-mark">Tarihte Bugün</div><p>Zamanın Hafızası, Tarihin Tanıklığı</p><div class="footer-links"><a href="#calisma-politikasi" id="open-work-policy">Çalışma Politikamız</a><a href="#murekkep">Okur köşesi</a><a href="https://www.youtube.com/channel/UCipCjQD1NXNHy-T6Mf34jZg" target="_blank" rel="noopener noreferrer">♫ 4mevsimşarkılar YouTube</a></div><small>© <span id="year"></span> Tarihte Bugün • İlk tasarım sürümü</small></footer>
+    <nav class="mobile-dock" aria-label="Mobil hızlı menü"><a href="#sayfa-ustu"><span aria-hidden="true">⌂</span><small>Ana Sayfa</small></a><button type="button" data-open-history-date><span aria-hidden="true">▦</span><small>Takvim</small></button><a href="#kesfet"><span aria-hidden="true">✧</span><small>Keşfet</small></a><a href="#kisiler"><span aria-hidden="true">✦</span><small>Tarihe İz</small></a><a href="auth.html"><span aria-hidden="true">♙</span><small>Üye Girişi</small></a></nav>
+<footer><div class="footer-mark">Tarihte Bugün</div><p>Zamanın Hafızası, Tarihin Tanıklığı</p><div class="footer-links"><a href="#calisma-politikasi" id="open-work-policy">Çalışma Politikamız</a><a href="#murekkep">Okur köşesi</a><a href="https://www.youtube.com/channel/UCipCjQD1NXNHy-T6Mf34jZg" target="_blank" rel="noopener noreferrer">♫ 4mevsimşarkılar YouTube</a></div><small>© <span id="year"></span> Tarihte Bugün • İlk tasarım sürümü</small></footer>
   </div>
   <script src="script.js?v=71"></script>
 </body>

@@ -95,10 +95,20 @@ function renderSpecialDays(){
  shell("Özel Günler • Geri sayım takvimi",form,list);
 }
 
+function archiveEventOptions(date,selected=""){
+ const rows=state.events.filter(x=>x.event_date===date&&!x.is_suppressed).sort((a,b)=>String(a.headline||"").localeCompare(String(b.headline||""),"tr"));
+ return '<option value="">Habere bağlama (isteğe bağlı)</option>'+rows.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(x.country_scope==="turkiye"?"Türkiye":"Dünya")+' • '+esc(x.headline)+'</option>').join("");
+}
+function setArchiveEventOptions(date,selected=""){
+ const select=$("#archive-event-selector");if(!select)return;
+ select.innerHTML=archiveEventOptions(date,selected);
+}
 function renderArchive(){
- const form='<form class="admin-form" id="record-form" data-kind="archiveItems"><input type="hidden" name="id"><label>Bağlı günlük sayı</label><select name="issue_id">'+issueOptions()+'</select><label>Belge / görsel başlığı</label><input name="title" required maxlength="240"><label>Görsel adresi</label><input name="media_url" type="url" placeholder="https://…"><label>Özgün arşiv / eser sayfası</label><input name="origin_url" type="url" placeholder="https://…"><label>Lisans bilgisi</label><input name="license" placeholder="Public Domain / CC BY…"><label>Eser sahibi / atıf</label><input name="attribution" placeholder="Fotoğrafçı • Arşiv"><button type="submit">Arşiv kaydını kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button><p class="admin-note">Yalnızca kullanım hakkı ve kaynak sayfası kontrol edilmiş görselleri ekleyin.</p></form>';
- const list=state.archiveItems.map(x=>'<article class="admin-card"><h3>'+esc(x.title)+'</h3><p>'+esc(x.attribution||"Atıf belirtilmemiş")+' • '+esc(x.license||"Lisans belirtilmemiş")+'</p>'+(x.media_url?'<p><a href="'+esc(x.media_url)+'" target="_blank" rel="noopener">Görseli aç ↗</a></p>':'')+(x.origin_url?'<p><a href="'+esc(x.origin_url)+'" target="_blank" rel="noopener">Arşiv kaynağını aç ↗</a></p>':'')+'<div class="actions"><button data-edit="archiveItems" data-id="'+x.id+'">Düzenle</button><button class="danger" data-delete="archiveItems" data-id="'+x.id+'">Sil</button></div></article>').join("");
- shell("O Günün Tanığı • Arşiv belgeleri",form,list);
+ const defaultDate=state.issues[0]?.issue_date||state.events[0]?.event_date||"";
+ const options=archiveEventOptions(defaultDate);
+ const form='<form class="admin-form" id="record-form" data-kind="archiveItems"><input type="hidden" name="id"><label>Olayın tarihi</label><input id="archive-event-date" type="date" value="'+esc(defaultDate)+'"><label>Bağlanacak haber (isteğe bağlı)</label><select name="event_id" id="archive-event-selector">'+options+'</select><p class="admin-note">Önce olay tarihini seçin; ardından o güne ait haberlerden fotoğrafın ait olduğu kaydı seçin. Haber seçildiğinde günlük sayı bağı otomatik eşleştirilir.</p><label>Bağlı günlük sayı</label><select name="issue_id">'+issueOptions()+'</select><label>Belge / görsel başlığı</label><input name="title" required maxlength="240"><label>Görsel adresi</label><input name="media_url" type="url" placeholder="https://…"><label>Özgün arşiv / eser sayfası</label><input name="origin_url" type="url" placeholder="https://…"><label>Lisans bilgisi</label><input name="license" placeholder="Public Domain / CC BY…"><label>Eser sahibi / atıf</label><input name="attribution" placeholder="Fotoğrafçı • Arşiv"><button type="submit">Arşiv kaydını kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button><p class="admin-note">Yalnızca olayla ilişkisi ve kullanım lisansı kontrol edilmiş görselleri ekleyin. Haber fotoğrafı, seçtiğiniz olay kaydına bağlanır; sayı görseli için haber seçimini boş bırakabilirsiniz.</p></form>';
+ const list=state.archiveItems.map(x=>{const event=state.events.find(e=>String(e.id)===String(x.event_id));return '<article class="admin-card"><h3>'+esc(x.title)+'</h3><p>'+esc(x.attribution||"Atıf belirtilmemiş")+' • '+esc(x.license||"Lisans belirtilmemiş")+'</p>'+(event?'<p><strong>İlişkili haber:</strong> '+esc(event.headline)+'</p>':'<p class="admin-note">Genel sayı görseli • Tekil habere bağlanmamış</p>')+(x.media_url?'<p><a href="'+esc(x.media_url)+'" target="_blank" rel="noopener">Görseli aç ↗</a></p>':'')+(x.origin_url?'<p><a href="'+esc(x.origin_url)+'" target="_blank" rel="noopener">Arşiv kaynağını aç ↗</a></p>':'')+'<div class="actions"><button data-edit="archiveItems" data-id="'+x.id+'">Düzenle</button><button class="danger" data-delete="archiveItems" data-id="'+x.id+'">Sil</button></div></article>';}).join("");
+ shell("O Günün Tanığı • Haber ve sayı fotoğrafları",form,list);
 }
 function renderEditorial(){
  const form='<form class="admin-form" id="record-form" data-kind="editorialContent"><input type="hidden" name="id"><label>Gazete bölümü</label><select name="section_key"><option value="today_headline">Bugünden Tek Manşet</option><option value="historical_slice">Zamanın İçinden Bir Kesit</option></select><label>Bağlı günlük sayı</label><select name="issue_id">'+issueOptions()+'</select><label>Başlık</label><input name="title" required maxlength="220"><label>İçerik</label><textarea name="body" required minlength="20" maxlength="12000"></textarea><label>Kaynak bağlantısı</label><input name="source_url" type="url" placeholder="https://…"><label>Yayın durumu</label><select name="status"><option value="draft">Taslak</option><option value="published">Yayında</option><option value="archived">Arşivlendi</option></select><button type="submit">İçeriği kaydet</button><button type="button" class="light" id="reset-form">Yeni içerik</button><p class="admin-note">Yayımlanan içerik ilgili gazete alanında görünür. Kaynak bağlantısı editör kontrolü içindir.</p></form>';
@@ -160,17 +170,18 @@ function fillForm(kind,id){
  Object.entries(row).forEach(([k,v])=>{const el=f.elements[k];if(!el)return;if(el.type==="checkbox")el.checked=!!v;else if(v!==null)el.value=v;});
  f.elements.id.value=row.id;
  if(kind==="events"&&f.elements.source_id){const ids=state.eventSourceLinks.filter(x=>String(x.event_id)===String(row.id)).map(x=>String(x.source_id));Array.from(f.elements.source_id.options).forEach(o=>{o.selected=ids.includes(o.value);});}
+ if(kind==="archiveItems"){const event=state.events.find(x=>String(x.id)===String(row.event_id));const dateInput=$("#archive-event-date");if(dateInput){dateInput.value=event?.event_date||"";setArchiveEventOptions(dateInput.value,row.event_id||"");}}
  f.scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function audit(action,type,id,details={}){const {error}=await supabase.from("admin_audit_log").insert({action,target_type:type,target_id:id||null,details});if(error)console.warn("Audit kaydı eklenemedi:",error.message);}
 async function saveRecord(form){
  const kind=form.dataset.kind,id=form.elements.id.value;
  let payload={};
- const fields={issues:["issue_date","title","status"],events:["event_date","country_scope","headline","body","category","verification_status","is_published"],sources:["institution","source_title","source_url","archive_identifier","notes"],people:["event_date","person_name","record_type","description","source_id","verification_status"],archiveItems:["issue_id","title","media_url","origin_url","license","attribution"],editorialContent:["section_key","issue_id","title","body","source_url","status"],dailyContent:["content_date","section_key","title","body","extra_text","source_url","media_url","sort_order","status"]}[kind];
+ const fields={issues:["issue_date","title","status"],events:["event_date","country_scope","headline","body","category","verification_status","is_published"],sources:["institution","source_title","source_url","archive_identifier","notes"],people:["event_date","person_name","record_type","description","source_id","verification_status"],archiveItems:["issue_id","event_id","title","media_url","origin_url","license","attribution"],editorialContent:["section_key","issue_id","title","body","source_url","status"],dailyContent:["content_date","section_key","title","body","extra_text","source_url","media_url","sort_order","status"]}[kind];
  for(const key of fields){const el=form.elements[key];if(!el)continue;let val=el.type==="checkbox"?el.checked:el.value.trim();if(val==="")val=null;payload[key]=val;}
  if(kind==="events"){payload.is_suppressed=false;if(payload.verification_status!=="verified")payload.is_published=false;}
  if(kind==="people")payload.source_id=payload.source_id?Number(payload.source_id):null;
- if(kind==="archiveItems")payload.issue_id=payload.issue_id?Number(payload.issue_id):null;
+ if(kind==="archiveItems"){payload.issue_id=payload.issue_id?Number(payload.issue_id):null;payload.event_id=payload.event_id?Number(payload.event_id):null;}
  if(kind==="editorialContent"){payload.issue_id=payload.issue_id?Number(payload.issue_id):null;payload.published_at=payload.status==="published"?new Date().toISOString():null;}
  if(kind==="dailyContent"){payload.sort_order=Number(payload.sort_order||0);payload.updated_at=new Date().toISOString();}
  if(kind==="issues"&&payload.status==="published")payload.published_at=new Date().toISOString();
@@ -202,6 +213,10 @@ async function removeRecord(kind,id){
  await refresh();
 }
 workspace.addEventListener("submit",async e=>{if(e.target.id!=="record-form")return;e.preventDefault();await saveRecord(e.target);});
+workspace.addEventListener("change",e=>{
+ if(e.target.id==="archive-event-date"){setArchiveEventOptions(e.target.value);const form=$("#record-form");if(form?.elements.event_id)form.elements.event_id.value="";}
+ if(e.target.id==="archive-event-selector"&&e.target.value){const event=state.events.find(x=>String(x.id)===String(e.target.value));const form=$("#record-form");if(event&&form){const dateInput=$("#archive-event-date");if(dateInput){dateInput.value=event.event_date;setArchiveEventOptions(event.event_date,event.id);}if(form.elements.issue_id&&event.issue_id)form.elements.issue_id.value=String(event.issue_id);}}
+});
 workspace.addEventListener("click",async e=>{
  const b=e.target.closest("button");if(!b)return;
 

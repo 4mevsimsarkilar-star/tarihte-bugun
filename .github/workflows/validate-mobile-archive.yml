@@ -1,0 +1,26 @@
+name: Validate mobile archive development
+on:
+  push:
+    branches:
+      - gelistirme/mobil-gorselli-arsiv
+  pull_request:
+    branches:
+      - main
+jobs:
+  syntax-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check browser JavaScript
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check script.js
+      - run: node --check admin.js
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check image discovery function
+        run: deno check supabase/functions/tarihte-bugun-discovery/index.ts
