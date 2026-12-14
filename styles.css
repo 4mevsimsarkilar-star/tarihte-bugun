@@ -499,25 +499,3 @@ body{position:relative;background:#756b58}
 .masthead .slogan{color:#f2e5ca}
 .masthead .masthead-bottom{color:#f5ecd9;border-color:#e0cfad}
 @media(max-width:760px){.masthead{padding:18px 12px 12px}}
-
-/* Türkiye'de ve Dünyada Bugün: haberleri ayrı gazete kâğıdı panellerinde sun */
-#turkiye .placeholder-story,
-#dunya .placeholder-story{
-  position:relative;
-  margin:14px 0 4px;
-  padding:17px 18px 16px;
-  background:linear-gradient(145deg,rgba(255,250,239,.92),rgba(231,219,194,.88));
-  border:1px solid #b6a27c;
-  outline:1px solid rgba(182,162,124,.38);
-  outline-offset:4px;
-  box-shadow:0 3px 10px rgba(55,43,25,.10),inset 0 0 0 3px rgba(255,255,255,.28);
-}
-#turkiye .placeholder-story h3,
-#dunya .placeholder-story h3{margin:7px 0 8px}
-#turkiye .placeholder-story p,
-#dunya .placeholder-story p{line-height:1.75}
-@media(max-width:760px){
-  #turkiye .placeholder-story,
-  #dunya .placeholder-story{padding:14px 15px;margin:12px 4px 4px}
-}
-
