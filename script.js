@@ -709,7 +709,7 @@ async function loadPublishedDate(dateValue){
             const article=document.createElement("article");article.className="reader-story";
             const category=document.createElement("span");category.className="mini-label";category.textContent=story.category||"OKUR KATKISI";
             const heading=document.createElement("h3");heading.textContent=story.title;
-            const byline=document.createElement("p");byline.className="reader-byline";byline.textContent=(story.nickname||"Bir okur")+" • "+(story.user_id?"ÜYE":"MİSAFİR OKUR")+" • "+new Date(story.created_at).toLocaleDateString("tr-TR");
+            const byline=document.createElement("p");byline.className="reader-byline";const author=document.createElement("span");author.className="reader-author-name";author.textContent=story.nickname||"Bir okur";const role=document.createElement("span");role.className=story.user_id?"reader-author-role is-member":"reader-author-role is-guest";role.textContent=story.user_id?"ÜYE":"MİSAFİR";const date=document.createElement("time");date.className="reader-story-date";date.dateTime=story.created_at||"";date.textContent=new Date(story.created_at).toLocaleDateString("tr-TR");byline.append(author,role,date);
             const body=document.createElement("p");body.textContent=story.body;
             article.append(category,heading,byline,body);cards.append(article);
           });
