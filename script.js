@@ -737,11 +737,15 @@ async function loadPublishedDate(dateValue){
       galleryItems.forEach(item=>{
         const card=document.createElement("article");card.className="member-gallery-card";
         const img=document.createElement("img");img.className="gallery-photo";img.src=visualUrlById.get(item.id);img.alt=item.caption||"Üye fotoğraf paylaşımı";img.loading="lazy";
+        const authorLine=document.createElement("div");authorLine.className="member-gallery-author";
+        const avatarUrl=avatarByUser.get(item.user_id);
+        if(avatarUrl){const avatar=document.createElement("img");avatar.className="reader-member-avatar";avatar.src=avatarUrl;avatar.alt="Üye profil fotoğrafı";authorLine.append(avatar);}
         const name=document.createElement("h3");name.textContent=item.display_name||"Üye";
         const role=document.createElement("span");role.className="reader-author-role is-member";role.textContent="ÜYE";
+        authorLine.append(name,role);
         const caption=document.createElement("p");caption.textContent=item.caption||"";
         const date=document.createElement("time");date.dateTime=item.created_at||"";date.textContent=new Date(item.created_at).toLocaleDateString("tr-TR");
-        card.append(img,name,role);if(item.caption){card.append(caption);}card.append(date);gallery.append(card);
+        card.append(img,authorLine);if(item.caption){card.append(caption);}card.append(date);gallery.append(card);
       });
     }
     const hintNode=document.getElementById("calendar-hint");
