@@ -578,18 +578,6 @@ body{position:relative;background:#756b58}
 }
 
 
-/* Zafer gazetesi: sayfanın kenarlarını koru, dıştaki açık fonu kırp */
-.archive-wall .clip-d{
-  width:39vh!important;
-  height:52vh!important;
-  object-fit:fill!important;
-  clip-path:inset(3% 3% 3% 3%);
-}
-@media(max-width:760px){
-  .archive-wall .clip-d{
-    width:45vw!important;
-    height:60vw!important;
-    object-fit:fill!important;
-    clip-path:inset(3% 3% 3% 3%);
-  }
-}
+
+/* Son Posta kupürü: mevcut konum ve ölçü korunur, gazetenin tamamı görünür. */
+.archive-wall .clip-d{object-fit:contain!important;}
