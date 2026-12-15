@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
 const $=s=>document.querySelector(s), statusEl=$("#admin-status"), content=$("#admin-content"), workspace=$("#admin-workspace"), logout=$("#logout");
-const state={tab:"events",issues:[],events:[],sources:[],people:[],submissions:[],profiles:[],eventSourceLinks:[],automationRuns:[],archiveItems:[],editorialContent:[],dailyContent:[],user:null};
+const state={tab:"events",issues:[],events:[],sources:[],people:[],submissions:[],profiles:[],visuals:[],eventSourceLinks:[],automationRuns:[],archiveItems:[],editorialContent:[],dailyContent:[],user:null};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateTR=v=>v?new Date(v+"T12:00:00").toLocaleDateString("tr-TR"): "Tarih yok";
 const eventYear=x=>{const m=String(x.body||"").match(/(?:MÖ\s*)?(\d{1,4})\s*yılında/i);return m?(String(x.body).match(/MÖ\s*\d{1,4}\s*yılında/i)?.[0]||m[1]):"Yıl ayrıca belirtilmemiş";};
@@ -21,20 +21,21 @@ async function refresh(){
   supabase.from("historical_people").select("*").order("event_date",{ascending:false}),
   supabase.from("reader_submissions").select("*").order("created_at",{ascending:false}),
   supabase.from("member_profiles").select("*").order("created_at",{ascending:false}),
+  supabase.from("member_visual_submissions").select("*").order("created_at",{ascending:false}),
   supabase.from("event_sources").select("*"),
   supabase.from("automation_runs").select("*").order("started_at",{ascending:false}).limit(10),
   supabase.from("archive_items").select("*").order("created_at",{ascending:false}),
   supabase.from("newspaper_content").select("*").order("updated_at",{ascending:false}),
   supabase.from("daily_content").select("*").order("content_date",{ascending:false}).order("sort_order",{ascending:true})
  ]);
- const keys=["issues","events","sources","people","submissions","profiles","eventSourceLinks","automationRuns","archiveItems","editorialContent","dailyContent"];
+ const keys=["issues","events","sources","people","submissions","profiles","visuals","eventSourceLinks","automationRuns","archiveItems","editorialContent","dailyContent"];
  for(let i=0;i<jobs.length;i++){if(jobs[i].error){say("Veriler yüklenirken hata: "+jobs[i].error.message,true);return;}state[keys[i]]=jobs[i].data||[];}
  render();
 }
 function tabs(){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));}
 function render(){
  tabs();
- if(state.tab==="issues")renderIssues();if(state.tab==="events")renderEvents();if(state.tab==="sources")renderSources();if(state.tab==="people")renderPeople();if(state.tab==="submissions")renderSubmissions();if(state.tab==="members")renderMembers();if(state.tab==="dailyContent")renderDailyContent();if(state.tab==="specialDays")renderSpecialDays();if(state.tab==="automation")renderAutomation();if(state.tab==="promotion")renderPromotion();if(state.tab==="archive")renderArchive();if(state.tab==="editorial")renderEditorial();if(state.tab==="slice")renderSlice();
+ if(state.tab==="issues")renderIssues();if(state.tab==="events")renderEvents();if(state.tab==="sources")renderSources();if(state.tab==="people")renderPeople();if(state.tab==="submissions")renderSubmissions();if(state.tab==="visuals")renderVisuals();if(state.tab==="members")renderMembers();if(state.tab==="dailyContent")renderDailyContent();if(state.tab==="specialDays")renderSpecialDays();if(state.tab==="automation")renderAutomation();if(state.tab==="promotion")renderPromotion();if(state.tab==="archive")renderArchive();if(state.tab==="editorial")renderEditorial();if(state.tab==="slice")renderSlice();
 }
 function issueOptions(selected=""){return '<option value="">Sayıya bağlama (isteğe bağlı)</option>'+state.issues.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(dateTR(x.issue_date))+' — '+esc(x.title)+'</option>').join("");}
 function sourceOptions(selected=""){return '<option value="">Kaynak seç (isteğe bağlı)</option>'+state.sources.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(x.institution)+(x.source_title?" — "+esc(x.source_title):"")+'</option>').join("");}
@@ -72,6 +73,17 @@ function renderSubmissions(){
  $("#submission-origin-filter").addEventListener("change",draw);$("#submission-status-filter").addEventListener("change",draw);draw();
 }
 
+async function renderVisuals(){
+ const rows=state.visuals||[];
+ const cards=await Promise.all(rows.map(async x=>{
+  const {data}=await supabase.storage.from("member-visuals").createSignedUrl(x.image_path,3600);
+  const profile=state.profiles.find(p=>p.user_id===x.user_id);
+  const title=x.visual_type==="avatar"?"Profil fotoğrafı":"Üye fotoğraf paylaşımı";
+  const status=x.status==="approved"?"Yayında":x.status==="rejected"?"Reddedildi":"Onay bekliyor";
+  return '<article class="admin-card"><h3>'+title+'</h3>'+(data?.signedUrl?'<img src="'+esc(data.signedUrl)+'" alt="" style="display:block;width:min(100%,360px);max-height:280px;object-fit:contain;background:#e5d8bd;margin:8px 0">':'<p>Görsel önizlemesi açılamadı.</p>')+'<p><strong>'+esc(x.display_name||profile?.nickname||"Üye")+'</strong> • '+esc(profile?.email||"")+'</p><p>'+esc(x.caption||"Profil fotoğrafı")+'</p><p>'+new Date(x.created_at).toLocaleString("tr-TR")+' • '+status+'</p><div class="actions">'+(x.status!=="approved"?'<button data-visual-review="'+x.id+'" data-status="approved">Onayla ve yayımla</button>':'')+(x.status!=="rejected"?'<button class="secondary" data-visual-review="'+x.id+'" data-status="rejected">Reddet / yayından kaldır</button>':'<button data-visual-review="'+x.id+'" data-status="approved">Yeniden onayla</button>')+'<button class="danger" data-visual-delete="'+x.id+'">Sil</button></div></article>';
+ })).then(items=>items.join(""));
+ workspace.innerHTML='<section class="admin-panel"><h2>Üye görsel paylaşımları • Yönetici onayı</h2><p class="admin-note">Profil fotoğrafları ve üye fotoğraf paylaşımları, onaylanana kadar ziyaretçilere gösterilmez. Onaylanan fotoğraflar Mürekkebin İzinde bölümünün altında yayımlanır.</p><p><strong>Bekleyen:</strong> '+rows.filter(x=>x.status==="pending").length+' • <strong>Yayında:</strong> '+rows.filter(x=>x.status==="approved").length+' • <strong>Reddedilen:</strong> '+rows.filter(x=>x.status==="rejected").length+'</p><div class="admin-list">'+(cards||'<div class="admin-empty">Henüz üye görsel başvurusu yok.</div>')+'</div></section>';
+}
 function renderMembers(){
  const counts=new Map();state.submissions.forEach(s=>{if(s.user_id)counts.set(s.user_id,(counts.get(s.user_id)||0)+1);});
  const cards=state.profiles.map(p=>'<article class="admin-card"><h3>'+esc(p.nickname)+'</h3><p><strong>ÜYE</strong> • '+esc(p.email||"E-posta yok")+'</p><p>Gönderi sayısı: '+(counts.get(p.user_id)||0)+' • Üyelik: '+new Date(p.created_at).toLocaleDateString("tr-TR")+'</p><label>Yazar rumuzu</label><input data-profile-nickname="'+p.user_id+'" maxlength="40" value="'+esc(p.nickname)+'" style="width:100%;padding:9px;background:#fffaf0;border:1px solid #b5a17a"><div class="actions"><button data-save-profile="'+p.user_id+'">Rumuzu kaydet</button></div></article>').join("");
@@ -247,6 +259,25 @@ workspace.addEventListener("click",async e=>{
  if(b.dataset.toggleEvent){const row=state.events.find(x=>String(x.id)===String(b.dataset.toggleEvent));if(!row||row.verification_status!=="verified"){say("Olay yayımlanmadan önce doğrulanmalıdır.",true);return;}const {error}=await supabase.from("historical_events").update({is_published:b.dataset.published==="true"}).eq("id",Number(b.dataset.toggleEvent));if(error){say(error.message,true);return;}await audit("publication_change","historical_events",Number(b.dataset.toggleEvent),{is_published:b.dataset.published==="true"});await refresh();return;}
  if(b.dataset.toggleEditorial){const {error}=await supabase.from("newspaper_content").update({status:b.dataset.status,published_at:b.dataset.status==="published"?new Date().toISOString():null}).eq("id",Number(b.dataset.toggleEditorial));if(error){say(error.message,true);return;}await audit("publication_change","newspaper_content",Number(b.dataset.toggleEditorial),{status:b.dataset.status});await refresh();return;}
  if(b.dataset.saveProfile){const input=workspace.querySelector('[data-profile-nickname="'+b.dataset.saveProfile+'"]');const nickname=input?.value.trim()||"";if(nickname.length<2||nickname.length>40){say("Rumuz 2–40 karakter olmalı.",true);return;}const {error}=await supabase.from("member_profiles").update({nickname,updated_at:new Date().toISOString()}).eq("user_id",b.dataset.saveProfile);if(error){say("Rumuz kaydedilemedi: "+error.message,true);return;}say("Üye rumuzu güncellendi; eski yazılar aynı üyeye bağlı kaldı.");await refresh();return;}
+ if(b.dataset.visualReview){
+  const id=Number(b.dataset.visualReview),status=b.dataset.status;
+  const {data,error}=await supabase.from("member_visual_submissions").update({status,reviewed_at:new Date().toISOString()}).eq("id",id).select("id,status").maybeSingle();
+  if(error||!data){say("Görsel durumu güncellenemedi: "+(error?.message||"Kayıt bulunamadı."),true);return;}
+  await audit("review_member_visual","member_visual_submissions",id,{status});
+  say(status==="approved"?"Görsel onaylandı ve yayımlanacak.":"Görsel reddedildi veya yayından kaldırıldı.");
+  await refresh();return;
+ }
+ if(b.dataset.visualDelete){
+  const id=Number(b.dataset.visualDelete),item=state.visuals.find(x=>x.id===id);
+  if(!item)return;
+  if(!confirm("Bu görsel başvurusunu ve yüklenen dosyayı kalıcı olarak silmek istiyor musunuz?"))return;
+  const {error:storageError}=await supabase.storage.from("member-visuals").remove([item.image_path]);
+  if(storageError){say("Görsel dosyası silinemedi: "+storageError.message,true);return;}
+  const {error}=await supabase.from("member_visual_submissions").delete().eq("id",id);
+  if(error){say("Görsel kaydı silinemedi: "+error.message,true);return;}
+  await audit("delete_member_visual","member_visual_submissions",id,{visual_type:item.visual_type});
+  say("Görsel ve dosyası silindi.");await refresh();return;
+ }
  if(b.dataset.submission){e.preventDefault();b.disabled=true;const originalText=b.textContent;b.textContent="İşleniyor…";try{const {data,error}=await supabase.from("reader_submissions").update({status:b.dataset.status}).eq("id",Number(b.dataset.submission)).select("id,status").maybeSingle();if(error)throw error;if(!data)throw new Error("Başvuru güncellenemedi; kayıt bulunamadı veya yönetici izni uygulanmadı.");await audit("review_submission","reader_submissions",Number(b.dataset.submission),{status:b.dataset.status});say(data.status==="approved"?"Başvuru onaylandı; gazete sayfasında yayımlanabilir.":"Başvuru reddedildi.");await refresh();}catch(err){say("Başvuru işlemi başarısız: "+(err?.message||"Beklenmeyen hata"),true);}finally{b.disabled=false;b.textContent=originalText;}return;}
 });
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{state.tab=b.dataset.tab;render();}));
