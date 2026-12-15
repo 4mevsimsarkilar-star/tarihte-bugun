@@ -379,11 +379,12 @@ async function loadPublishedDate(dateValue){
     const issueResult=await db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle();
     if(issueResult.error)console.warn("Sayı bilgisi yüklenemedi:",issueResult.error);
     const issue=issueResult.data||null;
-    const [eventResult,peopleResult,archiveResult,readerResult,editorialResult,periodHistoryResult,dailyContentResult,specialDayResult]=await Promise.all([
+    const [eventResult,peopleResult,archiveResult,readerResult,memberVisualResult,editorialResult,periodHistoryResult,dailyContentResult,specialDayResult]=await Promise.all([
       db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).order("created_at",{ascending:true}),
       db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name"),
       issue ? db.from("archive_items").select("id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null}),
       db.from("reader_submissions").select("id,nickname,title,body,category,created_at,user_id").eq("status","approved").order("created_at",{ascending:false}),
+      db.from("member_visual_submissions").select("id,user_id,visual_type,image_path,display_name,caption,created_at").eq("status","approved").order("created_at",{ascending:false}),
       db.from("newspaper_content").select("id,section_key,title,body,source_url").eq("status","published").order("published_at",{ascending:false}),
       db.from("period_history_events").select("id,day_month,event_year,event_text,source_url,source_name").eq("day_month",dateValue.slice(5)).order("event_year",{ascending:true}).limit(100),
       db.from("daily_content").select("id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("content_date",dateValue).eq("status","published").neq("section_key","special_day").order("sort_order",{ascending:true}),
@@ -393,12 +394,13 @@ async function loadPublishedDate(dateValue){
     if(peopleResult.error)console.warn("Kişi kayıtları yüklenemedi:",peopleResult.error);
     if(archiveResult.error)console.warn("Arşiv görseli yüklenemedi:",archiveResult.error);
     if(readerResult.error)console.warn("Okur katkıları yüklenemedi:",readerResult.error);
+    if(memberVisualResult.error)console.warn("Üye görsel paylaşımları yüklenemedi:",memberVisualResult.error);
     if(editorialResult.error)console.warn("Gazete içerikleri yüklenemedi:",editorialResult.error);
     if(periodHistoryResult.error)console.warn("Yıllık tarih arşivi yüklenemedi:",periodHistoryResult.error);
     if(dailyContentResult.error)console.warn("Günlük köşeler yüklenemedi:",dailyContentResult.error);
     if(specialDayResult.error)console.warn("Özel günler yüklenemedi:",specialDayResult.error);
     let events=eventResult.data||[];
-    const people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
+    const people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], memberVisuals=memberVisualResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
     activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
     renderSpecialCountdown(specialDayItems,dateValue);
     const eventIds=events.map(e=>e.id);
@@ -684,6 +686,13 @@ async function loadPublishedDate(dateValue){
     const sliceNode=document.getElementById("editorial-slice");
     if(headlineNode&&headlineItem){headlineNode.hidden=false;headlineNode.querySelector("h2").textContent=headlineItem.title;headlineNode.querySelector("p:not(.kicker)").textContent=headlineItem.body;}
     if(sliceNode&&sliceItem){sliceNode.hidden=false;sliceNode.querySelector("h2").textContent=sliceItem.title;sliceNode.querySelector("p:not(.kicker)").textContent=sliceItem.body;}
+    const visualUrlById=new Map();
+    await Promise.all(memberVisuals.map(async visual=>{
+      const {data,error}=await db.storage.from("member-visuals").createSignedUrl(visual.image_path,3600);
+      if(!error&&data?.signedUrl)visualUrlById.set(visual.id,data.signedUrl);
+    }));
+    const avatarByUser=new Map();
+    memberVisuals.filter(v=>v.visual_type==="avatar").forEach(v=>{if(!avatarByUser.has(v.user_id))avatarByUser.set(v.user_id,visualUrlById.get(v.id));});
     const readerList=document.getElementById("reader-public-list");
     if(readerList){
       readerList.replaceChildren();
@@ -709,7 +718,7 @@ async function loadPublishedDate(dateValue){
             const article=document.createElement("article");article.className="reader-story";
             const category=document.createElement("span");category.className="mini-label";category.textContent=story.category||"OKUR KATKISI";
             const heading=document.createElement("h3");heading.textContent=story.title;
-            const byline=document.createElement("p");byline.className="reader-byline";const author=document.createElement("span");author.className="reader-author-name";author.textContent=story.nickname||"Bir okur";const role=document.createElement("span");role.className=story.user_id?"reader-author-role is-member":"reader-author-role is-guest";role.textContent=story.user_id?"ÜYE":"MİSAFİR";const date=document.createElement("time");date.className="reader-story-date";date.dateTime=story.created_at||"";date.textContent=new Date(story.created_at).toLocaleDateString("tr-TR");byline.append(author,role,date);
+            const byline=document.createElement("p");byline.className="reader-byline";const author=document.createElement("span");author.className="reader-author-name";author.textContent=story.nickname||"Bir okur";const role=document.createElement("span");role.className=story.user_id?"reader-author-role is-member":"reader-author-role is-guest";role.textContent=story.user_id?"ÜYE":"MİSAFİR";const date=document.createElement("time");date.className="reader-story-date";date.dateTime=story.created_at||"";date.textContent=new Date(story.created_at).toLocaleDateString("tr-TR");if(story.user_id&&avatarByUser.get(story.user_id)){const avatar=document.createElement("img");avatar.className="reader-member-avatar";avatar.src=avatarByUser.get(story.user_id);avatar.alt="Üye profil fotoğrafı";byline.append(avatar);}byline.append(author,role,date);
             const body=document.createElement("p");body.textContent=story.body;
             article.append(category,heading,byline,body);cards.append(article);
           });
@@ -719,6 +728,21 @@ async function loadPublishedDate(dateValue){
         filter.addEventListener("change",renderReaderArchive);
         controls.append(mode,filter);readerList.append(controls,cards);renderReaderArchive();
       }
+    }
+    const gallery=document.getElementById("member-gallery-public");
+    if(gallery){
+      gallery.replaceChildren();
+      const galleryItems=memberVisuals.filter(v=>v.visual_type==="gallery"&&visualUrlById.has(v.id));
+      if(!galleryItems.length){const empty=document.createElement("p");empty.className="member-gallery-empty";empty.textContent="Henüz yönetici onayından geçmiş üye fotoğrafı yok.";gallery.append(empty);}
+      galleryItems.forEach(item=>{
+        const card=document.createElement("article");card.className="member-gallery-card";
+        const img=document.createElement("img");img.className="gallery-photo";img.src=visualUrlById.get(item.id);img.alt=item.caption||"Üye fotoğraf paylaşımı";img.loading="lazy";
+        const name=document.createElement("h3");name.textContent=item.display_name||"Üye";
+        const role=document.createElement("span");role.className="reader-author-role is-member";role.textContent="ÜYE";
+        const caption=document.createElement("p");caption.textContent=item.caption||"";
+        const date=document.createElement("time");date.dateTime=item.created_at||"";date.textContent=new Date(item.created_at).toLocaleDateString("tr-TR");
+        card.append(img,name,role);if(item.caption){card.append(caption);}card.append(date);gallery.append(card);
+      });
     }
     const hintNode=document.getElementById("calendar-hint");
     if(hintNode)hintNode.textContent=issue||events.length||people.length?fmtDate+" tarihli arşiv kayıtları görüntüleniyor.":"Bu tarih için henüz arşiv kaydı bulunmuyor.";
