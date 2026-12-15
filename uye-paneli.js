@@ -1,23 +1,99 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
-const status=document.getElementById("member-status");let currentUser=null;
+const status=document.getElementById("member-status");let currentUser=null,currentProfile=null;
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const statusLabel=value=>value==="approved"?"Yönetici onayladı":value==="rejected"?"Onaylanmadı": "Yönetici incelemesinde";
+async function loadMyVisuals(){
+ const box=document.getElementById("my-visual-submissions");
+ const {data:rows,error}=await db.from("member_visual_submissions").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+ if(error){box.textContent="Görsel kayıtlarınız yüklenemedi: "+error.message;return;}
+ const approvedAvatar=(rows||[]).find(x=>x.visual_type==="avatar"&&x.status==="approved");
+ const preview=document.getElementById("member-avatar-preview");
+ if(approvedAvatar){
+  const {data}=await db.storage.from("member-visuals").createSignedUrl(approvedAvatar.image_path,3600);
+  if(data?.signedUrl){preview.src=data.signedUrl;preview.hidden=false;}
+ }
+ box.replaceChildren();
+ const gallery=(rows||[]).filter(x=>x.visual_type==="gallery");
+ if(!gallery.length){box.textContent="Henüz fotoğraf paylaşımınız yok.";return;}
+ const list=document.createElement("div");list.className="member-visual-list";
+ for(const item of gallery){
+  const card=document.createElement("article");card.className="member-visual-item";
+  const {data}=await db.storage.from("member-visuals").createSignedUrl(item.image_path,3600);
+  if(data?.signedUrl){const img=document.createElement("img");img.src=data.signedUrl;img.alt=item.caption||"Paylaştığınız fotoğraf";card.append(img);}
+  const caption=document.createElement("p");caption.textContent=item.caption;card.append(caption);
+  const state=document.createElement("p");state.textContent=statusLabel(item.status);card.append(state);
+  if(item.status!=="approved"){
+   const remove=document.createElement("button");remove.type="button";remove.textContent="Paylaşımı sil";remove.addEventListener("click",async()=>{
+    if(!confirm("Bu görsel başvurusunu silmek istiyor musunuz?"))return;
+    const {error:storageError}=await db.storage.from("member-visuals").remove([item.image_path]);
+    if(storageError){status.textContent="Dosya silinemedi: "+storageError.message;return;}
+    const {error:rowError}=await db.from("member_visual_submissions").delete().eq("id",item.id);
+    if(rowError){status.textContent="Kayıt silinemedi: "+rowError.message;return;}
+    await loadMyVisuals();
+   });card.append(remove);
+  }
+  list.append(card);
+ }
+ box.append(list);
+}
+async function sendVisual(type,file,caption,statusNode,button){
+ if(!currentUser||!currentProfile)throw new Error("Üye hesabı yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
+ if(!file)throw new Error("Lütfen bir fotoğraf seçin.");
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Yalnızca JPG, PNG veya WEBP dosyaları kabul edilir.");
+ if(file.size>5*1024*1024)throw new Error("Fotoğraf boyutu 5 MB sınırını aşamaz.");
+ const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+ const path=currentUser.id+"/"+type+"/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;
+ button.disabled=true;statusNode.textContent="Fotoğraf yükleniyor…";
+ try{
+  const {error:uploadError}=await db.storage.from("member-visuals").upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError)throw uploadError;
+  const {error:insertError}=await db.from("member_visual_submissions").insert({
+   user_id:currentUser.id,visual_type:type,image_path:path,display_name:currentProfile.nickname||"Üye",caption:caption||"",status:"pending"
+  });
+  if(insertError){await db.storage.from("member-visuals").remove([path]);throw insertError;}
+  statusNode.textContent=type==="avatar"?"Profil fotoğrafınız yönetici onayına gönderildi.":"Fotoğrafınız ve açıklaması yönetici onayına gönderildi.";
+  await loadMyVisuals();
+ }finally{button.disabled=false;}
+}
 async function load(){
  const {data:{user},error}=await db.auth.getUser();
  if(error||!user){status.textContent="Üye panelini görmek için giriş yapmalısınız.";setTimeout(()=>location.replace("auth.html"),900);return;}
  document.getElementById("member-email").textContent=user.email||"";currentUser=user;
  let {data:profile}=await db.from("member_profiles").select("*").eq("user_id",user.id).maybeSingle();
- if(!profile){const nickname=(user.user_metadata?.nickname||user.email?.split("@")[0]||"Okur").slice(0,40);const created=await db.from("member_profiles").insert({user_id:user.id,email:user.email,nickname}).select().single();profile=created.data;}
+ if(!profile){
+  const nickname=(user.user_metadata?.nickname||user.email?.split("@")[0]||"Okur").slice(0,40);
+  const created=await db.from("member_profiles").insert({user_id:user.id,email:user.email,nickname}).select().single();
+  if(created.error){status.textContent="Üye profili oluşturulamadı: "+created.error.message;return;}
+  profile=created.data;
+ }
+ currentProfile=profile;
  document.getElementById("member-nickname").value=profile?.nickname||"";
  const {data:roles}=await db.from("user_roles").select("role").eq("user_id",user.id);
  if(roles?.some(x=>x.role==="admin")){document.getElementById("member-role").textContent="Üyelik: Yönetici hesabı";}
  const {data:rows,error:rowsError}=await db.from("reader_submissions").select("id,title,category,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
  const box=document.getElementById("my-submissions");
  if(rowsError){box.textContent="Gönderiler yüklenemedi: "+rowsError.message;return;}
- if(!rows?.length){box.textContent="Henüz hesabınızla ilişkilendirilmiş bir gönderiniz yok.";return;}
- box.innerHTML=rows.map(x=>'<article class="member-submission"><h3>'+esc(x.title)+'</h3><p>'+esc(x.category||"Okur katkısı")+' • '+new Date(x.created_at).toLocaleDateString("tr-TR")+' • '+(x.status==="approved"?"Yayımlandı":x.status==="rejected"?"Uygun bulunmadı":"Editör incelemesinde")+'</p></article>').join("");
+ if(!rows?.length){box.textContent="Henüz hesabınızla ilişkilendirilmiş bir gönderiniz yok.";}
+ else box.innerHTML=rows.map(x=>'<article class="member-submission"><h3>'+esc(x.title)+'</h3><p>'+esc(x.category||"Okur katkısı")+' • '+new Date(x.created_at).toLocaleDateString("tr-TR")+' • '+(x.status==="approved"?"Yayımlandı":x.status==="rejected"?"Uygun bulunmadı":"Editör incelemesinde")+'</p></article>').join("");
+ await loadMyVisuals();
  status.textContent="Hoş geldiniz. Üye hesabınız açık.";
 }
-document.getElementById("save-nickname").addEventListener("click",async()=>{if(!currentUser)return;const nickname=document.getElementById("member-nickname").value.trim();const out=document.getElementById("nickname-status");if(nickname.length<2||nickname.length>40){out.textContent="Rumuz 2–40 karakter olmalı.";return;}const {error}=await db.from("member_profiles").upsert({user_id:currentUser.id,email:currentUser.email,nickname,updated_at:new Date().toISOString()});if(error){out.textContent="Kaydedilemedi: "+error.message;return;}out.textContent="Rumuz kaydedildi. Eski ve yeni yazılarınız aynı yazar arşivinde kalır.";});
+document.getElementById("save-nickname").addEventListener("click",async()=>{
+ if(!currentUser)return;const nickname=document.getElementById("member-nickname").value.trim(),out=document.getElementById("nickname-status");
+ if(nickname.length<2||nickname.length>40){out.textContent="Rumuz 2–40 karakter olmalı.";return;}
+ const {error}=await db.from("member_profiles").upsert({user_id:currentUser.id,email:currentUser.email,nickname,updated_at:new Date().toISOString()});
+ if(error){out.textContent="Kaydedilemedi: "+error.message;return;}
+ currentProfile={...currentProfile,nickname};out.textContent="Rumuz kaydedildi. Eski ve yeni yazılarınız aynı yazar arşivinde kalır.";
+});
+document.getElementById("member-avatar-form").addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget,button=form.querySelector("button"),file=document.getElementById("member-avatar-file").files[0],out=document.getElementById("member-avatar-status");
+ try{await sendVisual("avatar",file,"",out,button);form.reset();}catch(err){out.textContent="Profil fotoğrafı gönderilemedi: "+(err.message||"Bir hata oluştu.");}
+});
+document.getElementById("member-gallery-form").addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget,button=form.querySelector("button"),file=document.getElementById("member-gallery-file").files[0],caption=document.getElementById("member-gallery-caption").value.trim(),out=document.getElementById("member-gallery-status");
+ if(caption.length<3){out.textContent="Lütfen fotoğraf için en az 3 karakterlik bir açıklama yazın.";return;}
+ try{await sendVisual("gallery",file,caption,out,button);form.reset();}catch(err){out.textContent="Fotoğraf gönderilemedi: "+(err.message||"Bir hata oluştu.");}
+});
 document.getElementById("member-logout").addEventListener("click",async()=>{await db.auth.signOut();location.replace("index.html");});
 load();
