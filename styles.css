@@ -582,3 +582,21 @@ body{position:relative;background:#756b58}
 /* Son Posta kupürü: mevcut konum ve ölçü korunur, gazetenin tamamı görünür. */
 .archive-wall .clip-d{object-fit:contain!important;mix-blend-mode:multiply;}
 
+
+
+/* Üyelere özel görsel paylaşım vitrini */
+.member-gallery-section{margin:22px 0 30px;padding:22px 24px;background:#e5d8bd;border:1px solid #a99570}
+.member-gallery-heading{max-width:760px;margin-bottom:18px}
+.member-gallery-heading h2{font:700 30px "Playfair Display";margin:4px 0 8px;color:#29251f}
+.member-gallery-heading p:not(.kicker){font-size:14px;color:#5e5446;margin:5px 0}
+.member-gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.member-gallery-card{min-width:0;padding:12px;background:#f8f0df;border:1px solid #c9b894}
+.member-gallery-card img.gallery-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#e1d3b7;border:1px solid #c9b894}
+.member-gallery-card h3{font:700 16px "Playfair Display";margin:9px 0 2px}
+.member-gallery-card p{font-size:13px;line-height:1.6;margin:5px 0;color:#514737;overflow-wrap:anywhere}
+.member-gallery-card time{font-size:11px;color:#78694f}
+.member-gallery-empty{grid-column:1/-1;padding:20px;text-align:center;background:#eee3c9;border:1px dashed #b5a17a;color:#716757}
+.reader-byline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.reader-member-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;object-fit:cover;border:1px solid #a99570;background:#e5d8bd}
+.reader-author-name{font-weight:700}
+@media(max-width:760px){.member-gallery-section{padding:18px}.member-gallery-heading h2{font-size:25px}.member-gallery-grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}}
