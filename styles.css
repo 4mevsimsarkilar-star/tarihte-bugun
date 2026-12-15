@@ -80,23 +80,23 @@
 .columns .column-section .news-card .date-chip{
   display:block;margin:0 0 15px;padding:6px 10px;
   border-left:3px solid #783d2e;background:#e8dcc2;
-  color:#783d2e;font:700 11px/1.35 "Source Serif 4",serif;letter-spacing:1.2px;
+  color:#783d2e;font:700 9px/1.35 "Source Serif 4",serif;letter-spacing:1.1px;
 }
-.columns .column-section .news-card h3{font:700 28px/1.25 "Playfair Display",serif;margin:0 0 14px;color:#29251f}
-.columns .column-section .news-card p{font:17px/1.7 "Source Serif 4",Georgia,serif;margin:0 0 14px;color:#594f40}
+.columns .column-section .news-card h3{font:700 18px/1.25 "Playfair Display",serif;margin:0 0 9px;color:#29251f}
+.columns .column-section .news-card p{font:13px/1.65 "Source Serif 4",Georgia,serif;margin:0 0 10px;color:#594f40}
 .columns .column-section .news-card .event-sources{margin-top:16px}
-.columns .column-section .news-card .event-sources-toggle{min-height:38px;padding:7px 12px;font-size:14px;gap:8px}
-.columns .column-section .news-card .event-sources-count{min-width:22px;height:22px;font-size:11px}
-.columns .column-section .news-card .event-source-link{font-size:12px}
+.columns .column-section .news-card .event-sources-toggle{min-height:38px;padding:7px 12px;font-size:11px;gap:7px}
+.columns .column-section .news-card .event-sources-count{min-width:22px;height:22px;font-size:10px}
+.columns .column-section .news-card .event-source-link{font-size:10px}
 .columns .column-section .news-card .share-actions{margin-top:14px}
-.columns .column-section .news-card .share-link{width:auto;height:auto;min-width:0;padding:5px 10px;font-size:12px}
+.columns .column-section .news-card .share-link{width:auto;height:auto;min-width:0;padding:5px 10px;font-size:10px}
 @media(max-width:760px){
   .columns .column-section .news-viewport{height:620px;max-height:70vh;min-height:420px;padding:0 9px 10px}
   .columns .column-section .news-card{padding:15px 13px}
-  .columns .column-section .news-card h3{font-size:22px}
-  .columns .column-section .news-card p{font-size:15px}
-  .columns .column-section .news-card .date-chip{font-size:11px}
-  .columns .column-section .news-card .event-sources-toggle{font-size:14px}
+  .columns .column-section .news-card h3{font-size:17px}
+  .columns .column-section .news-card p{font-size:12px}
+  .columns .column-section .news-card .date-chip{font-size:9px}
+  .columns .column-section .news-card .event-sources-toggle{font-size:10px}
 }
 
 /* Tarihin İnsanları artık kapalı ve dar bir açılır kutu */
