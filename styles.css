@@ -582,9 +582,3 @@ body{position:relative;background:#756b58}
 /* Son Posta kupürü: mevcut konum ve ölçü korunur, gazetenin tamamı görünür. */
 .archive-wall .clip-d{object-fit:contain!important;mix-blend-mode:multiply;}
 
-
-/* Zemindeki beyaz arşiv kâğıdının üzerine klasik, mürekkep damlalı dolma kalem. */
-.archive-wall{isolation:isolate}
-.archive-wall::after{z-index:1}
-.archive-pen{position:absolute;z-index:2;right:4.5vw;top:49vh;width:clamp(76px,10vw,142px);height:auto;overflow:visible;transform:rotate(31deg);filter:drop-shadow(5px 8px 6px rgba(20,14,7,.48));opacity:.96;pointer-events:none}
-@media(max-width:760px){.archive-pen{right:5vw;top:57vh;width:clamp(58px,17vw,92px);transform:rotate(31deg)}}
