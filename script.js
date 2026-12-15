@@ -592,10 +592,7 @@ async function loadPublishedDate(dateValue){
         if(withShare){card.append(makeQuickShare(ev.headline,ev.body,"event-"+ev.id));}return card;
       };
       records.forEach(ev=>track.append(makeCard(ev)));
-      if(records.length>1){
-        records.forEach(ev=>{const clone=makeCard(ev,false);clone.setAttribute("aria-hidden","true");track.append(clone);});
-        track.style.setProperty("--news-duration",Math.max(32,records.length*12)+"s");
-      }else track.classList.add("is-static");
+      track.classList.add("is-static");
       viewport.append(track);
       const resume=document.createElement("button");resume.type="button";resume.className="news-resume";resume.textContent="Otomatik akışa dön";resume.hidden=true;
       viewport.addEventListener("scroll",()=>{
