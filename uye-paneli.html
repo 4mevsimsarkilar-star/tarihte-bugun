@@ -1,4 +1,39 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Üye Paneli | Tarihte Bugün</title><link rel="stylesheet" href="styles.css"><style>
 .member-wrap{max-width:900px;margin:42px auto;padding:28px;background:#f5ecd9;border:1px solid #a99570}.member-wrap h1{font:700 34px 'Playfair Display',serif}.member-card{margin:18px 0;padding:18px;background:#fffaf0;border:1px solid #c9b995}.member-card h2{font:600 22px 'Playfair Display',serif}.member-actions{display:flex;gap:10px;flex-wrap:wrap}.member-actions a,.member-actions button{padding:10px 15px;background:#783d2e;color:#fff4df;text-decoration:none;border:0;cursor:pointer}.member-status{color:#783d2e;min-height:24px}.member-submission{border-top:1px solid #d8c9aa;padding:12px 0}.member-submission h3{margin:4px 0}
-</style></head><body><div class="paper"><main class="member-wrap"><p class="kicker">TARİHTE BUGÜN • OKUR ALANI</p><h1>Üye Paneli</h1><p id="member-status" class="member-status">Hesap bilgileri yükleniyor…</p><section class="member-card"><h2>Hesabım</h2><p id="member-email"></p><p id="member-role">Üyelik: Okur hesabı</p><label for="member-nickname">Yazar rumuzunuz</label><input id="member-nickname" maxlength="40" style="padding:10px;width:min(100%,360px);background:#fffaf0;border:1px solid #aa9878"><button id="save-nickname" type="button">Rumuzu kaydet</button><p id="nickname-status" class="member-status"></p><div class="member-actions"><a href="gonderi.html">Tarihe tanıklığını gönder</a><a href="index.html#murekkep">Mürekkebin İzinde</a><button id="member-logout" type="button">Güvenli çıkış</button></div></section><section class="member-card"><h2>Gönderilerim</h2><div id="my-submissions">Gönderileriniz yükleniyor…</div></section></main></div><script type="module" src="uye-paneli.js?v=2"></script></body></html>
+.member-upload-form{display:grid;gap:8px;max-width:560px;margin-top:12px}
+.member-upload-form label{font-weight:700;font-size:13px}
+.member-upload-form input,.member-upload-form textarea{width:100%;padding:10px;background:#fffaf0;border:1px solid #aa9878;font:14px Georgia}
+.member-upload-form button{justify-self:start;padding:10px 15px;background:#783d2e;color:#fff4df;border:0;cursor:pointer}
+.member-avatar-preview{width:88px;height:88px;border-radius:50%;object-fit:cover;border:2px solid #a99570;background:#e5d8bd}
+.member-visual-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
+.member-visual-item{padding:10px;background:#f5ecd9;border:1px solid #c9b995;min-width:0}
+.member-visual-item img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.member-visual-item p{font-size:12px;margin:5px 0}
+.member-visual-item button{border:0;background:#78694f;color:#fff4df;padding:7px 10px;cursor:pointer}
+
+</style></head><body><div class="paper"><main class="member-wrap"><p class="kicker">TARİHTE BUGÜN • OKUR ALANI</p><h1>Üye Paneli</h1><p id="member-status" class="member-status">Hesap bilgileri yükleniyor…</p><section class="member-card"><h2>Hesabım</h2><p id="member-email"></p><p id="member-role">Üyelik: Okur hesabı</p><label for="member-nickname">Yazar rumuzunuz</label><input id="member-nickname" maxlength="40" style="padding:10px;width:min(100%,360px);background:#fffaf0;border:1px solid #aa9878"><button id="save-nickname" type="button">Rumuzu kaydet</button><p id="nickname-status" class="member-status"></p><div class="member-actions"><a href="gonderi.html">Tarihe tanıklığını gönder</a><a href="index.html#murekkep">Mürekkebin İzinde</a><button id="member-logout" type="button">Güvenli çıkış</button></div></section><section class="member-card">
+<h2>Profil fotoğrafım</h2>
+<p>Yüklediğiniz profil fotoğrafı yönetici onayından sonra yazılarınızda isminizin yanında görünür.</p>
+<img id="member-avatar-preview" class="member-avatar-preview" alt="Onaylı profil fotoğrafınız" hidden>
+<form id="member-avatar-form" class="member-upload-form">
+<label for="member-avatar-file">Profil fotoğrafı seçin (JPG, PNG veya WEBP; en fazla 5 MB)</label>
+<input id="member-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" required>
+<button type="submit">Profil fotoğrafını onaya gönder</button>
+<p id="member-avatar-status" class="member-status" role="status"></p>
+</form>
+</section>
+<section class="member-card">
+<h2>Fotoğraf paylaşımı</h2>
+<p>Fotoğrafınızı seçin ve altına açıklamasını yazın. Paylaşımınız yönetici onayından sonra herkes tarafından görülebilir.</p>
+<form id="member-gallery-form" class="member-upload-form">
+<label for="member-gallery-file">Fotoğraf (JPG, PNG veya WEBP; en fazla 5 MB)</label>
+<input id="member-gallery-file" type="file" accept="image/jpeg,image/png,image/webp" required>
+<label for="member-gallery-caption">Fotoğraf açıklaması</label>
+<textarea id="member-gallery-caption" rows="4" maxlength="600" minlength="3" required placeholder="Fotoğrafın hikâyesini veya açıklamasını yazın…"></textarea>
+<button type="submit">Fotoğrafı ve açıklamayı onaya gönder</button>
+<p id="member-gallery-status" class="member-status" role="status"></p>
+</form>
+<div id="my-visual-submissions">Görsel paylaşımlarınız yükleniyor…</div>
+</section>
+<section class="member-card"><h2>Gönderilerim</h2><div id="my-submissions">Gönderileriniz yükleniyor…</div></section></main></div><script type="module" src="uye-paneli.js?v=2"></script></body></html>
