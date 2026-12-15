@@ -592,18 +592,28 @@ async function loadPublishedDate(dateValue){
         if(withShare){card.append(makeQuickShare(ev.headline,ev.body,"event-"+ev.id));}return card;
       };
       records.forEach(ev=>track.append(makeCard(ev)));
-      track.classList.add("is-static");
+      if(records.length>1){
+        records.forEach(ev=>{const clone=makeCard(ev,false);clone.setAttribute("aria-hidden","true");track.append(clone);});
+      }
       viewport.append(track);
       const resume=document.createElement("button");resume.type="button";resume.className="news-resume";resume.textContent="Otomatik akışa dön";resume.hidden=true;
-      viewport.addEventListener("scroll",()=>{
-        if(!viewport.classList.contains("is-manual")){
-          viewport.classList.add("is-manual");resume.hidden=false;
+      let lastFrame=0,pausedByPointer=false;
+      const ticker=(now)=>{
+        if(!viewport.classList.contains("is-manual")&&!pausedByPointer&&records.length>1&&viewport.scrollHeight>viewport.clientHeight){
+          if(lastFrame){viewport.scrollTop+=(now-lastFrame)*0.022;const loopPoint=track.scrollHeight/2;if(viewport.scrollTop>=loopPoint)viewport.scrollTop=0;}
         }
-      },{passive:true});
+        lastFrame=now;requestAnimationFrame(ticker);
+      };
+      viewport.addEventListener("wheel",()=>{viewport.classList.add("is-manual");resume.hidden=false;},{passive:true});
+      viewport.addEventListener("touchstart",()=>{viewport.classList.add("is-manual");resume.hidden=false;},{passive:true});
+      viewport.addEventListener("pointerdown",()=>{viewport.classList.add("is-manual");resume.hidden=false;});
+      viewport.addEventListener("pointerenter",()=>{pausedByPointer=true;});
+      viewport.addEventListener("pointerleave",()=>{pausedByPointer=false;lastFrame=0;});
       resume.addEventListener("click",()=>{
-        viewport.scrollTop=0;viewport.classList.remove("is-manual");resume.hidden=true;
+        viewport.scrollTop=0;viewport.classList.remove("is-manual");resume.hidden=true;lastFrame=0;
       });
       holder.append(viewport,resume);
+      requestAnimationFrame(ticker);
     }
     const witness=document.querySelector(".witness-archive");
     if(witness){
