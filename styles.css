@@ -580,4 +580,4 @@ body{position:relative;background:#756b58}
 
 
 /* Son Posta kupürü: mevcut konum ve ölçü korunur, gazetenin tamamı görünür. */
-.archive-wall .clip-d{object-fit:contain!important;}
+.archive-wall .clip-d{object-fit:contain!important;mix-blend-mode:multiply;}
