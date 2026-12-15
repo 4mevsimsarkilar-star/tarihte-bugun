@@ -730,7 +730,21 @@ async function loadPublishedDate(dateValue){
     if(hintNode)hintNode.textContent="Arşiv verileri şu anda yüklenemedi. Lütfen daha sonra yeniden deneyin.";
   }
 }
-updateDateCounter(selectedHistoryDate);renderEditionShare();loadPublishedDate(selectedHistoryDate);
+updateDateCounter(selectedHistoryDate);renderEditionShare();
+
+// Paylaşılan veya doğrudan açılan bölüm bağlantısını, sayfa ve tarihli içerikler
+// yüklendikten sonra yeniden konumlandır. Böylece ilk yüklemedeki geç kaymalar önlenir.
+function scrollToHashTarget(){
+ const hash=window.location.hash;
+ if(!hash)return;
+ let target=null;
+ try{target=document.getElementById(decodeURIComponent(hash.slice(1)));}catch(error){}
+ if(!target)return;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>target.scrollIntoView({behavior:"auto",block:"start"})));
+}
+window.addEventListener("hashchange",scrollToHashTarget);
+const pageLoadReady=document.readyState==="complete"?Promise.resolve():new Promise(resolve=>window.addEventListener("load",resolve,{once:true}));
+Promise.all([loadPublishedDate(selectedHistoryDate),pageLoadReady]).then(scrollToHashTarget);
 const workPolicyDialog=document.getElementById("work-policy-dialog");
 document.getElementById("open-work-policy")?.addEventListener("click",event=>{event.preventDefault();workPolicyDialog?.showModal();});
 document.getElementById("work-policy-close")?.addEventListener("click",()=>workPolicyDialog?.close());
