@@ -275,7 +275,7 @@ workspace.addEventListener("click",async e=>{
    const {data,error}=await supabase.functions.invoke("member-account-delete",{body:{target_user_id:id}});
    if(error)throw new Error(data?.error||error.message||"Üye hesabı silinemedi.");
    if(!data?.success)throw new Error(data?.error||"Silme işlemi doğrulanamadı.");
-   await audit("delete_member_account","auth.users",id,{nickname:profile.nickname,submissions:postCount,visuals:photoCount});
+   await audit("delete_member_account","member_profiles",null,{user_id:id,nickname:profile.nickname,submissions:postCount,visuals:photoCount});
    say(data.storage_warning||"Üye hesabı, yazar kimliği ve katkıları silindi.");
    await refresh();
   }catch(err){say("Üye hesabı silinemedi: "+(err?.message||"Beklenmeyen hata"),true);b.disabled=false;b.textContent="Sil";}
