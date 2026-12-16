@@ -104,6 +104,35 @@ create policy "advertising inquiries admin manage" on public.advertising_inquiri
   using ((select private.has_role('admin'::text)))
   with check ((select private.has_role('admin'::text)));
 
+-- Yönetici için ham kayıtları dışarı açmadan toplu analiz sunar.
+create or replace function public.get_advertising_analytics(days integer default 30)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $
+  select jsonb_build_object(
+    'pageviews', count(*),
+    'visitors', count(distinct visitor_id),
+    'top_pages', (
+      select coalesce(jsonb_agg(to_jsonb(p)), '[]'::jsonb)
+      from (
+        select page_path, count(*) as views
+        from public.site_analytics_events
+        where created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
+        group by page_path
+        order by views desc
+        limit 8
+      ) p
+    )
+  )
+  from public.site_analytics_events
+  where created_at >= now() - make_interval(days => greatest(1, least(days, 365)));
+$;
+revoke all on function public.get_advertising_analytics(integer) from public, anon;
+grant execute on function public.get_advertising_analytics(integer) to authenticated;
+
 grant insert on public.site_analytics_events to anon, authenticated;
 grant select on public.site_analytics_events to authenticated;
 grant select on public.advertising_profile to anon, authenticated;
