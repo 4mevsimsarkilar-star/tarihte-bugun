@@ -106,5 +106,24 @@ document.getElementById("member-gallery-form").addEventListener("submit",async e
  if(caption.length<3){out.textContent="Lütfen fotoğraf için en az 3 karakterlik bir açıklama yazın.";return;}
  try{await sendVisual("gallery",file,caption,out,button);form.reset();}catch(err){out.textContent="Fotoğraf gönderilemedi: "+(err.message||"Bir hata oluştu.");}
 });
+
+document.getElementById("close-member-account").addEventListener("click",async()=>{
+ const button=document.getElementById("close-member-account"),out=document.getElementById("close-account-status");
+ if(!currentUser){out.textContent="Hesap bilgileri yüklenemedi. Sayfayı yenileyin.";return;}
+ if(document.getElementById("member-role").textContent.includes("Yönetici")){out.textContent="Yönetici hesabı bu ekrandan kapatılamaz.";return;}
+ if(!confirm("Hesabınız, yazar rumuzunuz, gazeteye gönderdiğiniz tüm yazılar ve fotoğraf paylaşımlarınız kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam etmek istiyor musunuz?"))return;
+ const phrase=prompt('Onaylamak için KAPAT yazın:');
+ if(phrase!=="KAPAT"){out.textContent="Hesap kapatma işlemi iptal edildi.";return;}
+ button.disabled=true;button.textContent="Hesap kapatılıyor…";out.textContent="Hesap ve katkılarınız güvenli biçimde siliniyor…";
+ try{
+  const {data,error}=await db.functions.invoke("member-account-delete",{body:{}});
+  if(error)throw new Error(data?.error||error.message||"Hesap kapatılamadı.");
+  if(!data?.success)throw new Error(data?.error||"Hesap kapatma işlemi doğrulanamadı.");
+  out.textContent="Hesabınız kapatıldı. Gazeteye katkılarınız silindi.";
+  try{await db.auth.signOut();}catch{}
+  location.replace("index.html?hesap-kapatildi=1");
+ }catch(err){out.textContent="Hesap kapatılamadı: "+(err?.message||"Beklenmeyen hata");button.disabled=false;button.textContent="Hesabımı kalıcı olarak kapat";}
+});
+
 document.getElementById("member-logout").addEventListener("click",async()=>{await db.auth.signOut();location.replace("index.html");});
 load();
