@@ -7,7 +7,7 @@ function say(message,error=false){status.textContent=message;status.style.border
 let currentProfile=null,currentAnalytics=null;
 async function guard(){
  const {data:{user},error}=await supabase.auth.getUser();
- if(error||!user){say("Yönetici oturumu bulunamadı. Giriş sayfasına yönlendiriliyorsunuz.",true);setTimeout(()=>location.replace("auth.html?next=admin"),700);return false;}
+ if(error||!user){say("Yönetici oturumu bulunamadı. Giriş sayfasına yönlendiriliyorsunuz.",true);setTimeout(()=>location.replace("auth.html?next=reklam"),700);return false;}
  const {data:roles,error:roleError}=await supabase.from("user_roles").select("role").eq("user_id",user.id);
  if(roleError||!roles?.some(x=>x.role==="admin")){say("Bu bölüme erişim için yönetici yetkisi gerekiyor.",true);return false;}
  say("Yönetici yetkisi doğrulandı.");return true;
