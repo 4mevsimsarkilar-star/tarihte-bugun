@@ -109,7 +109,7 @@ $("customer-report").addEventListener("click",event=>{
  sources:(latestAnalytics.top_sources||[]).slice(0,5).map(x=>({name:String(x.source||"Bilinmiyor"),visits:Number(x.visits||0)})),
  daily:(latestAnalytics.daily_views||[]).slice(-30).map(x=>({day:String(x.day||""),visitors:Number(x.visitors||0)}))
  }};
- const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(snapshot)))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+ const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(snapshot)))).replace(/\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
  const url=new URL("customer-report.html",location.href);url.hash=encoded;const opened=window.open(url.toString(),"_blank");
  if(!opened){say("Yeni sekme engellendi; rapor bu sekmede açılıyor.");location.assign(url.toString());}
 });
