@@ -44,3 +44,5 @@ create policy "text ads admin delete" on public.advertising_text_ads
   using ((select private.has_role('admin'::text)));
 grant select on public.advertising_text_ads to anon, authenticated;
 grant insert, update, delete on public.advertising_text_ads to authenticated;
+
+grant usage, select on sequence public.advertising_text_ads_id_seq to authenticated;
