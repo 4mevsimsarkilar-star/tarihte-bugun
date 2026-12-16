@@ -111,7 +111,7 @@ language sql
 stable
 security invoker
 set search_path = ''
-as $
+as $$
   select jsonb_build_object(
     'pageviews', count(*),
     'visitors', count(distinct visitor_id),
@@ -121,15 +121,41 @@ as $
         select page_path, count(*) as views
         from public.site_analytics_events
         where created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
-        group by page_path
-        order by views desc
-        limit 8
+        group by page_path order by views desc limit 8
       ) p
+    ),
+    'daily_views', (
+      select coalesce(jsonb_agg(to_jsonb(d) order by d.day), '[]'::jsonb)
+      from (
+        select created_at::date as day, count(*) as views
+        from public.site_analytics_events
+        where created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
+        group by created_at::date
+      ) d
+    ),
+    'top_sources', (
+      select coalesce(jsonb_agg(to_jsonb(s)), '[]'::jsonb)
+      from (
+        select coalesce(referrer_host, 'Doğrudan / bilinmiyor') as source, count(*) as visits
+        from public.site_analytics_events
+        where created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
+        group by coalesce(referrer_host, 'Doğrudan / bilinmiyor')
+        order by visits desc limit 8
+      ) s
+    ),
+    'devices', (
+      select coalesce(jsonb_agg(to_jsonb(v)), '[]'::jsonb)
+      from (
+        select device_type, count(*) as visits
+        from public.site_analytics_events
+        where created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
+        group by device_type order by visits desc
+      ) v
     )
   )
   from public.site_analytics_events
   where created_at >= now() - make_interval(days => greatest(1, least(days, 365)));
-$;
+$$;
 revoke all on function public.get_advertising_analytics(integer) from public, anon;
 grant execute on function public.get_advertising_analytics(integer) to authenticated;
 
