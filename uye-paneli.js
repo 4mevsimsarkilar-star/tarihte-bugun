@@ -119,7 +119,7 @@ document.getElementById("close-member-account").addEventListener("click",async()
   const {data,error}=await db.functions.invoke("member-account-delete",{body:{}});
   if(error)throw new Error(data?.error||error.message||"Hesap kapatılamadı.");
   if(!data?.success)throw new Error(data?.error||"Hesap kapatma işlemi doğrulanamadı.");
-  out.textContent="Hesabınız kapatıldı. Gazeteye katkılarınız silindi.";
+  out.textContent=data.storage_warning||"Hesabınız kapatıldı. Gazeteye katkılarınız silindi.";
   try{await db.auth.signOut();}catch{}
   location.replace("index.html?hesap-kapatildi=1");
  }catch(err){out.textContent="Hesap kapatılamadı: "+(err?.message||"Beklenmeyen hata");button.disabled=false;button.textContent="Hesabımı kalıcı olarak kapat";}
