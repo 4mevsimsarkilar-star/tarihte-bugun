@@ -754,3 +754,15 @@ body{position:relative;background:#756b58}
  .member-gallery-tile{flex-basis:215px!important;width:215px!important}
  .member-gallery-tile img.gallery-photo{height:160px!important;flex-basis:160px!important}
 }
+
+
+/* Kadrajın İzinde — haber kartlarının yatay uyarlaması */
+.member-gallery-member{background:linear-gradient(135deg,#eee5d2 0%,#d8c9aa 100%)!important;border:1px solid #9f8964!important;border-radius:4px!important;box-shadow:inset 0 1px 5px rgba(74,54,29,.22),0 5px 13px rgba(45,34,20,.2)!important}
+.member-gallery-viewport{position:relative;height:270px!important;width:100%;overflow-x:auto!important;overflow-y:hidden!important;direction:ltr!important;background:repeating-linear-gradient(0deg,rgba(115,91,55,.025) 0,rgba(115,91,55,.025) 1px,transparent 1px,transparent 4px),linear-gradient(180deg,#d9cdb6,#cbbda3)!important;border:1px solid #a38e6c!important;border-radius:3px!important;box-shadow:inset 0 2px 7px rgba(55,39,20,.28),0 1px 2px rgba(255,255,255,.65)!important;padding:7px!important;box-sizing:border-box!important;scrollbar-width:thin!important;scrollbar-color:#806846 #e5dac5!important;cursor:ew-resize!important;touch-action:pan-x!important;overscroll-behavior-x:contain!important}
+.member-gallery-viewport::-webkit-scrollbar{display:block!important;height:10px!important}.member-gallery-viewport::-webkit-scrollbar-track{background:#e5dac5!important;border-radius:8px!important}.member-gallery-viewport::-webkit-scrollbar-thumb{background:#806846!important;border:2px solid #e5dac5!important;border-radius:8px!important}
+.member-gallery-viewport.is-dragging{cursor:grabbing!important;scroll-behavior:auto!important;user-select:none!important}
+.member-gallery-track{display:flex!important;flex-direction:row!important;direction:ltr!important;gap:12px!important;width:max-content!important;min-width:0!important;height:100%!important;padding:0!important;animation:none!important;transform:none!important}
+.member-gallery-tile{flex:0 0 250px!important;width:250px!important;height:100%!important;box-sizing:border-box!important;margin:0!important;padding:7px!important;display:flex!important;flex-direction:column!important;gap:5px!important;background:#f4ecdc!important;border:1px solid #ae9a76!important;border-radius:3px!important;box-shadow:inset 0 1px 3px rgba(75,55,29,.16),0 3px 8px rgba(52,39,22,.2)!important}
+.member-gallery-tile img.gallery-photo{display:block!important;width:100%!important;height:185px!important;flex:0 0 185px!important;object-fit:contain!important;object-position:center!important;background:#e2d7c3!important;border:1px solid #c3b292!important;cursor:zoom-in!important}
+.member-gallery-tile figcaption{color:#403629!important}.member-gallery-tile time,.member-gallery-count{color:#756346!important}.member-gallery-author h3{color:#342b20!important}
+@media(max-width:760px){.member-gallery-viewport{height:235px!important}.member-gallery-tile{flex-basis:215px!important;width:215px!important}.member-gallery-tile img.gallery-photo{height:155px!important;flex-basis:155px!important}}
