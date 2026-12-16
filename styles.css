@@ -653,3 +653,7 @@ body{position:relative;background:#756b58}
  .member-gallery-tile{flex-basis:250px}
  .member-gallery-tile img.gallery-photo{height:160px;flex-basis:160px}
 }
+
+
+/* Okur bölümü içerik alanları tam genişlikte kalsın */
+.reader-corner>.reader-section-heading,.reader-corner>.reader-public-list{max-width:none!important;width:100%;box-sizing:border-box}
