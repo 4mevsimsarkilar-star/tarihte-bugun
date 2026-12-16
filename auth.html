@@ -62,7 +62,7 @@
   if(document.documentElement.dataset.authReady!=="1"){
    event.preventDefault();
    var m=document.getElementById("message");
-   if(m)m.textContent="Giriş sistemi henüz yüklenmedi. Sayfayı Ctrl + F5 ile yenileyin. Sorun sürerse bağlantı kaynağına erişilemiyor olabilir.";
+   if(m)m.textContent="Giriş sistemi henüz hazırlanmadı. Yukarıdaki yükleme hatası mesajını kontrol edin.";
   }
  });
 })();
@@ -83,27 +83,26 @@
  });
 })();
 </script>
-<script>
-(function(){
- var sources=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2"];
- function load(index){
-  if(index>=sources.length){
-   var m=document.getElementById("message");
-   if(m)m.textContent="Giriş kütüphanesi yüklenemedi. Tarayıcı bağlantısı veya içerik engelleyicisi CDN erişimini engelliyor olabilir.";
-   return;
-  }
-  var s=document.createElement("script");
-  s.src=sources[index];
-  s.onload=function(){
-   if(window.supabase&&typeof window.supabase.createClient==="function"){
-    var app=document.createElement("script");app.src="auth.js?v=12";
-    app.onerror=function(){var m=document.getElementById("message");if(m)m.textContent="Giriş dosyası yüklenemedi. Sayfayı yenileyin.";};
-    document.body.appendChild(app);
-   }else{ s.remove();load(index+1); }
-  };
-  s.onerror=function(){s.remove();load(index+1);};
-  document.head.appendChild(s);
+<script type="module">
+(async function(){
+ const message=document.getElementById("message");
+ try{
+  let library;
+  try{library=await import("https://esm.sh/@supabase/supabase-js@2");}
+  catch(firstError){library=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");}
+  if(!library||typeof library.createClient!=="function")throw new Error("Supabase createClient fonksiyonu bulunamadı.");
+  window.supabase={createClient:library.createClient};
+  await new Promise((resolve,reject)=>{
+   const app=document.createElement("script");
+   app.src="auth.js?v=13";
+   app.onload=resolve;
+   app.onerror=()=>reject(new Error("auth.js dosyası indirilemedi."));
+   document.body.appendChild(app);
+  });
+  if(document.documentElement.dataset.authReady!=="1")throw new Error("auth.js yüklendi ancak başlatma tamamlanmadı.");
+ }catch(error){
+  console.error("Üye giriş sistemi başlatılamadı:",error);
+  if(message)message.textContent="Giriş sistemi başlatılamadı: "+(error.message||"Bilinmeyen yükleme hatası");
  }
- load(0);
 })();
 </script></body></html>
