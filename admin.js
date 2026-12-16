@@ -258,7 +258,22 @@ workspace.addEventListener("click",async e=>{
  if(b.dataset.toggleDaily){const status=b.dataset.status;const {error}=await supabase.from("daily_content").update({status,updated_at:new Date().toISOString()}).eq("id",Number(b.dataset.toggleDaily));if(error){say(error.message,true);return;}await audit("publication_change","daily_content",Number(b.dataset.toggleDaily),{status});await refresh();return;}
  if(b.dataset.toggleEvent){const row=state.events.find(x=>String(x.id)===String(b.dataset.toggleEvent));if(!row||row.verification_status!=="verified"){say("Olay yayımlanmadan önce doğrulanmalıdır.",true);return;}const {error}=await supabase.from("historical_events").update({is_published:b.dataset.published==="true"}).eq("id",Number(b.dataset.toggleEvent));if(error){say(error.message,true);return;}await audit("publication_change","historical_events",Number(b.dataset.toggleEvent),{is_published:b.dataset.published==="true"});await refresh();return;}
  if(b.dataset.toggleEditorial){const {error}=await supabase.from("newspaper_content").update({status:b.dataset.status,published_at:b.dataset.status==="published"?new Date().toISOString():null}).eq("id",Number(b.dataset.toggleEditorial));if(error){say(error.message,true);return;}await audit("publication_change","newspaper_content",Number(b.dataset.toggleEditorial),{status:b.dataset.status});await refresh();return;}
- if(b.dataset.saveProfile){const input=workspace.querySelector('[data-profile-nickname="'+b.dataset.saveProfile+'"]');const nickname=input?.value.trim()||"";if(nickname.length<2||nickname.length>40){say("Rumuz 2–40 karakter olmalı.",true);return;}const {error}=await supabase.from("member_profiles").update({nickname,updated_at:new Date().toISOString()}).eq("user_id",b.dataset.saveProfile);if(error){say("Rumuz kaydedilemedi: "+error.message,true);return;}say("Üye rumuzu güncellendi; eski yazılar aynı üyeye bağlı kaldı.");await refresh();return;}
+ if(b.dataset.saveProfile){
+  const input=workspace.querySelector('[data-profile-nickname="'+b.dataset.saveProfile+'"]');
+  const nickname=input?.value.trim()||"";
+  if(nickname.length<2||nickname.length>40){say("Rumuz 2–40 karakter olmalı.",true);return;}
+  const originalText=b.textContent;
+  b.disabled=true;b.textContent="Kaydediliyor…";
+  try{
+   const {data,error}=await supabase.from("member_profiles").update({nickname,updated_at:new Date().toISOString()}).eq("user_id",b.dataset.saveProfile).select("user_id,nickname").maybeSingle();
+   if(error)throw error;
+   if(!data)throw new Error("Üye profili güncellenmedi. Yönetici yetkisi veya kayıt erişimi engellendi; rumuz değişmedi.");
+   say("Rumuz kaydedildi: "+data.nickname+". Üyenin yayımlanmış okur yazılarındaki yazar adı da güncellendi.");
+   await refresh();
+  }catch(err){say("Rumuz kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}
+  finally{b.disabled=false;b.textContent=originalText;}
+  return;
+ }
  if(b.dataset.visualReview){
   const id=Number(b.dataset.visualReview),status=b.dataset.status;
   const {data,error}=await supabase.from("member_visual_submissions").update({status,reviewed_at:new Date().toISOString()}).eq("id",id).select("id,status").maybeSingle();
