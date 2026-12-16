@@ -748,7 +748,7 @@ async function loadPublishedDate(dateValue){
           const role=document.createElement("span");role.className="reader-author-role is-member";role.textContent="ÜYE";
           const count=document.createElement("span");count.className="member-gallery-count";count.textContent=items.length+" fotoğraf";
           authorLine.append(name,role,count);
-          const viewport=document.createElement("div");viewport.className="member-gallery-viewport";viewport.setAttribute("aria-label",(first.display_name||"Üye")+" fotoğrafları; sağdan sola kaydırın");
+          const viewport=document.createElement("div");viewport.className="member-gallery-viewport";viewport.setAttribute("aria-label",(first.display_name||"Üye")+" fotoğrafları; kesintisiz sağdan sola akış");
           const track=document.createElement("div");track.className="member-gallery-track";
           items.forEach(item=>{
             const tile=document.createElement("figure");tile.className="member-gallery-tile";
@@ -760,17 +760,27 @@ async function loadPublishedDate(dateValue){
             const date=document.createElement("time");date.dateTime=item.created_at||"";date.textContent=new Date(item.created_at).toLocaleDateString("tr-TR");tile.append(date);
             track.append(tile);
           });
-          // Kesintisiz akış için fotoğrafları ikinci kez sıraya ekle.
+          // Görünür alanda hiçbir boşluk kalmaması için aynı fotoğraf dizisini
+          // viewport'un en az iki katını doldurana kadar çoğalt.
           const originals=[...track.children];
-          originals.forEach(tile=>{
-            const clone=tile.cloneNode(true);
-            const originalImg=tile.querySelector("img"),cloneImg=clone.querySelector("img");
-            if(originalImg&&cloneImg){
-              cloneImg.addEventListener("click",()=>{const dialog=document.getElementById("gallery-lightbox"),large=dialog?.querySelector("img");if(dialog&&large){large.src=cloneImg.src;large.alt=cloneImg.alt;if(typeof dialog.showModal==="function")dialog.showModal();else window.open(cloneImg.src,"_blank","noopener");}});
-              cloneImg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();cloneImg.click();}});
-            }
-            track.append(clone);
-          });
+          const addCloneGroup=()=>{
+            originals.forEach(tile=>{
+              const clone=tile.cloneNode(true);
+              const cloneImg=clone.querySelector("img");
+              if(cloneImg){
+                cloneImg.addEventListener("click",()=>{const dialog=document.getElementById("gallery-lightbox"),large=dialog?.querySelector("img");if(dialog&&large){large.src=cloneImg.src;large.alt=cloneImg.alt;if(typeof dialog.showModal==="function")dialog.showModal();else window.open(cloneImg.src,"_blank","noopener");}});
+                cloneImg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();cloneImg.click();}});
+              }
+              track.append(clone);
+            });
+          };
+          addCloneGroup();
+          let cloneGroups=2;
+          while(track.scrollWidth<Math.max(viewport.clientWidth*2, originals.length*300*2) && cloneGroups<20){
+            addCloneGroup();cloneGroups++;
+          }
+          // Animasyonun yarı noktasında da aynı diziye denk gelmesi için çift sayıda grup tut.
+          if(cloneGroups%2!==0)addCloneGroup();
           viewport.append(track);
           member.append(authorLine,viewport);gallery.append(member);
         });
