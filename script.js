@@ -760,27 +760,38 @@ async function loadPublishedDate(dateValue){
             const date=document.createElement("time");date.dateTime=item.created_at||"";date.textContent=new Date(item.created_at).toLocaleDateString("tr-TR");tile.append(date);
             track.append(tile);
           });
-          // Görünür alanda hiçbir boşluk kalmaması için aynı fotoğraf dizisini
-          // viewport'un en az iki katını doldurana kadar çoğalt.
-          const originals=[...track.children];
+          // Önce viewport genişliğini dolduracak tek bir fotoğraf dizisi kur.
+          // Ardından bu dizinin birebir kopyasını ekle; -50% animasyonu böylece
+          // her döngüde aynı noktaya döner ve boşluk oluşmaz.
           const addCloneGroup=()=>{
             originals.forEach(tile=>{
               const clone=tile.cloneNode(true);
               const cloneImg=clone.querySelector("img");
               if(cloneImg){
+                cloneImg.loading="eager";
                 cloneImg.addEventListener("click",()=>{const dialog=document.getElementById("gallery-lightbox"),large=dialog?.querySelector("img");if(dialog&&large){large.src=cloneImg.src;large.alt=cloneImg.alt;if(typeof dialog.showModal==="function")dialog.showModal();else window.open(cloneImg.src,"_blank","noopener");}});
                 cloneImg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();cloneImg.click();}});
               }
               track.append(clone);
             });
           };
-          addCloneGroup();
-          let cloneGroups=2;
-          while(track.scrollWidth<Math.max(viewport.clientWidth*2, originals.length*300*2) && cloneGroups<20){
-            addCloneGroup();cloneGroups++;
-          }
-          // Animasyonun yarı noktasında da aynı diziye denk gelmesi için çift sayıda grup tut.
-          if(cloneGroups%2!==0)addCloneGroup();
+          const originals=[...track.children];
+          originals.forEach(tile=>{const img=tile.querySelector("img");if(img)img.loading="eager";});
+          // Ekran genişliğinden uzun bir temel dizi oluştur.
+          let safety=0;
+          while(track.scrollWidth<Math.max(window.innerWidth*1.5,900)&&safety<20){addCloneGroup();safety++;}
+          // Temel diziyi birebir çoğalt: toplam genişliğin tam yarısı bir dizidir.
+          const baseSet=[...track.children];
+          baseSet.forEach(tile=>{
+            const clone=tile.cloneNode(true);
+            const cloneImg=clone.querySelector("img");
+            if(cloneImg){
+              cloneImg.loading="eager";
+              cloneImg.addEventListener("click",()=>{const dialog=document.getElementById("gallery-lightbox"),large=dialog?.querySelector("img");if(dialog&&large){large.src=cloneImg.src;large.alt=cloneImg.alt;if(typeof dialog.showModal==="function")dialog.showModal();else window.open(cloneImg.src,"_blank","noopener");}});
+              cloneImg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();cloneImg.click();}});
+            }
+            track.append(clone);
+          });
           viewport.append(track);
           // Fareyi yatay hareket ettirerek akışın yönü değiştirilebilir.
           let lastPointerX=null;
