@@ -14,7 +14,7 @@
 .admin-top button,.admin-tabs button,.admin-form button,.admin-card button{border:0;background:#783d2e;color:#fff4df;padding:10px 14px;cursor:pointer;font:600 13px 'Source Serif 4'}
 .admin-top button.secondary,.admin-card button.secondary{background:#78694f}
 .admin-tabs{display:flex;flex-wrap:wrap;gap:7px;border-bottom:1px solid #a99570;padding:12px 0;margin:16px 0}
-.admin-tabs button{background:#e4d7bd;color:#3b3328}.admin-tabs button.active{background:#783d2e;color:#fff4df}
+.admin-tabs button{background:#e4d7bd;color:#3b3328}.admin-tabs button.active{background:#783d2e;color:#fff4df}.admin-tabs .admin-analytics-link{display:inline-block;background:#5f513d;color:#fff4df;padding:10px 14px;text-decoration:none;font:600 13px 'Source Serif 4'}
 .admin-grid{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.4fr);gap:22px}
 .admin-panel{background:#eee3c9;border:1px solid #c3b18e;padding:16px;min-width:0}
 .admin-panel h2{font:700 22px 'Playfair Display';margin:0 0 12px}
@@ -29,7 +29,7 @@
 <div class="admin-top"><div><p class="kicker">YALNIZCA YETKİLİ YÖNETİCİLER</p><h1>Yönetim Paneli</h1><p id="admin-status" class="admin-status">Oturum ve yetki kontrol ediliyor…</p></div><button id="logout" hidden>Güvenli çıkış</button></div>
 <div id="admin-content" hidden>
 <nav class="admin-tabs" aria-label="Yönetim bölümleri">
-<button data-tab="issues">Günlük Sayılar</button><button data-tab="events" class="active">Tarihî Olaylar</button><button data-tab="sources">Kaynaklar</button><button data-tab="people">Tarihin İnsanları</button><button data-tab="dailyContent">Günün Köşeleri</button><button data-tab="specialDays">Özel Günler</button><button data-tab="submissions">Okur Başvuruları</button><button data-tab="visuals">Görsel Onayları</button><button data-tab="members">Üyeler</button><button data-tab="archive">O Günün Tanığı</button><button data-tab="editorial">Gazete İçeriği</button><button data-tab="automation">Otomasyon</button><button data-tab="promotion">Tanıtım ve Sosyal Medya</button><button data-tab="slice">Kesit Kutusu</button>
+<button data-tab="issues">Günlük Sayılar</button><button data-tab="events" class="active">Tarihî Olaylar</button><button data-tab="sources">Kaynaklar</button><button data-tab="people">Tarihin İnsanları</button><button data-tab="dailyContent">Günün Köşeleri</button><button data-tab="specialDays">Özel Günler</button><button data-tab="submissions">Okur Başvuruları</button><button data-tab="visuals">Görsel Onayları</button><button data-tab="members">Üyeler</button><button data-tab="archive">O Günün Tanığı</button><button data-tab="editorial">Gazete İçeriği</button><button data-tab="automation">Otomasyon</button><button data-tab="promotion">Tanıtım ve Sosyal Medya</button><button data-tab="slice">Kesit Kutusu</button><a class="admin-analytics-link" href="analytics-dashboard.html">Ziyaretçi Analizleri ↗</a>
 </nav>
 <div id="admin-workspace" aria-live="polite"></div>
 <p class="admin-note">Yayın ilkesi: Bir tarihî olay ancak kaynağı incelenip “Doğrulandı” olarak işaretlendikten sonra yayımlanabilir. Taslak ve doğrulanmamış kayıtlar ziyaretçilere gösterilmez.</p>
