@@ -73,7 +73,7 @@ async function load(){
   set("pageviews",fmt(d.pageviews));set("visitors",fmt(d.visitors));
   set("views-per-visitor",d.visitors?(Number(d.pageviews)/Number(d.visitors)).toLocaleString("tr-TR",{maximumFractionDigits:2}):"0");
   set("period-label",days===365?"12 ay":days+" gün");
-  set("current-visitors",fmt(d.current_visitors));set("last-30m",fmt(d.last_30m_visitors));
+  set("current-visitors",fmt(d.current_visitors));set("last-30m",fmt(d.last_30m_visitors));set("sessions-per-visitor",d.visitors?(Number(d.sessions||0)/Number(d.visitors)).toLocaleString("tr-TR",{maximumFractionDigits:2}):"0");
   set("new-visitors",fmt(d.new_visitors));set("returning-visitors",fmt(d.returning_visitors));set("sessions",fmt(d.sessions));
   set("reading-time",Number(d.avg_reading_seconds||0).toLocaleString("tr-TR")+" sn");set("scroll-depth",Number(d.avg_scroll_percent||0).toLocaleString("tr-TR")+"%");
   set("growth-pageviews",d.growth_pageviews===null?"Önceki dönemde veri yok":(d.growth_pageviews>0?"+":"")+d.growth_pageviews+"%");
@@ -82,7 +82,7 @@ async function load(){
   renderBars($("top-pages"),d.top_pages||[],"page_path","views");
   renderBars($("sources"),d.top_sources||[],"source","visits");
   renderBars($("devices"),d.devices||[],"device_type","visits");
-  renderBars($("live-pages"),d.live_pages||[],"page_path","visitors");
+  renderBars($("live-pages"),d.live_pages||[],"page_path","visitors");\n  renderBars($("live-sources"),d.live_sources||[],"source","visitors");\n  renderBars($("languages"),d.languages||[],"language","visits");
   renderBars($("hourly"),(d.hourly_visitors||[]).map(x=>({...x,hour:String(x.hour).padStart(2,"0")+":00"})),"hour","visitors");
   const daysTR=["","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
   renderBars($("weekdays"),(d.weekday_visitors||[]).map(x=>({...x,day:daysTR[x.weekday]||"Bilinmiyor"})),"day","visitors");
