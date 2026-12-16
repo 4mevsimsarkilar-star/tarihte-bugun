@@ -21,6 +21,11 @@ async function loadAnalytics(){
  $("#top-count").textContent=fmt((currentAnalytics.top_pages||[]).length);
  $("#analytics-note").textContent="Dönem: son "+days+" gün. Tekil ziyaretçi sayısı, aynı anonim tarayıcı kimliğini bir kez sayar.";
  $("#top-pages").innerHTML=(currentAnalytics.top_pages||[]).length?(currentAnalytics.top_pages||[]).map((p,i)=>'<div class="adm-page-row"><span>'+ (i+1)+'. '+esc(p.page_path)+'</span><strong>'+fmt(p.views)+'</strong></div>').join(""):'<p class="adm-muted">Bu dönem için henüz ölçüm kaydı yok.</p>';
+ const daily=currentAnalytics.daily_views||[],maxDaily=Math.max(1,...daily.map(x=>Number(x.views)||0));
+ $("#daily-chart").innerHTML=daily.length?daily.map(x=>'<div class="adm-bar" title="'+esc(x.day)+': '+fmt(x.views)+' görüntüleme" style="height:'+Math.max(3,Math.round((Number(x.views)||0)/maxDaily*140))+'px"><span>'+esc(String(x.day).slice(5))+'</span></div>').join(""):'<p class="adm-muted">Günlük akış için henüz veri yok.</p>';
+ $("#top-sources").innerHTML=(currentAnalytics.top_sources||[]).map(x=>'<div class="adm-page-row"><span>'+esc(x.source)+'</span><strong>'+fmt(x.visits)+'</strong></div>').join("")||'<p class="adm-muted">Kaynak verisi yok.</p>';
+ const deviceNames={mobile:"Mobil",tablet:"Tablet",desktop:"Masaüstü",unknown:"Bilinmiyor"};
+ $("#devices").innerHTML='<h3>Cihaz dağılımı</h3>'+((currentAnalytics.devices||[]).map(x=>'<div class="adm-page-row"><span>'+deviceNames[x.device_type]+'</span><strong>'+fmt(x.visits)+'</strong></div>').join("")||'<p class="adm-muted">Cihaz verisi yok.</p>');
 }
 async function loadProfile(){
  const {data,error}=await supabase.from("advertising_profile").select("*").eq("id",1).maybeSingle();
