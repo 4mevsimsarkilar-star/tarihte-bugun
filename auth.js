@@ -1,6 +1,7 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const createClient = window.supabase && window.supabase.createClient;
 const URL="https://milxvgtcxyfeowhfhvej.supabase.co";
 const KEY="sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG";
+if(typeof createClient!=="function"){throw new Error("Supabase kütüphanesi yüklenemedi.");}
 const supabase=createClient(URL,KEY);
 const $=id=>document.getElementById(id),message=$("message");
 const panels=["login-panel","signup-panel","forgot-panel","reset-panel"];
