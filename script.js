@@ -390,7 +390,7 @@ async function loadPublishedDate(dateValue){
       db.from("daily_content").select("id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("content_date",dateValue).eq("status","published").neq("section_key","special_day").order("sort_order",{ascending:true}),
       db.from("daily_content").select("content_date,title,body,status").eq("section_key","special_day").in("status",["published","archived"]).order("content_date",{ascending:true}).limit(1000)
     ]);
-    if(eventResult.error)throw eventResult.error;
+    if(eventResult.error)console.warn("Tarihî olaylar yüklenemedi; diğer bölümler yüklenmeye devam edecek:",eventResult.error);
     if(peopleResult.error)console.warn("Kişi kayıtları yüklenemedi:",peopleResult.error);
     if(archiveResult.error)console.warn("Arşiv görseli yüklenemedi:",archiveResult.error);
     if(readerResult.error)console.warn("Okur katkıları yüklenemedi:",readerResult.error);
