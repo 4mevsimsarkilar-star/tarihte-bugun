@@ -6,7 +6,7 @@
 <title>Ziyaretçi Analizleri | Tarihte Bugün</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Source+Serif+4:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=73">
+<link rel="stylesheet" href="styles.css?v=78">
 <style>
 .analytics-wrap{max-width:1180px;margin:28px auto;padding:24px;background:#f5ecd9;border:1px solid #a99570;min-height:75vh;color:#29251f}
 .analytics-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid #b7a47f;padding-bottom:16px}
@@ -63,7 +63,34 @@
 <section class="analytics-panel"><h2 class="analytics-label">Cihaz dağılımı <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Cihaz dağılımı hakkında bilgi" aria-expanded="false" aria-controls="tip-devices">?</button><span class="analytics-tip" id="tip-devices" role="tooltip" hidden>Okurların gazetemize telefon, bilgisayar veya tablet üzerinden ne kadar girdiğini gösterir.</span></span></h2><div id="devices"></div></section>
 </div>
 </div>
-<p class="analytics-foot">Bu panel yalnızca anonim ölçüm verilerini gösterir. İsim, e-posta ve IP adresi bu analiz tablosuna kaydedilmez. Aynı tarayıcıdaki tekrar ziyaretler, tarayıcı verileri silinmediği sürece aynı tekil ziyaretçi olarak sayılır. Ölçüm yeni eklendiği için geçmişe dönük veri oluşturmaz; veriler kurulumdan sonra birikmeye başlar.</p>
+
+<div class="analytics-grid">
+<div class="analytics-card"><small class="analytics-label">Şu anda sitede</small><strong class="analytics-number" id="current-visitors">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Son 30 dakikada</small><strong class="analytics-number" id="last-30m">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Yeni ziyaretçiler</small><strong class="analytics-number" id="new-visitors">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Geri dönen ziyaretçiler</small><strong class="analytics-number" id="returning-visitors">—</strong></div>
+</div>
+<div class="analytics-grid">
+<div class="analytics-card"><small>Oturum sayısı</small><strong class="analytics-number" id="sessions">—</strong></div>
+<div class="analytics-card"><small>Ortalama okuma süresi</small><strong class="analytics-number" id="reading-time">—</strong></div>
+<div class="analytics-card"><small>Ortalama okuma derinliği</small><strong class="analytics-number" id="scroll-depth">—</strong></div>
+<div class="analytics-card"><small>Sayfa görüntülenme artışı</small><strong class="analytics-number" id="growth-pageviews">—</strong></div>
+</div>
+<div class="analytics-columns">
+<div>
+<section class="analytics-panel"><h2>Şu anda okunan sayfalar</h2><div id="live-pages"></div></section>
+<section class="analytics-panel"><h2>En çok okunan saatler</h2><div id="hourly"></div></section>
+<section class="analytics-panel"><h2>Haftanın günlerine göre ziyaret</h2><div id="weekdays"></div></section>
+<section class="analytics-panel"><h2>En çok terk edilen sayfalar</h2><div id="exit-pages"></div></section>
+</div>
+<div>
+<section class="analytics-panel"><h2>Önceki dönemle ziyaretçi değişimi</h2><strong class="analytics-number" id="growth-visitors">—</strong></section>
+<section class="analytics-panel"><h2>İndirilen dosyalar</h2><div id="downloads"></div></section>
+<section class="analytics-panel"><h2>Google arama raporları</h2><p>Arama sorguları, gösterimler ve tıklanma oranı için Google Search Console bağlantısı gerekir. Bu bağlantı henüz kurulmadı.</p></section>
+<section class="analytics-panel"><h2>Ülke ve şehir dağılımı</h2><p>IP adresi kaydetmediğimiz için bu bilgiler şu anda toplanmıyor. Gizlilik ve veri işleme tercihi belirlenmeden konum takibi açılmayacak.</p></section>
+</div>
+</div>
+\n<p class="analytics-foot">Bu panel yalnızca anonim ölçüm verilerini gösterir. İsim, e-posta ve IP adresi bu analiz tablosuna kaydedilmez. Aynı tarayıcıdaki tekrar ziyaretler, tarayıcı verileri silinmediği sürece aynı tekil ziyaretçi olarak sayılır. Ölçüm yeni eklendiği için geçmişe dönük veri oluşturmaz; veriler kurulumdan sonra birikmeye başlar.</p>
 </section>
 <p class="analytics-foot"><a href="admin.html">← Yönetim paneline dön</a> · <a href="index.html">Gazeteye dön</a></p>
-</main></div><script type="module" src="analytics-dashboard.js?v=1"></script></body></html>
+</main></div><script type="module" src="analytics-dashboard.js?v=2"></script></body></html>
