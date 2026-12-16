@@ -783,3 +783,7 @@ body{position:relative;background:#756b58}
 
 /* Kadrajın İzinde: yalnızca gerçek fotoğraflar gösterilir; akışı JavaScript yönetir. */
 .member-gallery-track{animation:none!important;transform:none!important;}
+
+
+/* JS kontrollü otomatik akışta smooth scroll, kare başına kaydırmayı engeller */
+.news-viewport,.member-gallery-viewport{scroll-behavior:auto!important}
