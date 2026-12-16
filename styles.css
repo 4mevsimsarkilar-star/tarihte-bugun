@@ -603,3 +603,53 @@ body{position:relative;background:#756b58}
 
 .member-gallery-author{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .member-gallery-author h3{margin:0}
+
+
+/* Okur katkıları: iki sütunlu, eşit ölçülü ve kendi içinde kaydırılabilir yazı kutuları */
+.reader-corner{display:block!important;padding:20px 22px!important}
+.reader-section-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;margin:0 0 15px;padding-bottom:10px;border-bottom:2px solid #514332}
+.reader-section-heading h2{font:700 30px "Playfair Display",serif;margin:0;line-height:1.2;color:#29251f}
+.reader-section-heading .reader-subtitle{font:600 18px "Playfair Display",serif;color:#783d2e;margin:0}
+.reader-section-heading .reader-actions{margin-left:auto}
+.reader-public-list{display:block!important;width:100%;margin:0!important}
+.reader-archive-controls{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 14px}
+.reader-archive-controls select{max-width:100%;min-width:170px;padding:8px 10px;background:#f7efdf;border:1px solid #b9a783;color:#514332;font:13px "Source Serif 4",serif}
+.reader-archive-results{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.reader-story{height:290px;box-sizing:border-box;display:flex!important;flex-direction:column;overflow:hidden;padding:13px 15px}
+.reader-story h3{flex:0 0 auto}
+.reader-story .reader-byline{flex:0 0 auto}
+.reader-story>p:last-child{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:8px;scrollbar-width:thin;scrollbar-color:#9a8057 #e9dcc2}
+.reader-story>p:last-child::-webkit-scrollbar{width:7px}
+.reader-story>p:last-child::-webkit-scrollbar-thumb{background:#9a8057;border-radius:8px}
+.reader-story>p:last-child::-webkit-scrollbar-track{background:#e9dcc2}
+.member-gallery-section{padding:20px 22px}
+.member-gallery-heading{margin:0 0 15px;padding-bottom:10px;border-bottom:2px solid #514332}
+.member-gallery-heading h2{margin:0;font:700 30px "Playfair Display",serif}
+.member-gallery-grid{display:flex;flex-direction:column;gap:18px}
+.member-gallery-member{min-width:0;padding:13px;background:#f8f0df;border:1px solid #c9b894}
+.member-gallery-author{margin:0 0 10px}
+.member-gallery-author h3{font:700 17px "Playfair Display",serif}
+.member-gallery-count{font-size:11px;color:#78694f;margin-left:auto}
+.member-gallery-viewport{width:100%;height:250px;overflow-x:auto;overflow-y:hidden;direction:rtl;cursor:grab;scroll-behavior:smooth;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#9a8057 #e9dcc2}
+.member-gallery-viewport.is-dragging{cursor:grabbing;scroll-behavior:auto;user-select:none}
+.member-gallery-track{display:flex;flex-direction:row;direction:rtl;gap:12px;width:max-content;min-width:100%;height:100%;padding:2px;box-sizing:border-box}
+.member-gallery-tile{direction:ltr;flex:0 0 300px;height:100%;margin:0;padding:7px;background:#eee3ce;border:1px solid #c9b894;box-sizing:border-box;display:flex;flex-direction:column;gap:5px}
+.member-gallery-tile img.gallery-photo{display:block;width:100%;height:190px;flex:0 0 190px;object-fit:contain;background:#e1d3b7;border:1px solid #c9b894;cursor:zoom-in}
+.member-gallery-tile figcaption{font-size:12px;line-height:1.35;color:#514737;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.member-gallery-tile time{font-size:10px;color:#78694f;margin-top:auto}
+.gallery-lightbox{width:min(92vw,1200px);max-width:92vw;max-height:92vh;padding:38px 14px 14px;background:#201b16;border:1px solid #b9a783;box-shadow:0 18px 70px #0009}
+.gallery-lightbox::backdrop{background:#15110dcc}
+.gallery-lightbox img{display:block;max-width:100%;max-height:82vh;width:auto;height:auto;margin:auto;object-fit:contain}
+.gallery-lightbox-close{position:absolute;top:5px;right:10px;border:0;background:transparent;color:#f8f0df;font-size:30px;cursor:pointer}
+@media(max-width:760px){
+ .reader-corner,.member-gallery-section{padding:16px!important}
+ .reader-section-heading{align-items:flex-start;gap:3px 9px}
+ .reader-section-heading h2,.member-gallery-heading h2{font-size:25px}
+ .reader-section-heading .reader-subtitle{font-size:16px}
+ .reader-section-heading .reader-actions{width:100%;margin:8px 0 0}
+ .reader-archive-results{grid-template-columns:1fr!important}
+ .reader-story{height:260px}
+ .member-gallery-viewport{height:220px}
+ .member-gallery-tile{flex-basis:250px}
+ .member-gallery-tile img.gallery-photo{height:160px;flex-basis:160px}
+}
