@@ -9,6 +9,7 @@ async function loadMediaKit(){
     supabase.from("advertising_slots").select("*").eq("is_active",true).eq("show_publicly",true).order("sort_order")
   ]);
   if(profileError&&profileError.code!=="PGRST116")throw profileError;
+  if(!profile){document.querySelector(".ad-wrap").innerHTML='<header class="ad-head"><p class="kicker">TARİHTE BUGÜN</p><h1>Reklam ve İş Birliği</h1><p>Bu tanıtım sayfası henüz yayına açılmadı.</p></header><p class="ad-intro"><a href="index.html">Gazeteye dön</a></p>';return;}
   if(profile){
     $("#ad-headline").textContent=profile.headline||"Tarihe tanıklık edenlerin gazetesi.";
     $("#ad-introduction").textContent=profile.introduction||"Markanızı kültür, tarih ve bilgiyle buluşturun.";
