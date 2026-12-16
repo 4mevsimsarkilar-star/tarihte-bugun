@@ -30,7 +30,7 @@ $("signup-form").addEventListener("submit",async e=>{
  button.disabled=true;say("Üyelik oluşturuluyor…");
  try{
   const check=await access({action:"nickname_check",nickname});if(!check.available)throw new Error("Bu rumuz daha önce alınmış. Başka bir rumuz seçin.");
-  const {data,error}=await supabase.auth.signUp({email,password,options:{data:{nickname},emailRedirectTo:location.origin+location.pathname.replace(/[^/]*$/,"uye-paneli.html?after_confirmation=login")}});
+  const {data,error}=await supabase.auth.signUp({email,password,options:{data:{nickname},emailRedirectTo:location.origin+location.pathname.replace(/[^/]*$/,"uye-paneli.html")}});
   if(error)throw error;
   if(data.user&&!data.session&&(!data.user.identities||data.user.identities.length===0))throw new Error("Bu e-posta adresiyle daha önce üyelik oluşturulmuş.");
   if(data.session)await supabase.auth.signOut();
