@@ -154,3 +154,14 @@ $$;
 
 revoke all on function public.get_site_analytics(integer) from anon;
 grant execute on function public.get_site_analytics(integer) to authenticated;
+
+
+-- Tarayıcı dili ve canlı kaynak dağılımı
+alter table public.site_analytics_events add column if not exists language text not null default 'und';
+alter table public.site_analytics_events drop constraint if exists site_analytics_events_language_check;
+alter table public.site_analytics_events add constraint site_analytics_events_language_check check (char_length(language) <= 35);
+create index if not exists site_analytics_events_language_idx on public.site_analytics_events (language, created_at desc);
+
+-- Not: Üretimdeki get_site_analytics fonksiyonu bu alanları da döndürür.
+-- languages: event_type='pageview' kayıtlarının language alanına göre gruplanması.
+-- live_sources: son 30 dakikadaki pageview kayıtlarının referrer_host alanına göre gruplanması.
