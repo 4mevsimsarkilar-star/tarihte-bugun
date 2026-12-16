@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
-const status=document.getElementById("member-status");let currentUser=null,currentProfile=null;
+const status=document.getElementById("member-status");let currentUser=null,currentProfile=null;\nconst signupConfirmation=new URLSearchParams(location.hash.replace(/^#/, "")).get("type")==="signup";
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const statusLabel=value=>value==="approved"?"Yönetici onayladı":value==="rejected"?"Onaylanmadı": "Yönetici incelemesinde";
 async function loadMyVisuals(){
@@ -57,7 +57,7 @@ async function sendVisual(type,file,caption,statusNode,button){
  }finally{button.disabled=false;}
 }
 async function load(){
- if(new URLSearchParams(location.search).get("after_confirmation")==="login"){await db.auth.signOut();location.replace("auth.html?confirmed=1");return;}
+ if(new URLSearchParams(location.search).get("after_confirmation")==="login"||signupConfirmation){await db.auth.signOut();location.replace("auth.html?confirmed=1");return;}
  const {data:{user},error}=await db.auth.getUser();
  if(error||!user){status.textContent="Üye panelini görmek için giriş yapmalısınız.";setTimeout(()=>location.replace("auth.html"),900);return;}
  document.getElementById("member-email").textContent=user.email||"";currentUser=user;
