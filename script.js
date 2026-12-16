@@ -733,20 +733,48 @@ async function loadPublishedDate(dateValue){
     if(gallery){
       gallery.replaceChildren();
       const galleryItems=memberVisuals.filter(v=>v.visual_type==="gallery"&&visualUrlById.has(v.id));
-      if(!galleryItems.length){const empty=document.createElement("p");empty.className="member-gallery-empty";empty.textContent="Henüz yönetici onayından geçmiş üye fotoğrafı yok.";gallery.append(empty);}
-      galleryItems.forEach(item=>{
-        const card=document.createElement("article");card.className="member-gallery-card";
-        const img=document.createElement("img");img.className="gallery-photo";img.src=visualUrlById.get(item.id);img.alt=item.caption||"Üye fotoğraf paylaşımı";img.loading="lazy";
-        const authorLine=document.createElement("div");authorLine.className="member-gallery-author";
-        const avatarUrl=avatarByUser.get(item.user_id);
-        if(avatarUrl){const avatar=document.createElement("img");avatar.className="reader-member-avatar";avatar.src=avatarUrl;avatar.alt="Üye profil fotoğrafı";authorLine.append(avatar);}
-        const name=document.createElement("h3");name.textContent=item.display_name||"Üye";
-        const role=document.createElement("span");role.className="reader-author-role is-member";role.textContent="ÜYE";
-        authorLine.append(name,role);
-        const caption=document.createElement("p");caption.textContent=item.caption||"";
-        const date=document.createElement("time");date.dateTime=item.created_at||"";date.textContent=new Date(item.created_at).toLocaleDateString("tr-TR");
-        card.append(img,authorLine);if(item.caption){card.append(caption);}card.append(date);gallery.append(card);
-      });
+      if(!galleryItems.length){
+        const empty=document.createElement("p");empty.className="member-gallery-empty";
+        empty.textContent="Henüz yönetici onayından geçmiş üye fotoğrafı yok.";gallery.append(empty);
+      }else{
+        const grouped=new Map();
+        galleryItems.forEach(item=>{const key=item.user_id||("guest-"+item.id);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(item);});
+        grouped.forEach((items,userId)=>{
+          const member=document.createElement("section");member.className="member-gallery-member";
+          const first=items[0],authorLine=document.createElement("div");authorLine.className="member-gallery-author";
+          const avatarUrl=avatarByUser.get(userId);
+          if(avatarUrl){const avatar=document.createElement("img");avatar.className="reader-member-avatar";avatar.src=avatarUrl;avatar.alt="Üye profil fotoğrafı";authorLine.append(avatar);}
+          const name=document.createElement("h3");name.textContent=first.display_name||"Üye";
+          const role=document.createElement("span");role.className="reader-author-role is-member";role.textContent="ÜYE";
+          const count=document.createElement("span");count.className="member-gallery-count";count.textContent=items.length+" fotoğraf";
+          authorLine.append(name,role,count);
+          const viewport=document.createElement("div");viewport.className="member-gallery-viewport";viewport.setAttribute("aria-label",(first.display_name||"Üye")+" fotoğrafları; sağdan sola kaydırın");
+          const track=document.createElement("div");track.className="member-gallery-track";
+          items.forEach(item=>{
+            const tile=document.createElement("figure");tile.className="member-gallery-tile";
+            const img=document.createElement("img");img.className="gallery-photo";img.src=visualUrlById.get(item.id);img.alt=item.caption||"Üye fotoğraf paylaşımı";img.loading="lazy";img.tabIndex=0;img.setAttribute("role","button");img.setAttribute("aria-label","Fotoğrafı büyüt");
+            const openPhoto=()=>{const dialog=document.getElementById("gallery-lightbox"),large=dialog?.querySelector("img");if(dialog&&large){large.src=img.src;large.alt=img.alt;if(typeof dialog.showModal==="function")dialog.showModal();else window.open(img.src,"_blank","noopener");}};
+            img.addEventListener("click",openPhoto);img.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPhoto();}});
+            tile.append(img);
+            if(item.caption){const caption=document.createElement("figcaption");caption.textContent=item.caption;tile.append(caption);}
+            const date=document.createElement("time");date.dateTime=item.created_at||"";date.textContent=new Date(item.created_at).toLocaleDateString("tr-TR");tile.append(date);
+            track.append(tile);
+          });
+          viewport.append(track);
+          let dragging=false,startX=0,scrollStart=0;
+          viewport.addEventListener("pointerdown",e=>{if(e.target.closest("img"))return;dragging=true;startX=e.clientX;scrollStart=viewport.scrollLeft;viewport.classList.add("is-dragging");viewport.setPointerCapture(e.pointerId);});
+          viewport.addEventListener("pointermove",e=>{if(!dragging)return;viewport.scrollLeft=scrollStart+(e.clientX-startX);});
+          const stopDrag=()=>{dragging=false;viewport.classList.remove("is-dragging");};
+          viewport.addEventListener("pointerup",stopDrag);viewport.addEventListener("pointercancel",stopDrag);viewport.addEventListener("lostpointercapture",stopDrag);
+          member.append(authorLine,viewport);gallery.append(member);
+        });
+      }
+    }
+    const lightbox=document.getElementById("gallery-lightbox");
+    if(lightbox&&!lightbox.dataset.bound){
+      lightbox.dataset.bound="true";
+      lightbox.querySelector(".gallery-lightbox-close")?.addEventListener("click",()=>lightbox.close());
+      lightbox.addEventListener("click",e=>{if(e.target===lightbox)lightbox.close();});
     }
     const hintNode=document.getElementById("calendar-hint");
     if(hintNode)hintNode.textContent=issue||events.length||people.length?fmtDate+" tarihli arşiv kayıtları görüntüleniyor.":"Bu tarih için henüz arşiv kaydı bulunmuyor.";
