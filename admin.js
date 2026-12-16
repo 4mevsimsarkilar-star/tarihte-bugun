@@ -29,8 +29,13 @@ async function refresh(){
   supabase.from("daily_content").select("*").order("content_date",{ascending:false}).order("sort_order",{ascending:true})
  ]);
  const keys=["issues","events","sources","people","submissions","profiles","visuals","eventSourceLinks","automationRuns","archiveItems","editorialContent","dailyContent"];
- for(let i=0;i<jobs.length;i++){if(jobs[i].error){say("Veriler yüklenirken hata: "+jobs[i].error.message,true);return;}state[keys[i]]=jobs[i].data||[];}
+ const errors=[];
+ for(let i=0;i<jobs.length;i++){
+  if(jobs[i].error){errors.push(keys[i]+": "+jobs[i].error.message);continue;}
+  state[keys[i]]=jobs[i].data||[];
+ }
  render();
+ if(errors.length)say("Bazı yönetim verileri yenilenemedi; diğer bölümler güncellendi. "+errors.join(" • "),true);
 }
 function tabs(){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));}
 function render(){
@@ -299,7 +304,7 @@ workspace.addEventListener("click",async e=>{
   await audit("delete_member_visual","member_visual_submissions",id,{visual_type:item.visual_type});
   say("Görsel ve dosyası silindi.");await refresh();return;
  }
- if(b.dataset.submission){e.preventDefault();b.disabled=true;const originalText=b.textContent;b.textContent="İşleniyor…";try{const {data,error}=await supabase.from("reader_submissions").update({status:b.dataset.status}).eq("id",Number(b.dataset.submission)).select("id,status").maybeSingle();if(error)throw error;if(!data)throw new Error("Başvuru güncellenemedi; kayıt bulunamadı veya yönetici izni uygulanmadı.");await audit("review_submission","reader_submissions",Number(b.dataset.submission),{status:b.dataset.status});say(data.status==="approved"?"Başvuru onaylandı; gazete sayfasında yayımlanabilir.":"Başvuru reddedildi.");await refresh();}catch(err){say("Başvuru işlemi başarısız: "+(err?.message||"Beklenmeyen hata"),true);}finally{b.disabled=false;b.textContent=originalText;}return;}
+ if(b.dataset.submission){e.preventDefault();b.disabled=true;const originalText=b.textContent;b.textContent="İşleniyor…";try{const id=Number(b.dataset.submission),status=b.dataset.status;const {data,error}=await supabase.from("reader_submissions").update({status}).eq("id",id).select("id,status").maybeSingle();if(error)throw error;if(!data)throw new Error("Başvuru güncellenemedi; kayıt bulunamadı veya yönetici izni uygulanmadı.");const local=state.submissions.find(x=>Number(x.id)===id);if(local)local.status=data.status;renderSubmissions();await audit("review_submission","reader_submissions",id,{status:data.status});say(data.status==="approved"?"Başvuru onaylandı. Gazete sayfası onaylı katkıyı gösterecek şekilde yenileniyor.":"Başvuru reddedildi.");await refresh();}catch(err){say("Başvuru işlemi başarısız: "+(err?.message||"Beklenmeyen hata"),true);}finally{b.disabled=false;b.textContent=originalText;}return;}
 });
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{state.tab=b.dataset.tab;render();}));
 logout.addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("index.html");});
