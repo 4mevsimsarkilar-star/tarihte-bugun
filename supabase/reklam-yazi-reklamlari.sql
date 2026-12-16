@@ -18,19 +18,20 @@ create index if not exists advertising_text_ads_rotation_idx
 alter table public.advertising_text_ads enable row level security;
 drop policy if exists "public can view active text ads" on public.advertising_text_ads;
 drop policy if exists "text ads admin read" on public.advertising_text_ads;
+drop policy if exists "public and admin can read text ads" on public.advertising_text_ads;
 drop policy if exists "text ads admin insert" on public.advertising_text_ads;
 drop policy if exists "text ads admin update" on public.advertising_text_ads;
 drop policy if exists "text ads admin delete" on public.advertising_text_ads;
-create policy "public can view active text ads" on public.advertising_text_ads
+create policy "public and admin can read text ads" on public.advertising_text_ads
   for select to anon, authenticated
   using (
-    is_active
-    and (starts_at is null or starts_at <= now())
-    and (ends_at is null or ends_at > now())
+    (
+      is_active
+      and (starts_at is null or starts_at <= now())
+      and (ends_at is null or ends_at > now())
+    )
+    or (select private.has_role('admin'::text))
   );
-create policy "text ads admin read" on public.advertising_text_ads
-  for select to authenticated
-  using ((select private.has_role('admin'::text)));
 create policy "text ads admin insert" on public.advertising_text_ads
   for insert to authenticated
   with check ((select private.has_role('admin'::text)));
