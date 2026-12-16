@@ -57,6 +57,7 @@ async function sendVisual(type,file,caption,statusNode,button){
  }finally{button.disabled=false;}
 }
 async function load(){
+ if(new URLSearchParams(location.search).get("after_confirmation")==="login"){await db.auth.signOut();location.replace("auth.html?confirmed=1");return;}
  const {data:{user},error}=await db.auth.getUser();
  if(error||!user){status.textContent="Üye panelini görmek için giriş yapmalısınız.";setTimeout(()=>location.replace("auth.html"),900);return;}
  document.getElementById("member-email").textContent=user.email||"";currentUser=user;
