@@ -81,7 +81,8 @@ async function load(){
  await loadMyVisuals();
  status.textContent="Hoş geldiniz. Üye hesabınız açık.";
 }
-document.getElementById("edit-nickname").addEventListener("click",()=>{
+document.getElementById("edit-nickname").addEventListener("click",e=>{
+ e.preventDefault();
  const input=document.getElementById("member-nickname"),button=document.getElementById("save-nickname");
  input.disabled=false;button.disabled=false;button.textContent="Kaydet";input.focus();
 });
