@@ -1,5 +1,57 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Üyelik | Tarihte Bugün</title><link rel="stylesheet" href="styles.css"><style>
-.auth-wrap{max-width:560px;margin:50px auto;padding:28px;background:#f5ecd9;border:1px solid #a99570;position:relative;z-index:1}.auth-wrap h1{font:700 34px 'Playfair Display',serif}.auth-wrap label{display:block;margin:14px 0 5px}.auth-wrap input{width:100%;padding:12px;border:1px solid #aa9878;background:#fffaf0;font:16px Georgia}.auth-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.auth-actions button,.auth-home{padding:11px 16px;border:0;background:#783d2e;color:#fff4df;cursor:pointer;text-decoration:none;font:14px Georgia}.auth-message{min-height:30px;color:#783d2e;margin-top:15px}.auth-small{font-size:13px;color:#716757}
-</style></head><body><div class="paper"><div class="auth-wrap"><p class="kicker">TARİHTE BUGÜN • OKUR HESABI</p><h1>Okur Üyeliği ve Giriş</h1><p class="auth-small">Hesabınızla giriş yapın veya yeni bir okur hesabı oluşturun.</p><form id="auth-form"><label for="nickname">Yazar rumuzu (üye olurken)</label><input id="nickname" type="text" maxlength="40" autocomplete="nickname" placeholder="Gazetede görünecek adınız"><label for="email">E-posta</label><input id="email" type="email" autocomplete="email" required><label for="password">Şifre</label><input id="password" type="password" minlength="8" autocomplete="current-password" required><div class="auth-actions"><button type="submit" id="login">Giriş yap</button><button type="button" id="signup">Üye ol</button></div></form><p id="message" class="auth-message" role="status"></p><p id="signed-in" class="auth-small"></p><a class="auth-home" href="index.html">Gazeteye dön</a></div></div>
-<script type="module" src="auth.js?v=5"></script></body></html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Okur Üyeliği ve Giriş | Tarihte Bugün</title>
+<link rel="stylesheet" href="styles.css?v=73">
+<style>
+.auth-wrap{max-width:560px;margin:50px auto;padding:28px;background:#f5ecd9;border:1px solid #a99570;position:relative;z-index:1}
+.auth-wrap h1{font:700 34px 'Playfair Display',serif}
+.auth-wrap h2{font:600 23px 'Playfair Display',serif;margin:8px 0 14px}
+.auth-wrap label{display:block;margin:14px 0 5px}
+.auth-wrap input{width:100%;padding:12px;border:1px solid #aa9878;background:#fffaf0;font:16px Georgia}
+.auth-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.auth-actions button,.auth-link-button,.auth-home{display:inline-block;padding:11px 16px;border:0;background:#783d2e;color:#fff4df;cursor:pointer;text-decoration:none;font:14px Georgia}
+.auth-link-button{background:transparent;color:#783d2e;text-decoration:underline;padding:8px 0}
+.auth-message{min-height:30px;color:#783d2e;margin-top:15px}
+.auth-small{font-size:13px;color:#716757}
+.auth-panel[hidden]{display:none!important}
+.auth-separator{border:0;border-top:1px solid #c9b995;margin:22px 0}
+</style>
+</head>
+<body><div class="paper"><main class="auth-wrap">
+<p class="kicker">TARİHTE BUGÜN • OKUR HESABI</p>
+<h1>Okur Üyeliği ve Giriş</h1>
+<section id="login-panel" class="auth-panel">
+<h2>Üye Girişi</h2><p class="auth-small">Rumuzunuz ve şifrenizle giriş yapın.</p>
+<form id="login-form">
+<label for="login-nickname">Rumuz</label><input id="login-nickname" type="text" maxlength="40" autocomplete="username" required>
+<label for="login-password">Şifre</label><input id="login-password" type="password" autocomplete="current-password" required>
+<div class="auth-actions"><button type="submit">Giriş Yap</button></div>
+</form>
+<button type="button" class="auth-link-button" id="show-forgot">Şifremi Unuttum</button>
+<hr class="auth-separator"><p class="auth-small">Henüz hesabınız yok mu?</p><button type="button" class="auth-link-button" id="show-signup">Yeni okur üyeliği oluştur</button>
+</section>
+<section id="signup-panel" class="auth-panel" hidden>
+<h2>Yeni Okur Üyeliği</h2><p class="auth-small">Üyelik için rumuz, e-posta ve şifre belirleyin. Rumuzunuz yazılarınızda görünecek.</p>
+<form id="signup-form">
+<label for="signup-nickname">Rumuz</label><input id="signup-nickname" type="text" minlength="2" maxlength="40" autocomplete="nickname" required>
+<label for="signup-email">E-posta adresi</label><input id="signup-email" type="email" autocomplete="email" required>
+<label for="signup-password">Şifre (en az 8 karakter)</label><input id="signup-password" type="password" minlength="8" autocomplete="new-password" required>
+<label for="signup-confirm">Şifreyi tekrar yazın</label><input id="signup-confirm" type="password" minlength="8" autocomplete="new-password" required>
+<div class="auth-actions"><button type="submit">Üyeliği Oluştur</button></div>
+</form><button type="button" class="auth-link-button" id="back-login-from-signup">Üye girişine dön</button>
+</section>
+<section id="forgot-panel" class="auth-panel" hidden>
+<h2>Şifre Kurtarma</h2><p class="auth-small">Önce üyelik rumuzunuzu yazın. Kayıtlı e-posta adresinizin bir bölümü gösterilecek.</p>
+<form id="lookup-form"><label for="forgot-nickname">Rumuz</label><input id="forgot-nickname" type="text" maxlength="40" autocomplete="username" required><div class="auth-actions"><button type="submit">E-posta Bilgimi Göster</button></div></form>
+<div id="email-check-wrap" hidden><p class="auth-small">Kayıtlı e-posta: <strong id="masked-email"></strong></p><form id="recover-form"><label for="forgot-email">E-posta adresinizin tamamı</label><input id="forgot-email" type="email" autocomplete="email" required><div class="auth-actions"><button type="submit">Şifre Yenileme Bağlantısı Gönder</button></div></form></div>
+<button type="button" class="auth-link-button" id="back-login-from-forgot">Üye girişine dön</button>
+</section>
+<section id="reset-panel" class="auth-panel" hidden>
+<h2>Yeni Şifre Belirle</h2><p class="auth-small">E-posta bağlantınız doğrulandı. Yeni şifrenizi belirleyin.</p>
+<form id="reset-form"><label for="new-password">Yeni şifre (en az 8 karakter)</label><input id="new-password" type="password" minlength="8" autocomplete="new-password" required><label for="new-password-confirm">Yeni şifreyi tekrar yazın</label><input id="new-password-confirm" type="password" minlength="8" autocomplete="new-password" required><div class="auth-actions"><button type="submit">Şifremi Yenile</button></div></form>
+</section>
+<p id="message" class="auth-message" role="status" aria-live="polite"></p>
+<a class="auth-home" href="index.html">Gazeteye dön</a>
+</main></div><script type="module" src="auth.js?v=6"></script></body></html>
