@@ -50,10 +50,10 @@ async function sendVisual(type,file,caption,statusNode,button){
   const {error:uploadError}=await db.storage.from("member-visuals").upload(path,file,{contentType:file.type,upsert:false});
   if(uploadError)throw uploadError;
   const {error:insertError}=await db.from("member_visual_submissions").insert({
-   user_id:currentUser.id,visual_type:type,image_path:path,display_name:currentProfile.nickname||"Üye",caption:caption||"",status:"pending"
+   user_id:currentUser.id,visual_type:type,image_path:path,display_name:currentProfile.nickname||"Üye",caption:caption||"",status:type==="avatar"?"approved":"pending"
   });
   if(insertError){await db.storage.from("member-visuals").remove([path]);throw insertError;}
-  statusNode.textContent=type==="avatar"?"Profil fotoğrafınız yönetici onayına gönderildi.":"Fotoğrafınız ve açıklaması yönetici onayına gönderildi.";
+  statusNode.textContent=type==="avatar"?"Profil fotoğrafınız kaydedildi ve yazılarınızda hemen görünür.":"Fotoğrafınız ve açıklaması yönetici onayına gönderildi.";
   await loadMyVisuals();
  }finally{button.disabled=false;}
 }
@@ -84,9 +84,9 @@ async function load(){
 document.getElementById("save-nickname").addEventListener("click",async()=>{
  if(!currentUser)return;const nickname=document.getElementById("member-nickname").value.trim(),out=document.getElementById("nickname-status");
  if(nickname.length<2||nickname.length>40){out.textContent="Rumuz 2–40 karakter olmalı.";return;}
- const {error}=await db.from("member_profiles").upsert({user_id:currentUser.id,email:currentUser.email,nickname,updated_at:new Date().toISOString()});
+ const {error}=await db.from("member_profiles").update({nickname,updated_at:new Date().toISOString()}).eq("user_id",currentUser.id);
  if(error){out.textContent="Kaydedilemedi: "+error.message;return;}
- currentProfile={...currentProfile,nickname};out.textContent="Rumuz kaydedildi. Eski ve yeni yazılarınız aynı yazar arşivinde kalır.";
+ currentProfile={...currentProfile,nickname};out.textContent="Rumuz kaydedildi. Gazetede yayımlanmış tüm okur yazılarınızın yazarı hemen güncellendi.";
 });
 document.getElementById("member-avatar-form").addEventListener("submit",async e=>{
  e.preventDefault();const form=e.currentTarget,button=form.querySelector("button"),file=document.getElementById("member-avatar-file").files[0],out=document.getElementById("member-avatar-status");
