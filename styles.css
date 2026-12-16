@@ -779,3 +779,7 @@ body{position:relative;background:#756b58}
 .member-gallery-tile figcaption{font-size:13px!important;line-height:1.4!important;color:#514737!important}.member-gallery-tile time{font-size:11px!important;color:#78694f!important;margin-top:auto!important}
 .member-gallery-resume{margin-top:9px!important}
 @media(max-width:760px){.member-gallery-viewport{height:270px!important}.member-gallery-tile{flex-basis:310px!important;width:310px!important;padding:9px!important}.member-gallery-tile img.gallery-photo{height:190px!important;flex-basis:190px!important}}
+
+
+/* Kadrajın İzinde: yalnızca gerçek fotoğraflar gösterilir; akışı JavaScript yönetir. */
+.member-gallery-track{animation:none!important;transform:none!important;}
