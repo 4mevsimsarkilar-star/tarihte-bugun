@@ -782,6 +782,18 @@ async function loadPublishedDate(dateValue){
           // Animasyonun yarı noktasında da aynı diziye denk gelmesi için çift sayıda grup tut.
           if(cloneGroups%2!==0)addCloneGroup();
           viewport.append(track);
+          // Fareyi yatay hareket ettirerek akışın yönü değiştirilebilir.
+          let lastPointerX=null;
+          viewport.addEventListener("pointermove",event=>{
+            if(lastPointerX!==null){
+              const delta=event.clientX-lastPointerX;
+              if(Math.abs(delta)>2){
+                track.style.animationDirection=delta<0?"normal":"reverse";
+              }
+            }
+            lastPointerX=event.clientX;
+          });
+          viewport.addEventListener("pointerleave",()=>{lastPointerX=null;});
           member.append(authorLine,viewport);gallery.append(member);
         });
       }
