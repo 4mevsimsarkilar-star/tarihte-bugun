@@ -56,6 +56,18 @@
 <a class="auth-home" href="index.html">Gazeteye dön</a>
 </main></div>
 <script>
+(function(){
+ var form=document.getElementById("login-form");
+ if(form)form.addEventListener("submit",function(event){
+  if(document.documentElement.dataset.authReady!=="1"){
+   event.preventDefault();
+   var m=document.getElementById("message");
+   if(m)m.textContent="Giriş sistemi henüz yüklenmedi. Sayfayı Ctrl + F5 ile yenileyin. Sorun sürerse bağlantı kaynağına erişilemiyor olabilir.";
+  }
+ });
+})();
+</script>
+<script>
 /* Giriş modülü yüklenemese bile panel geçişleri çalışır. */
 (function(){
  const ids=["login-panel","signup-panel","forgot-panel","reset-panel"];
@@ -71,4 +83,4 @@
  });
 })();
 </script>
-<script type="module" src="auth.js?v=8"></script></body></html>
+<script type="module" src="auth.js?v=9"></script></body></html>
