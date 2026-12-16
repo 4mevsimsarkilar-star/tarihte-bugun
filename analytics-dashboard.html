@@ -19,6 +19,14 @@
 .analytics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
 .analytics-card{background:#eee3c9;border:1px solid #c3b18e;padding:16px;min-width:0}
 .analytics-card small{display:block;color:#695a43;font:600 12px 'Source Serif 4'}
+.analytics-label{display:flex;align-items:center;gap:7px;min-height:22px}
+.analytics-info-wrap{position:relative;display:inline-flex;flex:0 0 auto}
+.analytics-info{width:18px;height:18px;padding:0;border:1px solid #8b7655;border-radius:50%;background:#fffaf0;color:#783d2e;font:700 12px/16px Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.analytics-info:hover,.analytics-info:focus-visible{background:#783d2e;color:#fff4df;outline:2px solid #b7a47f;outline-offset:2px}
+.analytics-tip{position:absolute;z-index:20;top:25px;left:0;width:min(230px,70vw);padding:10px 12px;background:#29251f;color:#fff8e9;border:1px solid #b7a47f;box-shadow:0 5px 16px #29251f35;border-radius:6px;font:13px/1.45 'Source Serif 4';font-weight:400}
+.analytics-tip[hidden]{display:none}
+.analytics-panel h2.analytics-label{margin:0 0 12px}
+.analytics-panel h2 .analytics-tip{font-size:13px;font-weight:400}
 .analytics-number{display:block;font:700 clamp(25px,3vw,36px) 'Playfair Display',serif;margin-top:6px;overflow-wrap:anywhere}
 .analytics-columns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:16px}
 .analytics-panel{background:#eee3c9;border:1px solid #c3b18e;padding:16px;margin-bottom:16px;min-width:0}
@@ -40,19 +48,19 @@
 <p id="status" class="analytics-status" role="status">Yönetici yetkisi kontrol ediliyor…</p>
 <section id="dashboard" hidden>
 <div class="analytics-grid">
-<div class="analytics-card"><small>Sayfa görüntülenmesi</small><strong class="analytics-number" id="pageviews">—</strong></div>
-<div class="analytics-card"><small>Tekil ziyaretçi</small><strong class="analytics-number" id="visitors">—</strong></div>
-<div class="analytics-card"><small>Ziyaretçi başına görüntüleme</small><strong class="analytics-number" id="views-per-visitor">—</strong></div>
-<div class="analytics-card"><small>Seçili dönem</small><strong class="analytics-number" id="period-label">30 gün</strong></div>
+<div class="analytics-card"><small class="analytics-label">Sayfa görüntülenmesi <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Sayfa görüntülenmesi hakkında bilgi" aria-expanded="false" aria-controls="tip-pageviews">?</button><span class="analytics-tip" id="tip-pageviews" role="tooltip" hidden>Gazete sayfalarının toplam kaç kez açıldığını gösterir. Aynı okurun tekrar açtığı sayfalar da sayılır.</span></span></small><strong class="analytics-number" id="pageviews">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Tekil ziyaretçi <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Tekil ziyaretçi hakkında bilgi" aria-expanded="false" aria-controls="tip-visitors">?</button><span class="analytics-tip" id="tip-visitors" role="tooltip" hidden>Seçilen dönemde gazeteyi ziyaret eden farklı tarayıcıları gösterir. Aynı tarayıcı tekrar gelirse yeniden sayılmaz.</span></span></small><strong class="analytics-number" id="visitors">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Ziyaretçi başına görüntüleme <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Ziyaretçi başına görüntüleme hakkında bilgi" aria-expanded="false" aria-controls="tip-average">?</button><span class="analytics-tip" id="tip-average" role="tooltip" hidden>Toplam sayfa görüntülenmesinin tekil ziyaretçi sayısına bölünmesidir. Bir okurun ortalama kaç sayfa açtığını gösterir.</span></span></small><strong class="analytics-number" id="views-per-visitor">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Seçili dönem <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Seçili dönem hakkında bilgi" aria-expanded="false" aria-controls="tip-period">?</button><span class="analytics-tip" id="tip-period" role="tooltip" hidden>Üstteki listeden seçtiğiniz tarih aralığıdır. Bütün analiz sonuçları bu döneme göre hesaplanır.</span></span></small><strong class="analytics-number" id="period-label">30 gün</strong></div>
 </div>
 <div class="analytics-columns">
 <div>
-<section class="analytics-panel"><h2>Günlük tekil ziyaretçiler</h2><svg id="trend-chart" class="analytics-chart" viewBox="0 0 720 230" role="img" aria-label="Günlük tekil ziyaretçi grafiği"></svg></section>
-<section class="analytics-panel"><h2>En çok görüntülenen sayfalar</h2><div id="top-pages"></div></section>
+<section class="analytics-panel"><h2 class="analytics-label">Günlük tekil ziyaretçiler <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Günlük tekil ziyaretçiler hakkında bilgi" aria-expanded="false" aria-controls="tip-daily">?</button><span class="analytics-tip" id="tip-daily" role="tooltip" hidden>Her gün gazeteyi ziyaret eden farklı tarayıcıların sayısını gösterir. Günlük değişimi takip edebilirsiniz.</span></span></h2><svg id="trend-chart" class="analytics-chart" viewBox="0 0 720 230" role="img" aria-label="Günlük tekil ziyaretçi grafiği"></svg></section>
+<section class="analytics-panel"><h2 class="analytics-label">En çok görüntülenen sayfalar <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="En çok görüntülenen sayfalar hakkında bilgi" aria-expanded="false" aria-controls="tip-pages">?</button><span class="analytics-tip" id="tip-pages" role="tooltip" hidden>Okurların en çok açtığı gazete sayfalarını ve her birinin görüntülenme sayısını gösterir.</span></span></h2><div id="top-pages"></div></section>
 </div>
 <div>
-<section class="analytics-panel"><h2>Ziyaretçi kaynakları</h2><div id="sources"></div></section>
-<section class="analytics-panel"><h2>Cihaz dağılımı</h2><div id="devices"></div></section>
+<section class="analytics-panel"><h2 class="analytics-label">Ziyaretçi kaynakları <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Ziyaretçi kaynakları hakkında bilgi" aria-expanded="false" aria-controls="tip-sources">?</button><span class="analytics-tip" id="tip-sources" role="tooltip" hidden>Okurların gazetemizi nereden bulup geldiğini gösterir. Örneğin Google, Facebook veya başka bir site.</span></span></h2><div id="sources"></div></section>
+<section class="analytics-panel"><h2 class="analytics-label">Cihaz dağılımı <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Cihaz dağılımı hakkında bilgi" aria-expanded="false" aria-controls="tip-devices">?</button><span class="analytics-tip" id="tip-devices" role="tooltip" hidden>Okurların gazetemize telefon, bilgisayar veya tablet üzerinden ne kadar girdiğini gösterir.</span></span></h2><div id="devices"></div></section>
 </div>
 </div>
 <p class="analytics-foot">Bu panel yalnızca anonim ölçüm verilerini gösterir. İsim, e-posta ve IP adresi bu analiz tablosuna kaydedilmez. Aynı tarayıcıdaki tekrar ziyaretler, tarayıcı verileri silinmediği sürece aynı tekil ziyaretçi olarak sayılır. Ölçüm yeni eklendiği için geçmişe dönük veri oluşturmaz; veriler kurulumdan sonra birikmeye başlar.</p>
