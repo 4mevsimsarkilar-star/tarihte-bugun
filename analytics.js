@@ -24,7 +24,7 @@ const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publi
       try{await supabase.from("site_analytics_events").insert({
         visitor_id:visitorId,session_id:sessionId,site_host:location.hostname,page_path:pagePath,
         referrer_host:eventType==="pageview"?referrerHost:null,device_type:deviceType,
-        event_type:eventType,is_new_visitor:isNew,duration_ms:Math.max(0,Math.min(60000,extra.duration_ms||0)),
+        event_type:eventType,is_new_visitor:isNew,language:(navigator.language||"und").slice(0,35),duration_ms:Math.max(0,Math.min(60000,extra.duration_ms||0)),
         scroll_percent:Math.max(0,Math.min(100,extra.scroll_percent??maxScroll)),
         download_label:extra.download_label||null
       });}catch{}
