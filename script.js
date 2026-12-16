@@ -765,6 +765,8 @@ async function loadPublishedDate(dateValue){
             last=now;requestAnimationFrame(animate);
           };
           viewport.addEventListener("pointerenter",()=>{paused=true;});
+          viewport.addEventListener("touchstart",()=>{paused=true;},{passive:true});
+          viewport.addEventListener("touchend",()=>{paused=false;last=0;},{passive:true});
           viewport.addEventListener("pointerleave",()=>{paused=false;dragging=false;viewport.classList.remove("is-dragging");last=0;});
           viewport.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.button!==0)return;dragging=true;paused=true;startX=e.clientX;startScroll=viewport.scrollLeft;viewport.classList.add("is-dragging");viewport.setPointerCapture?.(e.pointerId);});
           viewport.addEventListener("pointermove",e=>{if(dragging)viewport.scrollLeft=startScroll-(e.clientX-startX);});
