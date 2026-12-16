@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
-const status=document.getElementById("member-status");let currentUser=null,currentProfile=null;\nconst signupConfirmation=new URLSearchParams(location.hash.replace(/^#/, "")).get("type")==="signup";
+const status=document.getElementById("member-status");let currentUser=null,currentProfile=null;
+const signupConfirmation=new URLSearchParams(location.hash.replace(/^#/, "")).get("type")==="signup";
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const statusLabel=value=>value==="approved"?"Yönetici onayladı":value==="rejected"?"Onaylanmadı": "Yönetici incelemesinde";
 async function loadMyVisuals(){
