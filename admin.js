@@ -264,6 +264,23 @@ workspace.addEventListener("click",async e=>{
  if(b.dataset.toggleDaily){const status=b.dataset.status;const {error}=await supabase.from("daily_content").update({status,updated_at:new Date().toISOString()}).eq("id",Number(b.dataset.toggleDaily));if(error){say(error.message,true);return;}await audit("publication_change","daily_content",Number(b.dataset.toggleDaily),{status});await refresh();return;}
  if(b.dataset.toggleEvent){const row=state.events.find(x=>String(x.id)===String(b.dataset.toggleEvent));if(!row||row.verification_status!=="verified"){say("Olay yayımlanmadan önce doğrulanmalıdır.",true);return;}const {error}=await supabase.from("historical_events").update({is_published:b.dataset.published==="true"}).eq("id",Number(b.dataset.toggleEvent));if(error){say(error.message,true);return;}await audit("publication_change","historical_events",Number(b.dataset.toggleEvent),{is_published:b.dataset.published==="true"});await refresh();return;}
  if(b.dataset.toggleEditorial){const {error}=await supabase.from("newspaper_content").update({status:b.dataset.status,published_at:b.dataset.status==="published"?new Date().toISOString():null}).eq("id",Number(b.dataset.toggleEditorial));if(error){say(error.message,true);return;}await audit("publication_change","newspaper_content",Number(b.dataset.toggleEditorial),{status:b.dataset.status});await refresh();return;}
+ if(b.dataset.deleteMember){
+  e.preventDefault();
+  const id=b.dataset.deleteMember,profile=state.profiles.find(p=>p.user_id===id);
+  if(!profile)return;
+  const postCount=state.submissions.filter(x=>x.user_id===id).length,photoCount=state.visuals.filter(x=>x.user_id===id).length;
+  if(!confirm((profile.nickname||"Bu üye")+" hesabı kalıcı olarak silinecek. "+postCount+" okur katkısı ve "+photoCount+" fotoğraf kaydı da gazeteden kaldırılacak. Bu işlem geri alınamaz. Devam edilsin mi?"))return;
+  b.disabled=true;b.textContent="Siliniyor…";
+  try{
+   const {data,error}=await supabase.functions.invoke("member-account-delete",{body:{target_user_id:id}});
+   if(error)throw new Error(data?.error||error.message||"Üye hesabı silinemedi.");
+   if(!data?.success)throw new Error(data?.error||"Silme işlemi doğrulanamadı.");
+   await audit("delete_member_account","auth.users",id,{nickname:profile.nickname,submissions:postCount,visuals:photoCount});
+   say(data.storage_warning||"Üye hesabı, yazar kimliği ve katkıları silindi.");
+   await refresh();
+  }catch(err){say("Üye hesabı silinemedi: "+(err?.message||"Beklenmeyen hata"),true);b.disabled=false;b.textContent="Sil";}
+  return;
+ }
  if(b.dataset.editProfile){
   e.preventDefault();
   const id=b.dataset.editProfile,input=workspace.querySelector('[data-profile-nickname="'+id+'"]'),save=workspace.querySelector('[data-save-profile="'+id+'"]');
