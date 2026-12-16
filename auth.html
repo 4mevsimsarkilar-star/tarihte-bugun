@@ -114,14 +114,6 @@
   if(document.documentElement.dataset.authReady!=="1"){
    throw new Error(runtimeError||"auth.js çalıştı ancak başlangıç işaretini koyamadı. Tarayıcı konsolu kontrol edilmeli.");
   }
-  
-   const app=document.createElement("script");
-   app.src="auth.js?v=13";
-   app.onload=resolve;
-   app.onerror=()=>reject(new Error("auth.js dosyası indirilemedi."));
-   document.body.appendChild(app);
-  });
-  if(document.documentElement.dataset.authReady!=="1")throw new Error("auth.js yüklendi ancak başlatma tamamlanmadı.");
  }catch(error){
   console.error("Üye giriş sistemi başlatılamadı:",error);
   if(message)message.textContent="Giriş sistemi başlatılamadı: "+(error.message||"Bilinmeyen yükleme hatası");
