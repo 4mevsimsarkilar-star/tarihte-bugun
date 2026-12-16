@@ -1,17 +1,6 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const URL="https://milxvgtcxyfeowhfhvej.supabase.co";
 const KEY="sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG";
-let createClient;
-try {
-  ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"));
-} catch (firstError) {
-  try {
-    ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2"));
-  } catch (secondError) {
-    const status = document.getElementById("message");
-    if (status) status.textContent = "Giriş sistemi yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin. Sorun sürerse site yöneticisine bildirin.";
-    throw secondError;
-  }
-}
 const supabase=createClient(URL,KEY);
 const $=id=>document.getElementById(id),message=$("message");
 const panels=["login-panel","signup-panel","forgot-panel","reset-panel"];
