@@ -70,7 +70,7 @@ async function load(){
   profile=created.data;
  }
  currentProfile=profile;
- document.getElementById("member-nickname").value=profile?.nickname||"";
+ const nicknameInput=document.getElementById("member-nickname"),nicknameSave=document.getElementById("save-nickname");nicknameInput.value=profile?.nickname||"";nicknameInput.disabled=true;nicknameSave.disabled=true;nicknameSave.textContent="Kaydet";
  const {data:roles}=await db.from("user_roles").select("role").eq("user_id",user.id);
  if(roles?.some(x=>x.role==="admin")){document.getElementById("member-role").textContent="Üyelik: Yönetici hesabı";}
  const {data:rows,error:rowsError}=await db.from("reader_submissions").select("id,title,category,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
@@ -81,12 +81,20 @@ async function load(){
  await loadMyVisuals();
  status.textContent="Hoş geldiniz. Üye hesabınız açık.";
 }
+document.getElementById("edit-nickname").addEventListener("click",()=>{
+ const input=document.getElementById("member-nickname"),button=document.getElementById("save-nickname");
+ input.disabled=false;button.disabled=false;button.textContent="Kaydet";input.focus();
+});
 document.getElementById("save-nickname").addEventListener("click",async()=>{
- if(!currentUser)return;const nickname=document.getElementById("member-nickname").value.trim(),out=document.getElementById("nickname-status");
+ if(!currentUser)return;const input=document.getElementById("member-nickname"),button=document.getElementById("save-nickname"),nickname=input.value.trim(),out=document.getElementById("nickname-status");
  if(nickname.length<2||nickname.length>40){out.textContent="Rumuz 2–40 karakter olmalı.";return;}
- const {error}=await db.from("member_profiles").update({nickname,updated_at:new Date().toISOString()}).eq("user_id",currentUser.id);
- if(error){out.textContent="Kaydedilemedi: "+error.message;return;}
- currentProfile={...currentProfile,nickname};out.textContent="Rumuz kaydedildi. Gazetede yayımlanmış tüm okur yazılarınızın yazarı hemen güncellendi.";
+ button.disabled=true;button.textContent="Kaydediliyor…";
+ try{
+  const {data,error}=await db.from("member_profiles").update({nickname,updated_at:new Date().toISOString()}).eq("user_id",currentUser.id).select("user_id,nickname").maybeSingle();
+  if(error)throw error;if(!data)throw new Error("Profil kaydı güncellenmedi; rumuz değişmedi.");
+  currentProfile={...currentProfile,nickname:data.nickname};input.disabled=true;button.textContent="Kaydedildi";
+  out.textContent="Rumuz kaydedildi. Gazetede yayımlanmış tüm okur yazılarınızın yazarı hemen güncellendi.";
+ }catch(err){button.disabled=false;button.textContent="Kaydet";out.textContent="Kaydedilemedi: "+(err?.message||"Beklenmeyen hata");}
 });
 document.getElementById("member-avatar-form").addEventListener("submit",async e=>{
  e.preventDefault();const form=e.currentTarget,button=form.querySelector("button"),file=document.getElementById("member-avatar-file").files[0],out=document.getElementById("member-avatar-status");
