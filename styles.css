@@ -676,3 +676,16 @@ body{position:relative;background:#756b58}
 .member-gallery-tile{background:#fff!important;border-color:#ddd!important}
 .member-gallery-tile img.gallery-photo{background:#fff!important;border-color:#ddd!important}
 @media(prefers-reduced-motion:reduce){.member-gallery-track{animation-duration:180s!important}}
+
+
+/* Kadrajın İzinde: daha ağır akış ve koyu zemin. */
+.member-gallery-member{background:#24272b!important;border-color:#4b5158!important;color:#f1f1f1!important}
+.member-gallery-viewport{background:#181b1f!important;cursor:ew-resize!important}
+.member-gallery-track{animation-duration:240s!important}
+.member-gallery-tile{background:#30353b!important;border-color:#59616a!important}
+.member-gallery-tile img.gallery-photo{background:#202429!important;border-color:#59616a!important}
+.member-gallery-tile figcaption{color:#e3e6e8!important}
+.member-gallery-tile time,.member-gallery-count{color:#b9c0c7!important}
+.member-gallery-author h3{color:#f4f4f4!important}
+.member-gallery-heading{border-color:#626b75!important}
+@media(prefers-reduced-motion:reduce){.member-gallery-track{animation-duration:300s!important}}
