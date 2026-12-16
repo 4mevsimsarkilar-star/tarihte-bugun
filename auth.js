@@ -54,7 +54,8 @@ $("recover-form").addEventListener("submit",async e=>{
 });
 let recoveryMode=new URLSearchParams(location.search).get("mode")==="recovery";
 supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"&&session){recoveryMode=true;showPanel("reset-panel");say("Yeni şifrenizi belirleyebilirsiniz.");}});
-if(recoveryMode)showPanel("reset-panel");\nif(new URLSearchParams(location.search).get("confirmed")==="1"){showPanel("login-panel");say("E-posta adresiniz doğrulandı. Rumuz ve şifrenizle giriş yapabilirsiniz.");}
+if(recoveryMode)showPanel("reset-panel");
+if(new URLSearchParams(location.search).get("confirmed")==="1"){showPanel("login-panel");say("E-posta adresiniz doğrulandı. Rumuz ve şifrenizle giriş yapabilirsiniz.");}
 $("reset-form").addEventListener("submit",async e=>{
  e.preventDefault();const button=e.currentTarget.querySelector("button"),password=$("new-password").value,confirm=$("new-password-confirm").value;
  if(password.length<8)return say("Şifre en az 8 karakter olmalı.");
