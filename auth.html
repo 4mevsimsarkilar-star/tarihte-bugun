@@ -54,4 +54,21 @@
 </section>
 <p id="message" class="auth-message" role="status" aria-live="polite"></p>
 <a class="auth-home" href="index.html">Gazeteye dön</a>
-</main></div><script type="module" src="auth.js?v=7"></script></body></html>
+</main></div>
+<script>
+/* Giriş modülü yüklenemese bile panel geçişleri çalışır. */
+(function(){
+ const ids=["login-panel","signup-panel","forgot-panel","reset-panel"];
+ function show(id){
+  ids.forEach(function(x){var p=document.getElementById(x);if(p)p.hidden=x!==id;});
+  var m=document.getElementById("message");if(m)m.textContent="";
+ }
+ [["show-signup","signup-panel"],["back-login-from-signup","login-panel"],["show-forgot","forgot-panel"],["back-login-from-forgot","login-panel"]].forEach(function(pair){
+  var b=document.getElementById(pair[0]);if(b)b.addEventListener("click",function(){
+   if(pair[0]==="show-forgot"){var w=document.getElementById("email-check-wrap");if(w)w.hidden=true;["lookup-form","recover-form"].forEach(function(id){var f=document.getElementById(id);if(f)f.reset();});}
+   show(pair[1]);
+  });
+ });
+})();
+</script>
+<script type="module" src="auth.js?v=8"></script></body></html>
