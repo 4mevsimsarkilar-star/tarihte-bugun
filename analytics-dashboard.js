@@ -94,9 +94,10 @@ async function load(){
  }catch(error){say("Analiz verileri alınamadı: "+error.message,true);}
  finally{loading=false;$("refresh").disabled=false;}
 }
-$("refresh").addEventListener("click",load);
-$("customer-report").addEventListener("click",()=>{
- if(!latestAnalytics){say("Önce analiz verilerinin yüklenmesini bekleyin.",true);return;}
+$("refresh").addEventListener("click",event=>{event.preventDefault();if(loading){say("Analizler zaten güncelleniyor; lütfen birkaç saniye bekleyin.");return;}say("Analizler yenileniyor…");load();});
+$("customer-report").addEventListener("click",event=>{
+ event.preventDefault();
+ if(!latestAnalytics){say("Rapor oluşturulamadı: analiz verileri henüz yüklenmedi. Önce Yenile’ye basın.",true);return;}
  const snapshot={generatedAt:new Date().toISOString(),days:Number(period.value)||30,site:"Tarihte Bugün",metrics:{
  pageviews:Number(latestAnalytics.pageviews||0),visitors:Number(latestAnalytics.visitors||0),
  currentVisitors:Number(latestAnalytics.current_visitors||0),last30m:Number(latestAnalytics.last_30m_visitors||0),
@@ -109,7 +110,8 @@ $("customer-report").addEventListener("click",()=>{
  daily:(latestAnalytics.daily_views||[]).slice(-30).map(x=>({day:String(x.day||""),visitors:Number(x.visitors||0)}))
  }};
  const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(snapshot)))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
- const url=new URL("customer-report.html",location.href);url.hash=encoded;window.open(url.toString(),"_blank","noopener");
+ const url=new URL("customer-report.html",location.href);url.hash=encoded;const opened=window.open(url.toString(),"_blank");
+ if(!opened){say("Yeni sekme engellendi; rapor bu sekmede açılıyor.");location.assign(url.toString());}
 });
 period.addEventListener("change",load);
 $("logout").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("admin-login.html");});
