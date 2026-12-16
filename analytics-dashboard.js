@@ -22,7 +22,7 @@ function renderBars(el,items,labelKey,valueKey){
 function renderChart(rows){
  const svg=$("trend-chart");
  if(!rows?.length){svg.innerHTML='<text x="360" y="115" text-anchor="middle" fill="#695a43" font-size="14">Henüz ölçüm verisi yok.</text>';return;}
- const values=rows.map(x=>Number(x.views||0)),max=Math.max(1,...values),left=42,right=700,top=18,bottom=188;
+ const values=rows.map(x=>Number(x.visitors||0)),max=Math.max(1,...values),left=42,right=700,top=18,bottom=188;
  const points=values.map((v,i)=>({x:left+(rows.length===1?0:i*(right-left)/(rows.length-1)),y:bottom-(v/max)*(bottom-top)}));
  const poly=points.map(p=>p.x+","+p.y).join(" ");
  const labels=rows.length>15?rows.filter((_,i)=>i===0||i===rows.length-1||i%Math.ceil(rows.length/6)===0):rows;
