@@ -119,4 +119,23 @@
   if(message)message.textContent="Giriş sistemi başlatılamadı: "+(error.message||"Bilinmeyen yükleme hatası");
  }
 })();
-</script></body></html>
+</script><script>
+(function(){
+ const params=new URLSearchParams(location.search);
+ if(params.get("next")!=="reklam")return;
+ document.title="Yönetici Girişi | Tarihte Bugün";
+ const kicker=document.querySelector(".auth-wrap .kicker");
+ const heading=document.querySelector(".auth-wrap h1");
+ const sub=document.querySelector("#login-panel .auth-small");
+ const signupText=document.querySelector("#login-panel hr.auth-separator");
+ const signupButton=document.getElementById("show-signup");
+ if(kicker)kicker.textContent="TARİHTE BUGÜN • YÖNETİCİ ERİŞİMİ";
+ if(heading)heading.textContent="Yönetici Girişi";
+ if(sub)sub.textContent="Reklam ve İş Birliği Merkezi için mevcut yönetici hesabınızın rumuzu ve şifresiyle giriş yapın.";
+ if(signupText)signupText.hidden=true;
+ if(signupButton)signupButton.hidden=true;
+ const signupIntro=signupButton&&signupButton.previousElementSibling;
+ if(signupIntro)signupIntro.hidden=true;
+})();
+</script>
+</body></html>
