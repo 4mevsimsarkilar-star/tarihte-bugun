@@ -1,14 +1,14 @@
 const createClient = window.supabase && window.supabase.createClient;
-const URL="https://milxvgtcxyfeowhfhvej.supabase.co";
+const SUPABASE_URL="https://milxvgtcxyfeowhfhvej.supabase.co";
 const KEY="sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG";
 if(typeof createClient!=="function"){throw new Error("Supabase kütüphanesi yüklenemedi.");}
-const supabase=createClient(URL,KEY);
+const supabase=createClient(SUPABASE_URL,KEY);
 const $=id=>document.getElementById(id),message=$("message");
 const panels=["login-panel","signup-panel","forgot-panel","reset-panel"];
 const say=t=>message.textContent=t;
 function showPanel(id){panels.forEach(x=>$(x).hidden=x!==id);say("");}
 async function access(payload){
- const response=await fetch(URL+"/functions/v1/member-account-access",{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY},body:JSON.stringify(payload)});
+ const response=await fetch(SUPABASE_URL+"/functions/v1/member-account-access",{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY},body:JSON.stringify(payload)});
  const result=await response.json();if(!response.ok)throw new Error(result.error||"İşlem gerçekleştirilemedi.");return result;
 }
 async function openMember(data){
@@ -66,7 +66,7 @@ if(new URLSearchParams(location.search).get("confirmed")==="1"){showPanel("login
 $("reset-form").addEventListener("submit",async e=>{
  e.preventDefault();const button=e.currentTarget.querySelector("button"),password=$("new-password").value,confirm=$("new-password-confirm").value;
  if(password.length<8)return say("Şifre en az 8 karakter olmalı.");
- if(password!==repeatedPassword)return say("Şifreler birbiriyle aynı değil.");
+ if(password!==confirm)return say("Şifreler birbiriyle aynı değil.");
  button.disabled=true;say("Şifreniz güncelleniyor…");
  try{const {error}=await supabase.auth.updateUser({password});if(error)throw error;await supabase.auth.signOut();$("reset-form").reset();showPanel("login-panel");say("Şifreniz yenilendi. Yeni şifrenizle giriş yapabilirsiniz.");}
  catch(err){say(err.message||"Şifre güncellenemedi.");}finally{button.disabled=false;}
