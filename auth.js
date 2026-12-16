@@ -25,9 +25,15 @@ $("login-form").addEventListener("submit",async e=>{
  catch(err){say(err.message||"Giriş yapılamadı.");}finally{button.disabled=false;}
 });
 $("signup-form").addEventListener("submit",async e=>{
- e.preventDefault();const form=e.currentTarget,button=form.querySelector("button[type=submit"]),nickname=$("signup-nickname").value.trim(),email=$("signup-email").value.trim(),password=$("signup-password").value,confirm=$("signup-confirm").value;
+ e.preventDefault();
+ const form=e.currentTarget;
+ const button=form.querySelector("button[type=submit]");
+ const nickname=$("signup-nickname").value.trim();
+ const email=$("signup-email").value.trim();
+ const password=$("signup-password").value;
+ const repeatedPassword=$("signup-confirm").value;
  if(password.length<8)return say("Şifre en az 8 karakter olmalı.");
- if(password!==confirm)return say("Şifreler birbiriyle aynı değil.");
+ if(password!==repeatedPassword)return say("Şifreler birbiriyle aynı değil.");
  button.disabled=true;say("Üyelik oluşturuluyor…");
  try{
   const check=await access({action:"nickname_check",nickname});if(!check.available)throw new Error("Bu rumuz daha önce alınmış. Başka bir rumuz seçin.");
@@ -60,7 +66,7 @@ if(new URLSearchParams(location.search).get("confirmed")==="1"){showPanel("login
 $("reset-form").addEventListener("submit",async e=>{
  e.preventDefault();const button=e.currentTarget.querySelector("button"),password=$("new-password").value,confirm=$("new-password-confirm").value;
  if(password.length<8)return say("Şifre en az 8 karakter olmalı.");
- if(password!==confirm)return say("Şifreler birbiriyle aynı değil.");
+ if(password!==repeatedPassword)return say("Şifreler birbiriyle aynı değil.");
  button.disabled=true;say("Şifreniz güncelleniyor…");
  try{const {error}=await supabase.auth.updateUser({password});if(error)throw error;await supabase.auth.signOut();$("reset-form").reset();showPanel("login-panel");say("Şifreniz yenilendi. Yeni şifrenizle giriş yapabilirsiniz.");}
  catch(err){say(err.message||"Şifre güncellenemedi.");}finally{button.disabled=false;}
