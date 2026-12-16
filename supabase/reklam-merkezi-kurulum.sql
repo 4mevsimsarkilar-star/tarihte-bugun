@@ -64,9 +64,9 @@ create table if not exists public.advertising_slots (
   check (monthly_price is null or monthly_price >= 0)
 );
 insert into public.advertising_slots (slot_key,title,description,sort_order) values
- ('homepage-banner','Ana Sayfa Üst Banner','Gazetenin ana sayfasında görünür reklam alanı.',1),
- ('section-banner','Bölüm İçi Reklam','İlgili içerik bölümlerinde gösterilen reklam alanı.',2),
- ('sponsored-story','Sponsorlu İçerik','Açıkça sponsorlu olarak etiketlenen tanıtım içeriği.',3)
+ ('homepage-banner','Ana Sayfa Yazılı Reklam Alanı','Ana sayfada yalnızca metin olarak yayımlanan reklam.',1),
+ ('section-banner','Bölüm İçi Yazılı Reklam','İçerik bölümleri arasında yalnızca metin olarak yayımlanan reklam.',2),
+ ('sponsored-story','Sponsorlu Yazı','Açıkça sponsorlu olarak etiketlenen yazılı tanıtım içeriği.',3)
 on conflict (slot_key) do nothing;
 alter table public.advertising_slots enable row level security;
 drop policy if exists "public can view active advertising slots" on public.advertising_slots;
