@@ -657,3 +657,12 @@ body{position:relative;background:#756b58}
 
 /* Okur bölümü içerik alanları tam genişlikte kalsın */
 .reader-corner>.reader-section-heading,.reader-corner>.reader-public-list{max-width:none!important;width:100%;box-sizing:border-box}
+
+
+/* Kadrajın İzinde: fotoğraflar kesintisiz akar; kaydırma çubuğu ve duraklama yok. */
+.member-gallery-viewport{overflow:hidden!important;scrollbar-width:none!important;cursor:default!important}
+.member-gallery-viewport::-webkit-scrollbar{display:none!important}
+.member-gallery-track{animation:member-gallery-marquee 42s linear infinite;will-change:transform}
+@keyframes member-gallery-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.member-gallery-viewport:hover .member-gallery-track,
+.member-gallery-viewport:focus-within .member-gallery-track{animation-play-state:running!important}
