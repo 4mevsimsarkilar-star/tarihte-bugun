@@ -609,8 +609,6 @@ async function loadPublishedDate(dateValue){
       viewport.addEventListener("wheel",()=>{viewport.classList.add("is-manual");resume.hidden=false;},{passive:true});
       viewport.addEventListener("touchstart",()=>{viewport.classList.add("is-manual");resume.hidden=false;},{passive:true});
       viewport.addEventListener("pointerdown",()=>{viewport.classList.add("is-manual");resume.hidden=false;});
-      viewport.addEventListener("pointerenter",()=>{pausedByPointer=true;});
-      viewport.addEventListener("pointerleave",()=>{pausedByPointer=false;lastFrame=0;});
       resume.addEventListener("click",()=>{
         viewport.scrollTop=0;viewport.classList.remove("is-manual");resume.hidden=true;lastFrame=0;
       });
