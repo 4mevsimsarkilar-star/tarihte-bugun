@@ -762,7 +762,7 @@ async function loadPublishedDate(dateValue){
           });
           viewport.append(track);
           let dragging=false,startX=0,scrollStart=0;
-          viewport.addEventListener("pointerdown",e=>{if(e.button!==0)return;dragging=true;startX=e.clientX;scrollStart=viewport.scrollLeft;viewport.dataset.dragged="false";viewport.classList.add("is-dragging");viewport.setPointerCapture(e.pointerId);});
+          viewport.addEventListener("pointerdown",e=>{if(e.button!==0)return;dragging=true;startX=e.clientX;scrollStart=viewport.scrollLeft;viewport.dataset.dragged="false";viewport.classList.add("is-dragging");});
           viewport.addEventListener("pointermove",e=>{if(!dragging)return;const delta=e.clientX-startX;if(Math.abs(delta)>6)viewport.dataset.dragged="true";viewport.scrollLeft=scrollStart+delta;});
           const stopDrag=()=>{dragging=false;viewport.classList.remove("is-dragging");};
           viewport.addEventListener("pointerup",stopDrag);viewport.addEventListener("pointercancel",stopDrag);viewport.addEventListener("lostpointercapture",stopDrag);
