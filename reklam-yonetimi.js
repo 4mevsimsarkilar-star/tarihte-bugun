@@ -86,4 +86,39 @@ $("#copy-public").addEventListener("click",async()=>{
  catch{say("Bağlantı: "+url);}
 });
 $("#logout").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("index.html");});
-if(await guard())await refreshAll();
+
+// Yalnızca yazı reklamları
+async function loadTextAds(){
+ const {data,error}=await supabase.from("advertising_text_ads").select("*").order("sort_order").order("created_at",{ascending:false});
+ if(error)throw error;
+ $("#text-ads").innerHTML=(data||[]).map(ad=>'<article class="adm-card" data-text-ad="'+esc(ad.id)+'"><div class="adm-grid"><div class="adm-field"><label>Reklam başlığı</label><input data-ad-headline maxlength="180" value="'+esc(ad.headline)+'"></div><div class="adm-field"><label>Sıralama (küçük sayı önce)</label><input data-ad-order type="number" value="'+Number(ad.sort_order||0)+'"></div></div><div class="adm-field"><label>Reklam metni</label><textarea data-ad-body maxlength="1200">'+esc(ad.body||"")+'</textarea></div><div class="adm-grid"><div class="adm-field"><label>Bağlantı yazısı (isteğe bağlı)</label><input data-ad-cta maxlength="100" value="'+esc(ad.cta_label||"")+'"></div><div class="adm-field"><label>Bağlantı adresi (isteğe bağlı)</label><input data-ad-url maxlength="1000" type="url" value="'+esc(ad.target_url||"")+'"></div></div><div class="adm-grid"><div class="adm-field"><label>Başlangıç (isteğe bağlı)</label><input data-ad-start type="datetime-local" value="'+(ad.starts_at?new Date(ad.starts_at).toISOString().slice(0,16):"")+'"></div><div class="adm-field"><label>Bitiş (isteğe bağlı)</label><input data-ad-end type="datetime-local" value="'+(ad.ends_at?new Date(ad.ends_at).toISOString().slice(0,16):"")+'"></div></div><div class="adm-field"><label>Yayın durumu</label><select data-ad-active><option value="true" '+(ad.is_active?"selected":"")+'>Yayında</option><option value="false" '+(!ad.is_active?"selected":"")+'>Taslak / kapalı</option></select></div><div class="adm-actions"><button data-ad-save="'+ad.id+'">Reklamı kaydet</button><button class="secondary" data-ad-delete="'+ad.id+'">Sil</button></div></article>').join("")||'<p class="adm-muted">Henüz yazı reklamı eklenmedi.</p>';
+}
+function adPayload(card){
+ const val=s=>card.querySelector(s).value.trim();
+ const date=s=>{const v=val(s);return v?new Date(v).toISOString():null;};
+ const url=val("[data-ad-url]");
+ if(url&&!/^https:\/\//i.test(url))throw new Error("Reklam bağlantısı https:// ile başlamalı.");
+ return {headline:val("[data-ad-headline]"),body:val("[data-ad-body]"),cta_label:val("[data-ad-cta]")||null,target_url:url||null,sort_order:Number(val("[data-ad-order]")||0),is_active:val("[data-ad-active]")==="true",starts_at:date("[data-ad-start]"),ends_at:date("[data-ad-end]"),updated_at:new Date().toISOString()};
+}
+$("#text-ad-form").addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget,button=form.querySelector("button[type=submit]");button.disabled=true;
+ try{
+  const val=id=>form.querySelector("#"+id).value.trim(),url=val("new-ad-url");
+  if(url&&!/^https:\/\//i.test(url))throw new Error("Reklam bağlantısı https:// ile başlamalı.");
+  const {error}=await supabase.from("advertising_text_ads").insert({headline:val("new-ad-headline"),body:val("new-ad-body"),cta_label:val("new-ad-cta")||null,target_url:url||null,sort_order:Number(val("new-ad-order")||0),is_active:form.querySelector("#new-ad-active").value==="true"});
+  if(error)throw error;form.reset();$("#new-ad-order").value="0";say("Yazı reklamı eklendi.");await loadTextAds();
+ }catch(error){say("Reklam eklenemedi: "+error.message,true);}finally{button.disabled=false;}
+});
+$("#text-ads").addEventListener("click",async e=>{
+ const save=e.target.closest("[data-ad-save]"),del=e.target.closest("[data-ad-delete]");
+ if(save){
+  const card=save.closest("[data-text-ad]");save.disabled=true;
+  try{const {error}=await supabase.from("advertising_text_ads").update(adPayload(card)).eq("id",Number(save.dataset.adSave));if(error)throw error;say("Yazı reklamı güncellendi.");await loadTextAds();}
+  catch(error){say("Reklam kaydedilemedi: "+error.message,true);}finally{save.disabled=false;}
+ }
+ if(del&&confirm("Bu yazı reklamı silinsin mi?")){
+  del.disabled=true;try{const {error}=await supabase.from("advertising_text_ads").delete().eq("id",Number(del.dataset.adDelete));if(error)throw error;say("Yazı reklamı silindi.");await loadTextAds();}
+  catch(error){say("Reklam silinemedi: "+error.message,true);}finally{del.disabled=false;}
+ }
+});
+\nif(await guard()){await refreshAll();await loadTextAds().catch(e=>say("Yazı reklamları yüklenemedi: "+e.message,true));}
