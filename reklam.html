@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eee3c9">
+<title>Reklam ve İş Birliği | Tarihte Bugün</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Source+Serif+4:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=78">
+<style>
+.ad-wrap{max-width:1040px;margin:28px auto;padding:30px;background:#f5ecd9;border:1px solid #a99570;box-shadow:0 12px 40px #3c302022;position:relative}
+.ad-wrap:before{content:"";position:absolute;inset:8px;border:1px solid #b6a482;pointer-events:none}
+.ad-head{text-align:center;border-bottom:3px double #8c795b;padding:20px 12px 26px;position:relative}
+.ad-head .kicker{letter-spacing:3px}.ad-head h1{font:800 clamp(36px,7vw,64px)/1.08 'Playfair Display',serif;margin:12px 0;color:#29251f}.ad-head p{font-size:18px;color:#665844;max-width:700px;margin:12px auto 0}
+.ad-intro{text-align:center;max-width:760px;margin:28px auto 24px;font-size:16px}
+.ad-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}
+.ad-stat{background:#e8dcc3;border:1px solid #b7a47f;padding:18px;text-align:center}
+.ad-stat strong{display:block;font:700 clamp(25px,4vw,36px) 'Playfair Display';color:#783d2e}.ad-stat span{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#655944}
+.ad-section{margin:30px 0}.ad-section h2{font:700 27px 'Playfair Display';border-bottom:2px solid #29251f;padding-bottom:8px;margin:0 0 16px}
+.ad-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.ad-slot{background:#eee3c9;border:1px solid #b7a47f;padding:17px}.ad-slot h3{font:700 19px 'Playfair Display';margin:0 0 7px}.ad-slot p{font-size:14px;color:#615644;min-height:54px}.ad-price{font-weight:700;color:#783d2e;font-size:14px}
+.ad-form{background:#e8dcc3;border:1px solid #b7a47f;padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ad-form label{display:block;font-size:12px;font-weight:700;color:#594d3b;margin-bottom:4px}.ad-form input,.ad-form select,.ad-form textarea{width:100%;padding:11px;border:1px solid #b5a17a;background:#fffaf0;color:#29251f;font:14px 'Source Serif 4'}.ad-form textarea{min-height:110px;resize:vertical}.ad-form .wide{grid-column:1/-1}.ad-form button{border:0;background:#783d2e;color:#fff4df;padding:12px 20px;font:700 14px 'Source Serif 4';cursor:pointer}.ad-form button:disabled{opacity:.6;cursor:wait}.ad-note{font-size:12px;color:#746852}.ad-status{font-weight:600;color:#783d2e;min-height:22px}
+.ad-footer{text-align:center;border-top:3px double #8c795b;margin-top:30px;padding:18px}.ad-footer a{color:#783d2e}
+@media(max-width:720px){.ad-wrap{margin:0;padding:18px}.ad-stats,.ad-slots{grid-template-columns:1fr}.ad-form{grid-template-columns:1fr}.ad-form .wide{grid-column:auto}}
+</style>
+</head>
+<body><div class="paper"><main class="ad-wrap">
+<header class="ad-head"><p class="kicker">TARİHTE BUGÜN • REKLAM VE İŞ BİRLİĞİ</p><h1>Markanızın hikâyesi,<br>zamanın hafızasında.</h1><p id="ad-headline">Tarihe tanıklık edenlerin gazetesi.</p></header>
+<p class="ad-intro" id="ad-introduction">Markanızı kültür, tarih ve bilgiyle buluşturun. Reklam ve içerik iş birlikleri için yayın alanlarımızı inceleyin.</p>
+<section class="ad-stats" aria-label="Yayın istatistikleri">
+<div class="ad-stat"><strong id="metric-visitors">—</strong><span>Aylık tekil ziyaretçi</span></div>
+<div class="ad-stat"><strong id="metric-views">—</strong><span>Aylık sayfa görüntüleme</span></div>
+<div class="ad-stat"><strong id="metric-period">Veri hazırlanıyor</strong><span>Ölçüm dönemi</span></div>
+</section>
+<p class="ad-note" id="metrics-note">İstatistikler doğrulanmış ölçüm verileri oluştuğunda yayımlanır. Henüz paylaşılabilir veri yoktur.</p>
+<section class="ad-section"><h2>Reklam alanlarımız</h2><div class="ad-slots" id="ad-slots"><div class="ad-slot"><h3>Yayın alanları</h3><p>Reklam seçenekleri yükleniyor…</p></div></div></section>
+<section class="ad-section"><h2>Reklam ve iş birliği talebi</h2><p id="public-contact-email" class="ad-note"></p>
+<form class="ad-form" id="ad-inquiry">
+<div><label for="company">Firma / marka adı</label><input id="company" name="company_name" required minlength="2" maxlength="160"></div>
+<div><label for="contact">Yetkili kişi</label><input id="contact" name="contact_name" required minlength="2" maxlength="120"></div>
+<div><label for="email">E-posta</label><input id="email" name="email" type="email" required maxlength="254"></div>
+<div><label for="phone">Telefon (isteğe bağlı)</label><input id="phone" name="phone" type="tel" maxlength="40"></div>
+<div><label for="placement">İlgilendiğiniz alan</label><select id="placement" name="slot_key"><option value="">Henüz karar vermedim</option></select></div>
+<div><label for="duration">Planlanan süre</label><select id="duration" name="duration"><option value="">Belirtmek istemiyorum</option><option>1 hafta</option><option>1 ay</option><option>3 ay</option><option>Özel çalışma</option></select></div>
+<div class="wide"><label for="message">Mesajınız</label><textarea id="message" name="message" maxlength="3000" placeholder="Markanız ve iş birliği düşünceniz hakkında kısaca bilgi verebilirsiniz."></textarea></div>
+<div class="wide"><button type="submit" id="send-inquiry">İş birliği talebini gönder</button><p class="ad-status" id="ad-status" role="status"></p><p class="ad-note">Bilgileriniz yalnızca reklam talebinizi değerlendirmek ve sizinle iletişime geçmek amacıyla kullanılır.</p></div>
+</form></section>
+<footer class="ad-footer"><a href="index.html">← Tarihte Bugün gazetesine dön</a></footer>
+</main></div>
+<script type="module" src="analytics.js?v=1"></script><script type="module" src="reklam.js?v=2"></script>
+</body></html>
