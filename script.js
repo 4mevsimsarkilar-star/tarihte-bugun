@@ -748,22 +748,33 @@ async function loadPublishedDate(dateValue){
           const role=document.createElement("span");role.className="reader-author-role is-member";role.textContent="ÜYE";
           const count=document.createElement("span");count.className="member-gallery-count";count.textContent=items.length+" fotoğraf";
           authorLine.append(name,role,count);
-          const viewport=document.createElement("div");viewport.className="member-gallery-viewport";viewport.setAttribute("aria-label",(first.display_name||"Üye")+" fotoğrafları; kesintisiz sağdan sola akış");
+          const viewport=document.createElement("div");viewport.className="member-gallery-viewport";viewport.setAttribute("aria-label",(first.display_name||"Üye")+" fotoğrafları; yatay otomatik akış. Fareyle durdurup sürükleyebilirsiniz.");
           const track=document.createElement("div");track.className="member-gallery-track";
           items.forEach(item=>{
             const tile=document.createElement("figure");tile.className="member-gallery-tile";
             const img=document.createElement("img");img.className="gallery-photo";img.src=visualUrlById.get(item.id);img.alt=item.caption||"Üye fotoğraf paylaşımı";img.loading="lazy";img.tabIndex=0;img.setAttribute("role","button");img.setAttribute("aria-label","Fotoğrafı büyüt");
-            img.addEventListener("click",()=>{const dialog=document.getElementById("gallery-lightbox"),large=dialog?.querySelector("img");if(dialog&&large){large.src=img.src;large.alt=img.alt;if(typeof dialog.showModal==="function")dialog.showModal();else window.open(img.src,"_blank","noopener");}});
-            img.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();img.click();}});
             tile.append(img);
             if(item.caption){const caption=document.createElement("figcaption");caption.textContent=item.caption;tile.append(caption);}
-            const date=document.createElement("time");date.dateTime=item.created_at||"";date.textContent=new Date(item.created_at).toLocaleDateString("tr-TR");tile.append(date);
-            track.append(tile);
+            const date=document.createElement("time");date.dateTime=item.created_at||"";date.textContent=new Date(item.created_at).toLocaleDateString("tr-TR");tile.append(date);track.append(tile);
           });
-          // Fotoğrafları çoğaltmadan, gerçek yatay kaydırma alanında göster.
-          // Böylece her kayıt yalnızca bir kez bulunur; tur sonu kaybolma yaşanmaz.
+          if(items.length>1){[...track.children].forEach(tile=>{const clone=tile.cloneNode(true);clone.setAttribute("aria-hidden","true");clone.querySelector("img")?.setAttribute("tabindex","-1");track.append(clone);});}
           viewport.append(track);
+          let last=0,paused=false,dragging=false,startX=0,startScroll=0;
+          const animate=now=>{
+            if(!paused&&!dragging&&items.length>1){if(last)viewport.scrollLeft+=(now-last)*0.026;const loopAt=track.scrollWidth/2;if(loopAt>0&&viewport.scrollLeft>=loopAt)viewport.scrollLeft-=loopAt;}
+            last=now;requestAnimationFrame(animate);
+          };
+          viewport.addEventListener("pointerenter",()=>{paused=true;});
+          viewport.addEventListener("pointerleave",()=>{paused=false;dragging=false;viewport.classList.remove("is-dragging");last=0;});
+          viewport.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.button!==0)return;dragging=true;paused=true;startX=e.clientX;startScroll=viewport.scrollLeft;viewport.classList.add("is-dragging");viewport.setPointerCapture?.(e.pointerId);});
+          viewport.addEventListener("pointermove",e=>{if(dragging)viewport.scrollLeft=startScroll-(e.clientX-startX);});
+          const stopDrag=()=>{if(!dragging)return;dragging=false;viewport.classList.remove("is-dragging");last=0;};
+          viewport.addEventListener("pointerup",stopDrag);viewport.addEventListener("pointercancel",stopDrag);
+          viewport.addEventListener("wheel",e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){viewport.scrollLeft+=e.deltaY;e.preventDefault();}},{passive:false});
+          viewport.addEventListener("click",e=>{const img=e.target.closest("img.gallery-photo");if(!img)return;const dialog=document.getElementById("gallery-lightbox"),large=dialog?.querySelector("img");if(dialog&&large){large.src=img.src;large.alt=img.alt;if(typeof dialog.showModal==="function")dialog.showModal();else window.open(img.src,"_blank","noopener");}});
+          viewport.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("img.gallery-photo")){e.preventDefault();e.target.click();}});
           member.append(authorLine,viewport);gallery.append(member);
+          if(items.length>1)requestAnimationFrame(animate);
         });
       }
     }
