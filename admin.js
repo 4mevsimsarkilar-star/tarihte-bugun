@@ -91,7 +91,8 @@ async function renderVisuals(){
 }
 function renderMembers(){
  const counts=new Map();state.submissions.forEach(s=>{if(s.user_id)counts.set(s.user_id,(counts.get(s.user_id)||0)+1);});
- const cards=state.profiles.map(p=>'<article class="admin-card"><h3>'+esc(p.nickname)+'</h3><p><strong>ÜYE</strong> • '+esc(p.email||"E-posta yok")+'</p><p>Gönderi sayısı: '+(counts.get(p.user_id)||0)+' • Üyelik: '+new Date(p.created_at).toLocaleDateString("tr-TR")+'</p><label>Yazar rumuzu</label><input data-profile-nickname="'+p.user_id+'" maxlength="40" value="'+esc(p.nickname)+'" disabled style="width:100%;padding:9px;background:#fffaf0;border:1px solid #b5a17a"><div class="actions"><a href="#" data-edit-profile="'+p.user_id+'" style="display:inline-block;padding:7px 10px;background:#78694f;color:#fff4df;text-decoration:none;font-size:12px">Düzenle</a><button type="button" data-save-profile="'+p.user_id+'" disabled>Kaydet</button></div></article>').join("");
+ const visualCounts=new Map();state.visuals.forEach(v=>visualCounts.set(v.user_id,(visualCounts.get(v.user_id)||0)+1));
+ const cards=state.profiles.map(p=>'<article class="admin-card"><h3>'+esc(p.nickname)+'</h3><p><strong>ÜYE</strong> • '+esc(p.email||"E-posta yok")+'</p><p>Gönderi sayısı: '+(counts.get(p.user_id)||0)+' • Fotoğraf kaydı: '+(visualCounts.get(p.user_id)||0)+' • Üyelik: '+new Date(p.created_at).toLocaleDateString("tr-TR")+'</p><label>Yazar rumuzu</label><input data-profile-nickname="'+p.user_id+'" maxlength="40" value="'+esc(p.nickname)+'" disabled style="width:100%;padding:9px;background:#fffaf0;border:1px solid #b5a17a"><div class="actions"><a href="#" data-edit-profile="'+p.user_id+'" style="display:inline-block;padding:7px 10px;background:#78694f;color:#fff4df;text-decoration:none;font-size:12px">Düzenle</a><button type="button" data-save-profile="'+p.user_id+'" disabled>Kaydet</button><button type="button" class="danger" data-delete-member="'+p.user_id+'">Sil</button></div></article>').join("");
  workspace.innerHTML='<section class="admin-panel"><h2>Üye hesapları ve yazar kimlikleri</h2><p class="admin-note">Üye gönderileri kullanıcı kimliğiyle birbirine bağlanır. Rumuz değişse bile eski yazılar aynı üyeye bağlı kalır. Üye olmayanlar Misafir Okur olarak ayrılır; aynı rumuzun aynı kişiye ait olduğu varsayılmaz.</p><p><strong>Üye hesabı:</strong> '+state.profiles.length+' • <strong>Misafir gönderisi:</strong> '+state.submissions.filter(s=>!s.user_id).length+'</p><div class="admin-list">'+(cards||'<div class="admin-empty">Henüz üye profili yok.</div>')+'</div></section>';
 }
 
@@ -263,6 +264,23 @@ workspace.addEventListener("click",async e=>{
  if(b.dataset.toggleDaily){const status=b.dataset.status;const {error}=await supabase.from("daily_content").update({status,updated_at:new Date().toISOString()}).eq("id",Number(b.dataset.toggleDaily));if(error){say(error.message,true);return;}await audit("publication_change","daily_content",Number(b.dataset.toggleDaily),{status});await refresh();return;}
  if(b.dataset.toggleEvent){const row=state.events.find(x=>String(x.id)===String(b.dataset.toggleEvent));if(!row||row.verification_status!=="verified"){say("Olay yayımlanmadan önce doğrulanmalıdır.",true);return;}const {error}=await supabase.from("historical_events").update({is_published:b.dataset.published==="true"}).eq("id",Number(b.dataset.toggleEvent));if(error){say(error.message,true);return;}await audit("publication_change","historical_events",Number(b.dataset.toggleEvent),{is_published:b.dataset.published==="true"});await refresh();return;}
  if(b.dataset.toggleEditorial){const {error}=await supabase.from("newspaper_content").update({status:b.dataset.status,published_at:b.dataset.status==="published"?new Date().toISOString():null}).eq("id",Number(b.dataset.toggleEditorial));if(error){say(error.message,true);return;}await audit("publication_change","newspaper_content",Number(b.dataset.toggleEditorial),{status:b.dataset.status});await refresh();return;}
+ if(b.dataset.deleteMember){
+  e.preventDefault();
+  const id=b.dataset.deleteMember,profile=state.profiles.find(p=>p.user_id===id);
+  if(!profile)return;
+  const postCount=state.submissions.filter(x=>x.user_id===id).length,photoCount=state.visuals.filter(x=>x.user_id===id).length;
+  if(!confirm((profile.nickname||"Bu üye")+" hesabı kalıcı olarak silinecek. "+postCount+" okur katkısı ve "+photoCount+" fotoğraf kaydı da gazeteden kaldırılacak. Bu işlem geri alınamaz. Devam edilsin mi?"))return;
+  b.disabled=true;b.textContent="Siliniyor…";
+  try{
+   const {data,error}=await supabase.functions.invoke("member-account-delete",{body:{target_user_id:id}});
+   if(error)throw new Error(data?.error||error.message||"Üye hesabı silinemedi.");
+   if(!data?.success)throw new Error(data?.error||"Silme işlemi doğrulanamadı.");
+   await audit("delete_member_account","member_profiles",null,{user_id:id,nickname:profile.nickname,submissions:postCount,visuals:photoCount});
+   say(data.storage_warning||"Üye hesabı, yazar kimliği ve katkıları silindi.");
+   await refresh();
+  }catch(err){say("Üye hesabı silinemedi: "+(err?.message||"Beklenmeyen hata"),true);b.disabled=false;b.textContent="Sil";}
+  return;
+ }
  if(b.dataset.editProfile){
   e.preventDefault();
   const id=b.dataset.editProfile,input=workspace.querySelector('[data-profile-nickname="'+id+'"]'),save=workspace.querySelector('[data-save-profile="'+id+'"]');
