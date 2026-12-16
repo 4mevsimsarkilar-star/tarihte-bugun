@@ -3,11 +3,14 @@
 create table if not exists public.site_analytics_events (
   id bigint generated always as identity primary key,
   visitor_id uuid not null,
+  site_host text,
   page_path text not null check (char_length(page_path) <= 500),
   referrer_host text check (referrer_host is null or char_length(referrer_host) <= 255),
   device_type text not null default 'unknown' check (device_type in ('mobile','tablet','desktop','unknown')),
   created_at timestamptz not null default now()
 );
+alter table public.site_analytics_events add column if not exists site_host text;
+create index if not exists site_analytics_events_site_host_created_idx on public.site_analytics_events (site_host, created_at desc);
 create index if not exists site_analytics_events_created_at_idx on public.site_analytics_events (created_at desc);
 create index if not exists site_analytics_events_visitor_created_idx on public.site_analytics_events (visitor_id, created_at desc);
 alter table public.site_analytics_events enable row level security;
@@ -37,7 +40,8 @@ as $$
       from (
         select page_path, count(*) as views
         from public.site_analytics_events
-        where created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
+        where site_host = '4mevsimsarkilar-star.github.io'
+          and created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
         group by page_path order by views desc limit 10
       ) p
     ),
@@ -47,7 +51,8 @@ as $$
         select (created_at at time zone 'Europe/Istanbul')::date as day,
                count(*) as views, count(distinct visitor_id) as visitors
         from public.site_analytics_events
-        where created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
+        where site_host = '4mevsimsarkilar-star.github.io'
+          and created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
         group by (created_at at time zone 'Europe/Istanbul')::date
       ) d
     ),
@@ -56,7 +61,8 @@ as $$
       from (
         select coalesce(referrer_host, 'Doğrudan / bilinmiyor') as source, count(*) as visits
         from public.site_analytics_events
-        where created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
+        where site_host = '4mevsimsarkilar-star.github.io'
+          and created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
         group by coalesce(referrer_host, 'Doğrudan / bilinmiyor')
         order by visits desc limit 10
       ) s
@@ -66,13 +72,15 @@ as $$
       from (
         select device_type, count(*) as visits
         from public.site_analytics_events
-        where created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
+        where site_host = '4mevsimsarkilar-star.github.io'
+          and created_at >= now() - make_interval(days => greatest(1, least(days, 365)))
         group by device_type order by visits desc
       ) v
     )
   )
   from public.site_analytics_events
-  where created_at >= now() - make_interval(days => greatest(1, least(days, 365)));
+  where site_host = '4mevsimsarkilar-star.github.io'
+    and created_at >= now() - make_interval(days => greatest(1, least(days, 365)));
 $$;
 revoke all on function public.get_site_analytics(integer) from public, anon;
 grant execute on function public.get_site_analytics(integer) to authenticated;
