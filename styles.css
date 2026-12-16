@@ -666,3 +666,13 @@ body{position:relative;background:#756b58}
 @keyframes member-gallery-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .member-gallery-viewport:hover .member-gallery-track,
 .member-gallery-viewport:focus-within .member-gallery-track{animation-play-state:running!important}
+
+
+/* Kadrajın İzinde: yavaş, kesintisiz döngü; fare hareketi akış yönünü değiştirir. */
+.member-gallery-member{background:#fff!important}
+.member-gallery-viewport{background:#fff!important;overflow:hidden!important;scrollbar-width:none!important;cursor:ew-resize!important}
+.member-gallery-viewport::-webkit-scrollbar{display:none!important}
+.member-gallery-track{animation:member-gallery-marquee 110s linear infinite!important;will-change:transform}
+.member-gallery-tile{background:#fff!important;border-color:#ddd!important}
+.member-gallery-tile img.gallery-photo{background:#fff!important;border-color:#ddd!important}
+@media(prefers-reduced-motion:reduce){.member-gallery-track{animation-duration:180s!important}}
