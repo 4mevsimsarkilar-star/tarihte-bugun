@@ -92,7 +92,29 @@
   catch(firstError){library=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");}
   if(!library||typeof library.createClient!=="function")throw new Error("Supabase createClient fonksiyonu bulunamadı.");
   window.supabase={createClient:library.createClient};
+  let runtimeError="";
+  window.addEventListener("error",function(event){
+   runtimeError=(event.message||"JavaScript hatası")+(event.filename?" | "+event.filename:"")+(event.lineno?":"+event.lineno:"");
+   console.error("Üye giriş JavaScript hatası:",event.error||event.message);
+   if(message)message.textContent="Giriş kodunda hata: "+runtimeError;
+  });
+  window.addEventListener("unhandledrejection",function(event){
+   runtimeError=(event.reason&&event.reason.message)||String(event.reason||"Beklenmeyen Promise hatası");
+   console.error("Üye giriş Promise hatası:",event.reason);
+   if(message)message.textContent="Giriş kodunda hata: "+runtimeError;
+  });
   await new Promise((resolve,reject)=>{
+   const app=document.createElement("script");
+   app.src="auth.js?v=14";
+   app.onload=resolve;
+   app.onerror=()=>reject(new Error("auth.js dosyası indirilemedi."));
+   document.body.appendChild(app);
+  });
+  await new Promise(resolve=>setTimeout(resolve,150));
+  if(document.documentElement.dataset.authReady!=="1"){
+   throw new Error(runtimeError||"auth.js çalıştı ancak başlangıç işaretini koyamadı. Tarayıcı konsolu kontrol edilmeli.");
+  }
+  
    const app=document.createElement("script");
    app.src="auth.js?v=13";
    app.onload=resolve;
