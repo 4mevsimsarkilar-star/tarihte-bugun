@@ -762,9 +762,9 @@ async function loadPublishedDate(dateValue){
           items.forEach(item=>track.append(makePhoto(item)));
           viewport.append(track);
           const resume=document.createElement("button");resume.type="button";resume.className="news-resume member-gallery-resume";resume.textContent="Otomatik akışa dön";resume.hidden=true;
-          let lastFrame=0,pausedByPointer=false;
+          let lastFrame=0;
           const ticker=(now)=>{
-            if(!viewport.classList.contains("is-manual")&&!pausedByPointer&&items.length>1&&viewport.scrollWidth>viewport.clientWidth){
+            if(!viewport.classList.contains("is-manual")&&items.length>1&&viewport.scrollWidth>viewport.clientWidth){
               if(lastFrame){viewport.scrollLeft+=(now-lastFrame)*0.022;const endPoint=viewport.scrollWidth-viewport.clientWidth;if(endPoint>0&&viewport.scrollLeft>=endPoint)viewport.scrollLeft=0;}
             }
             lastFrame=now;requestAnimationFrame(ticker);
