@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
 const $=id=>document.getElementById(id),status=$("status"),dashboard=$("dashboard"),period=$("period");
 const fmt=n=>new Intl.NumberFormat("tr-TR").format(Number(n||0));
-let loading=false;
+let loading=false,latestAnalytics=null;
 document.addEventListener("click",event=>{
  const button=event.target.closest(".analytics-info");
  if(button){const tip=$(button.getAttribute("aria-controls")),opening=button.getAttribute("aria-expanded")!=="true";
@@ -69,7 +69,7 @@ async function load(){
  const days=Number(period.value)||30;
  try{
   const {data,error}=await supabase.rpc("get_site_analytics",{days});
-  if(error)throw error;const d=data||{};
+  if(error)throw error;const d=data||{};latestAnalytics=d;
   set("pageviews",fmt(d.pageviews));set("visitors",fmt(d.visitors));
   set("views-per-visitor",d.visitors?(Number(d.pageviews)/Number(d.visitors)).toLocaleString("tr-TR",{maximumFractionDigits:2}):"0");
   set("period-label",days===365?"12 ay":days+" gün");
@@ -94,7 +94,24 @@ async function load(){
  }catch(error){say("Analiz verileri alınamadı: "+error.message,true);}
  finally{loading=false;$("refresh").disabled=false;}
 }
-$("refresh").addEventListener("click",load);period.addEventListener("change",load);
+$("refresh").addEventListener("click",load);
+$("customer-report").addEventListener("click",()=>{
+ if(!latestAnalytics){say("Önce analiz verilerinin yüklenmesini bekleyin.",true);return;}
+ const snapshot={generatedAt:new Date().toISOString(),days:Number(period.value)||30,site:"Tarihte Bugün",metrics:{
+ pageviews:Number(latestAnalytics.pageviews||0),visitors:Number(latestAnalytics.visitors||0),
+ currentVisitors:Number(latestAnalytics.current_visitors||0),last30m:Number(latestAnalytics.last_30m_visitors||0),
+ newVisitors:Number(latestAnalytics.new_visitors||0),returningVisitors:Number(latestAnalytics.returning_visitors||0),
+ avgReadingSeconds:Number(latestAnalytics.avg_reading_seconds||0),avgScrollPercent:Number(latestAnalytics.avg_scroll_percent||0),
+ growthVisitors:latestAnalytics.growth_visitors??null,growthPageviews:latestAnalytics.growth_pageviews??null,
+ topPages:(latestAnalytics.top_pages||[]).slice(0,5).map(x=>({page:String(x.page_path||""),views:Number(x.views||0)})),
+ devices:(latestAnalytics.devices||[]).slice(0,4).map(x=>({name:String(x.device_type||"Diğer"),visits:Number(x.visits||0)})),
+ sources:(latestAnalytics.top_sources||[]).slice(0,5).map(x=>({name:String(x.source||"Bilinmiyor"),visits:Number(x.visits||0)})),
+ daily:(latestAnalytics.daily_views||[]).slice(-30).map(x=>({day:String(x.day||""),visitors:Number(x.visitors||0)}))
+ }};
+ const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(snapshot)))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+ const url=new URL("customer-report.html",location.href);url.hash=encoded;window.open(url.toString(),"_blank","noopener");
+});
+period.addEventListener("change",load);
 $("logout").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("admin-login.html");});
 ensureInfoButtons();
 if(await guard()){await load();setInterval(load,10000);}
