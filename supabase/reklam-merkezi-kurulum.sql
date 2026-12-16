@@ -38,11 +38,14 @@ create table if not exists public.advertising_profile (
 insert into public.advertising_profile (id) values (1) on conflict (id) do nothing;
 alter table public.advertising_profile enable row level security;
 drop policy if exists "published advertising profile is public" on public.advertising_profile;
-create policy "published advertising profile is public" on public.advertising_profile
-  for select to anon, authenticated using (is_published);
 drop policy if exists "advertising profile admin manage" on public.advertising_profile;
-create policy "advertising profile admin manage" on public.advertising_profile
-  for all to authenticated
+drop policy if exists "advertising profile read" on public.advertising_profile;
+drop policy if exists "advertising profile admin update" on public.advertising_profile;
+create policy "advertising profile read" on public.advertising_profile
+  for select to anon, authenticated
+  using (is_published or (select private.has_role('admin'::text)));
+create policy "advertising profile admin update" on public.advertising_profile
+  for update to authenticated
   using ((select private.has_role('admin'::text)))
   with check ((select private.has_role('admin'::text)));
 
@@ -67,13 +70,24 @@ insert into public.advertising_slots (slot_key,title,description,sort_order) val
 on conflict (slot_key) do nothing;
 alter table public.advertising_slots enable row level security;
 drop policy if exists "public can view active advertising slots" on public.advertising_slots;
-create policy "public can view active advertising slots" on public.advertising_slots
-  for select to anon, authenticated using (is_active and show_publicly);
 drop policy if exists "advertising slots admin manage" on public.advertising_slots;
-create policy "advertising slots admin manage" on public.advertising_slots
-  for all to authenticated
+drop policy if exists "advertising slots read" on public.advertising_slots;
+drop policy if exists "advertising slots admin insert" on public.advertising_slots;
+drop policy if exists "advertising slots admin update" on public.advertising_slots;
+drop policy if exists "advertising slots admin delete" on public.advertising_slots;
+create policy "advertising slots read" on public.advertising_slots
+  for select to anon, authenticated
+  using ((is_active and show_publicly) or (select private.has_role('admin'::text)));
+create policy "advertising slots admin insert" on public.advertising_slots
+  for insert to authenticated
+  with check ((select private.has_role('admin'::text)));
+create policy "advertising slots admin update" on public.advertising_slots
+  for update to authenticated
   using ((select private.has_role('admin'::text)))
   with check ((select private.has_role('admin'::text)));
+create policy "advertising slots admin delete" on public.advertising_slots
+  for delete to authenticated
+  using ((select private.has_role('admin'::text)));
 
 create table if not exists public.advertising_inquiries (
   id bigint generated always as identity primary key,
@@ -90,6 +104,10 @@ create table if not exists public.advertising_inquiries (
 create index if not exists advertising_inquiries_created_at_idx on public.advertising_inquiries (created_at desc);
 alter table public.advertising_inquiries enable row level security;
 drop policy if exists "public can submit advertising inquiry" on public.advertising_inquiries;
+drop policy if exists "advertising inquiries admin manage" on public.advertising_inquiries;
+drop policy if exists "advertising inquiries admin read" on public.advertising_inquiries;
+drop policy if exists "advertising inquiries admin update" on public.advertising_inquiries;
+drop policy if exists "advertising inquiries admin delete" on public.advertising_inquiries;
 create policy "public can submit advertising inquiry" on public.advertising_inquiries
   for insert to anon, authenticated
   with check (
@@ -98,11 +116,16 @@ create policy "public can submit advertising inquiry" on public.advertising_inqu
     and char_length(email) between 3 and 254
     and char_length(message) <= 3000
   );
-drop policy if exists "advertising inquiries admin manage" on public.advertising_inquiries;
-create policy "advertising inquiries admin manage" on public.advertising_inquiries
-  for all to authenticated
+create policy "advertising inquiries admin read" on public.advertising_inquiries
+  for select to authenticated
+  using ((select private.has_role('admin'::text)));
+create policy "advertising inquiries admin update" on public.advertising_inquiries
+  for update to authenticated
   using ((select private.has_role('admin'::text)))
   with check ((select private.has_role('admin'::text)));
+create policy "advertising inquiries admin delete" on public.advertising_inquiries
+  for delete to authenticated
+  using ((select private.has_role('admin'::text)));
 
 -- Yönetici için ham kayıtları dışarı açmadan toplu analiz sunar.
 create or replace function public.get_advertising_analytics(days integer default 30)
