@@ -3,6 +3,34 @@ const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publi
 const $=id=>document.getElementById(id);
 const status=$("status"),dashboard=$("dashboard"),period=$("period");
 const fmt=n=>new Intl.NumberFormat("tr-TR").format(Number(n||0));
+document.addEventListener("click",event=>{
+ const button=event.target.closest(".analytics-info");
+ if(button){
+  const tip=$(button.getAttribute("aria-controls"));
+  const opening=button.getAttribute("aria-expanded")!=="true";
+  document.querySelectorAll(".analytics-info[aria-expanded='true']").forEach(other=>{
+   other.setAttribute("aria-expanded","false");
+   const otherTip=$(other.getAttribute("aria-controls"));if(otherTip)otherTip.hidden=true;
+  });
+  button.setAttribute("aria-expanded",String(opening));
+  if(tip)tip.hidden=!opening;
+  return;
+ }
+ if(!event.target.closest(".analytics-info-wrap")){
+  document.querySelectorAll(".analytics-info[aria-expanded='true']").forEach(other=>{
+   other.setAttribute("aria-expanded","false");
+   const tip=$(other.getAttribute("aria-controls"));if(tip)tip.hidden=true;
+  });
+ }
+});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"){
+  document.querySelectorAll(".analytics-info[aria-expanded='true']").forEach(button=>{
+   button.setAttribute("aria-expanded","false");
+   const tip=$(button.getAttribute("aria-controls"));if(tip)tip.hidden=true;
+  });
+ }
+});
 function say(message,isError=false){status.textContent=message;status.style.borderLeftColor=isError?"#a33225":"#783d2e";}
 async function guard(){
  const {data:{user},error}=await supabase.auth.getUser();
