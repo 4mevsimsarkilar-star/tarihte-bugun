@@ -766,6 +766,21 @@ async function loadPublishedDate(dateValue){
           viewport.addEventListener("pointermove",e=>{if(!dragging)return;const delta=e.clientX-startX;if(Math.abs(delta)>6)viewport.dataset.dragged="true";viewport.scrollLeft=scrollStart+delta;});
           const stopDrag=()=>{dragging=false;viewport.classList.remove("is-dragging");};
           viewport.addEventListener("pointerup",stopDrag);viewport.addEventListener("pointercancel",stopDrag);viewport.addEventListener("lostpointercapture",stopDrag);
+          // Fotoğrafları otomatik olarak sağdan sola kaydır; kullanıcı etkileşiminde duraklat.
+          let autoPaused=false;
+          const pauseAuto=()=>{autoPaused=true;};
+          const resumeAuto=()=>{autoPaused=false;};
+          viewport.addEventListener("mouseenter",pauseAuto);
+          viewport.addEventListener("mouseleave",resumeAuto);
+          viewport.addEventListener("focusin",pauseAuto);
+          viewport.addEventListener("focusout",resumeAuto);
+          const autoScrollId=window.setInterval(()=>{
+            if(autoPaused||dragging||viewport.scrollWidth<=viewport.clientWidth+2)return;
+            const leftEdge=viewport.clientWidth-viewport.scrollWidth;
+            if(viewport.scrollLeft<=leftEdge+1){viewport.scrollLeft=0;return;}
+            viewport.scrollLeft-=0.65;
+          },20);
+          viewport.dataset.autoScroll=String(autoScrollId);
           member.append(authorLine,viewport);gallery.append(member);
         });
       }
