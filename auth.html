@@ -83,5 +83,27 @@
  });
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=11"></script></body></html>
+<script>
+(function(){
+ var sources=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2"];
+ function load(index){
+  if(index>=sources.length){
+   var m=document.getElementById("message");
+   if(m)m.textContent="Giriş kütüphanesi yüklenemedi. Tarayıcı bağlantısı veya içerik engelleyicisi CDN erişimini engelliyor olabilir.";
+   return;
+  }
+  var s=document.createElement("script");
+  s.src=sources[index];
+  s.onload=function(){
+   if(window.supabase&&typeof window.supabase.createClient==="function"){
+    var app=document.createElement("script");app.src="auth.js?v=12";
+    app.onerror=function(){var m=document.getElementById("message");if(m)m.textContent="Giriş dosyası yüklenemedi. Sayfayı yenileyin.";};
+    document.body.appendChild(app);
+   }else{ s.remove();load(index+1); }
+  };
+  s.onerror=function(){s.remove();load(index+1);};
+  document.head.appendChild(s);
+ }
+ load(0);
+})();
+</script></body></html>
