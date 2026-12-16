@@ -17,6 +17,7 @@ create index if not exists advertising_text_ads_rotation_idx
   on public.advertising_text_ads (is_active, sort_order, created_at desc);
 alter table public.advertising_text_ads enable row level security;
 drop policy if exists "public can view active text ads" on public.advertising_text_ads;
+drop policy if exists "public can view active text ads" on public.advertising_text_ads;
 drop policy if exists "text ads admin read" on public.advertising_text_ads;
 drop policy if exists "public and admin can read text ads" on public.advertising_text_ads;
 drop policy if exists "text ads admin insert" on public.advertising_text_ads;
