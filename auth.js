@@ -2,10 +2,10 @@ const URL="https://milxvgtcxyfeowhfhvej.supabase.co";
 const KEY="sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG";
 let createClient;
 try {
-  ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2"));
+  ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"));
 } catch (firstError) {
   try {
-    ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"));
+    ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2"));
   } catch (secondError) {
     const status = document.getElementById("message");
     if (status) status.textContent = "Giriş sistemi yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin. Sorun sürerse site yöneticisine bildirin.";
@@ -75,3 +75,4 @@ $("reset-form").addEventListener("submit",async e=>{
  try{const {error}=await supabase.auth.updateUser({password});if(error)throw error;await supabase.auth.signOut();$("reset-form").reset();showPanel("login-panel");say("Şifreniz yenilendi. Yeni şifrenizle giriş yapabilirsiniz.");}
  catch(err){say(err.message||"Şifre güncellenemedi.");}finally{button.disabled=false;}
 });
+document.documentElement.dataset.authReady="1";
