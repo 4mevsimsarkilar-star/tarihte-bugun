@@ -599,9 +599,9 @@ async function loadPublishedDate(dateValue){
       }
       viewport.append(track);
       const resume=document.createElement("button");resume.type="button";resume.className="news-resume";resume.textContent="Otomatik akışa dön";resume.hidden=true;
-      let lastFrame=0,pausedByPointer=false;
+      let lastFrame=0;
       const ticker=(now)=>{
-        if(!viewport.classList.contains("is-manual")&&!pausedByPointer&&records.length>1&&viewport.scrollHeight>viewport.clientHeight){
+        if(!viewport.classList.contains("is-manual")&&records.length>1&&viewport.scrollHeight>viewport.clientHeight){
           if(lastFrame){viewport.scrollTop+=(now-lastFrame)*0.022;const loopPoint=track.scrollHeight/2;if(viewport.scrollTop>=loopPoint)viewport.scrollTop=0;}
         }
         lastFrame=now;requestAnimationFrame(ticker);
@@ -772,8 +772,6 @@ async function loadPublishedDate(dateValue){
           viewport.addEventListener("wheel",()=>{viewport.classList.add("is-manual");resume.hidden=false;},{passive:true});
           viewport.addEventListener("touchstart",()=>{viewport.classList.add("is-manual");resume.hidden=false;},{passive:true});
           viewport.addEventListener("pointerdown",()=>{viewport.classList.add("is-manual");resume.hidden=false;});
-          viewport.addEventListener("pointerenter",()=>{pausedByPointer=true;});
-          viewport.addEventListener("pointerleave",()=>{pausedByPointer=false;lastFrame=0;});
           resume.addEventListener("click",()=>{viewport.scrollLeft=0;viewport.classList.remove("is-manual");resume.hidden=true;lastFrame=0;});
           viewport.addEventListener("click",e=>{
             const img=e.target.closest("img.gallery-photo");if(!img||img.closest('[aria-hidden="true"]'))return;
