@@ -11,6 +11,36 @@ document.addEventListener("click",event=>{
  if(!event.target.closest(".analytics-info-wrap"))document.querySelectorAll(".analytics-info[aria-expanded='true']").forEach(other=>{other.setAttribute("aria-expanded","false");const t=$(other.getAttribute("aria-controls"));if(t)t.hidden=true;});
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".analytics-info[aria-expanded='true']").forEach(b=>{b.setAttribute("aria-expanded","false");const t=$(b.getAttribute("aria-controls"));if(t)t.hidden=true;});});
+function ensureInfoButtons(){
+ const descriptions={
+  "Şu anda sitede":"Son 60 saniyede gazetemizde etkin olan farklı tarayıcıları gösterir. Yaklaşık 10 saniyede bir yenilenir.",
+  "Son 30 dakikada":"Son yarım saat içinde en az bir sayfa açan farklı tarayıcıların sayısıdır.",
+  "Yeni ziyaretçiler":"İlk kez gelen tarayıcıları gösterir. Tarayıcı verileri silinirse aynı kişi yeniden yeni ziyaretçi sayılabilir.",
+  "Geri dönen ziyaretçiler":"Daha önceki bir oturumdan sonra yeniden gelen tarayıcıları gösterir.",
+  "Oturum sayısı":"Bir tarayıcı sekmesinde başlayan ziyaret oturumlarının sayısıdır.",
+  "Ortalama okuma süresi":"Görünür sayfada geçirilen ölçülmüş sürenin oturum başına ortalamasıdır; yaklaşık bir ölçüdür.",
+  "Ortalama okuma derinliği":"Okurların sayfada ortalama ne kadar aşağı kaydırdığını gösterir.",
+  "Sayfa görüntülenme artışı":"Seçilen dönemi, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
+  "Şu anda okunan sayfalar":"Son 60 saniyede etkin ziyaretçilerin bulunduğu sayfaları gösterir.",
+  "En çok okunan saatler":"Ziyaretlerin Türkiye saatine göre günün hangi saatlerinde yoğunlaştığını gösterir.",
+  "Haftanın günlerine göre ziyaret":"Ziyaretlerin haftanın hangi günlerinde yoğunlaştığını gösterir.",
+  "En çok terk edilen sayfalar":"Ziyaretçinin ayrıldığı son ölçülen sayfaları listeler. Tarayıcı kapanışında her zaman kayıt alınamayabilir.",
+  "Önceki dönemle ziyaretçi değişimi":"Seçilen dönemdeki tekil ziyaretçileri, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
+  "İndirilen dosyalar":"Gazete sayfalarındaki PDF ve görsel dosyalarına yapılan bağlantı tıklamalarını sayar.",
+  "Google arama raporları":"Arama sorguları, gösterimler ve tıklanma oranı için Google Search Console bağlantısı gerekir. Henüz bağlı değil.",
+  "Ülke ve şehir dağılımı":"Konum verisi şu anda toplanmıyor. IP adresi kaydetmediğimiz için şehir ve ülke bilgisi gösterilmiyor."
+ };
+ document.querySelectorAll(".analytics-card small,.analytics-panel h2").forEach((heading,index)=>{
+  if(heading.querySelector(".analytics-info"))return;
+  const label=heading.textContent.trim();
+  const wrap=document.createElement("span");wrap.className="analytics-info-wrap";
+  const button=document.createElement("button");button.className="analytics-info";button.type="button";
+  button.textContent="?";button.setAttribute("aria-label",label+" hakkında bilgi");button.setAttribute("aria-expanded","false");
+  const tip=document.createElement("span");tip.className="analytics-tip";tip.id="tip-extra-"+index;tip.setAttribute("role","tooltip");tip.hidden=true;
+  button.setAttribute("aria-controls",tip.id);tip.textContent=descriptions[label]||"Bu bölüm, seçilen tarih aralığındaki ziyaretçi ölçümlerini açıklar.";
+  wrap.append(button,tip);heading.append(" ",wrap);
+ });
+}
 function say(message,isError=false){status.textContent=message;status.style.borderLeftColor=isError?"#a33225":"#783d2e";}
 async function guard(){
  const {data:{user},error}=await supabase.auth.getUser();
@@ -64,4 +94,4 @@ async function load(){
 }
 $("refresh").addEventListener("click",load);period.addEventListener("change",load);
 $("logout").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("admin-login.html");});
-if(await guard()){await load();setInterval(load,10000);}
+ensureInfoButtons();\nif(await guard()){await load();setInterval(load,10000);}
