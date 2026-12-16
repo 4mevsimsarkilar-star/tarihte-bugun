@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Ziyaretçi Analizleri | Tarihte Bugün</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Source+Serif+4:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=78">
+<style>
+.analytics-wrap{max-width:1180px;margin:28px auto;padding:24px;background:#f5ecd9;border:1px solid #a99570;min-height:75vh;color:#29251f}
+.analytics-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid #b7a47f;padding-bottom:16px}
+.analytics-head h1{font:700 clamp(28px,4vw,40px) 'Playfair Display',serif;margin:4px 0}
+.analytics-kicker{font:700 11px 'Source Serif 4';letter-spacing:2px;color:#783d2e;margin:0}
+.analytics-status{padding:11px 14px;background:#e5d8bd;border-left:3px solid #783d2e;margin:16px 0}
+.analytics-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.analytics-actions select,.analytics-actions button{padding:10px 12px;border:1px solid #a99570;background:#fffaf0;color:#392f25;font:600 13px 'Source Serif 4'}
+.analytics-actions button{background:#783d2e;color:#fff4df;cursor:pointer}
+.analytics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+.analytics-card{background:#eee3c9;border:1px solid #c3b18e;padding:16px;min-width:0}
+.analytics-card small{display:block;color:#695a43;font:600 12px 'Source Serif 4'}
+.analytics-label{display:flex;align-items:center;gap:7px;min-height:22px}
+.analytics-info-wrap{position:relative;display:inline-flex;flex:0 0 auto}
+.analytics-info{width:18px;height:18px;padding:0;border:1px solid #8b7655;border-radius:50%;background:#fffaf0;color:#783d2e;font:700 12px/16px Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.analytics-info:hover,.analytics-info:focus-visible{background:#783d2e;color:#fff4df;outline:2px solid #b7a47f;outline-offset:2px}
+.analytics-tip{position:absolute;z-index:20;top:25px;left:0;width:min(230px,70vw);padding:10px 12px;background:#29251f;color:#fff8e9;border:1px solid #b7a47f;box-shadow:0 5px 16px #29251f35;border-radius:6px;font:13px/1.45 'Source Serif 4';font-weight:400}
+.analytics-tip[hidden]{display:none}
+.analytics-panel h2.analytics-label{margin:0 0 12px}
+.analytics-panel h2 .analytics-tip{font-size:13px;font-weight:400}
+.analytics-number{display:block;font:700 clamp(25px,3vw,36px) 'Playfair Display',serif;margin-top:6px;overflow-wrap:anywhere}
+.analytics-columns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:16px}
+.analytics-panel{background:#eee3c9;border:1px solid #c3b18e;padding:16px;margin-bottom:16px;min-width:0}
+.analytics-panel h2{font:700 21px 'Playfair Display',serif;margin:0 0 12px}
+.analytics-chart{width:100%;height:230px;display:block;overflow:visible}
+.analytics-table{width:100%;border-collapse:collapse;font:13px 'Source Serif 4'}
+.analytics-table th,.analytics-table td{text-align:left;padding:9px 7px;border-bottom:1px solid #c8b894;overflow-wrap:anywhere}
+.analytics-table th{color:#6b563a;font-weight:700}
+.analytics-empty{padding:16px;background:#e5d8bd;color:#695a43;text-align:center;font-size:13px}
+.analytics-bar-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(70px,1.3fr) 42px;gap:8px;align-items:center;margin:10px 0;font:12px 'Source Serif 4'}
+.analytics-bar-track{height:9px;background:#d4c5a5;overflow:hidden}.analytics-bar-fill{height:100%;background:#783d2e}
+.analytics-foot{font-size:12px;color:#716757;line-height:1.6;margin-top:14px}
+@media(max-width:820px){.analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-columns{grid-template-columns:1fr}}
+@media(max-width:520px){.analytics-wrap{margin:0;padding:15px}.analytics-grid{gap:8px}.analytics-card{padding:11px}.analytics-panel{padding:12px}.analytics-table{font-size:12px}}
+</style>
+</head>
+<body><div class="paper"><main class="analytics-wrap">
+<header class="analytics-head"><div><p class="analytics-kicker">YALNIZCA YETKİLİ YÖNETİCİLER</p><h1>Ziyaretçi Analizleri</h1><p>Gazetemizin ziyaretçi hareketleri ve okur ilgisi.</p></div><div class="analytics-actions"><select id="period" aria-label="Analiz dönemi"><option value="7">Son 7 gün</option><option value="30" selected>Son 30 gün</option><option value="90">Son 90 gün</option><option value="365">Son 12 ay</option></select><button id="customer-report" type="button">Müşteri raporu hazırla</button><button id="refresh" type="button">Yenile</button><button id="logout" type="button">Güvenli çıkış</button></div></header>
+<p id="status" class="analytics-status" role="status">Yönetici yetkisi kontrol ediliyor…</p>
+<section id="dashboard" hidden>
+<div class="analytics-grid">
+<div class="analytics-card"><small class="analytics-label">Sayfa görüntülenmesi <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Sayfa görüntülenmesi hakkında bilgi" aria-expanded="false" aria-controls="tip-pageviews">?</button><span class="analytics-tip" id="tip-pageviews" role="tooltip" hidden>Gazete sayfalarının toplam kaç kez açıldığını gösterir. Aynı okurun tekrar açtığı sayfalar da sayılır.</span></span></small><strong class="analytics-number" id="pageviews">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Tekil ziyaretçi <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Tekil ziyaretçi hakkında bilgi" aria-expanded="false" aria-controls="tip-visitors">?</button><span class="analytics-tip" id="tip-visitors" role="tooltip" hidden>Seçilen dönemde gazeteyi ziyaret eden farklı tarayıcıları gösterir. Aynı tarayıcı tekrar gelirse yeniden sayılmaz.</span></span></small><strong class="analytics-number" id="visitors">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Ziyaretçi başına görüntüleme <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Ziyaretçi başına görüntüleme hakkında bilgi" aria-expanded="false" aria-controls="tip-average">?</button><span class="analytics-tip" id="tip-average" role="tooltip" hidden>Toplam sayfa görüntülenmesinin tekil ziyaretçi sayısına bölünmesidir. Bir okurun ortalama kaç sayfa açtığını gösterir.</span></span></small><strong class="analytics-number" id="views-per-visitor">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Seçili dönem <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Seçili dönem hakkında bilgi" aria-expanded="false" aria-controls="tip-period">?</button><span class="analytics-tip" id="tip-period" role="tooltip" hidden>Üstteki listeden seçtiğiniz tarih aralığıdır. Bütün analiz sonuçları bu döneme göre hesaplanır.</span></span></small><strong class="analytics-number" id="period-label">30 gün</strong></div>
+</div>
+<div class="analytics-columns">
+<div>
+<section class="analytics-panel"><h2 class="analytics-label">Günlük tekil ziyaretçiler <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Günlük tekil ziyaretçiler hakkında bilgi" aria-expanded="false" aria-controls="tip-daily">?</button><span class="analytics-tip" id="tip-daily" role="tooltip" hidden>Her gün gazeteyi ziyaret eden farklı tarayıcıların sayısını gösterir. Günlük değişimi takip edebilirsiniz.</span></span></h2><svg id="trend-chart" class="analytics-chart" viewBox="0 0 720 230" role="img" aria-label="Günlük tekil ziyaretçi grafiği"></svg></section>
+<section class="analytics-panel"><h2 class="analytics-label">En çok görüntülenen sayfalar <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="En çok görüntülenen sayfalar hakkında bilgi" aria-expanded="false" aria-controls="tip-pages">?</button><span class="analytics-tip" id="tip-pages" role="tooltip" hidden>Okurların en çok açtığı gazete sayfalarını ve her birinin görüntülenme sayısını gösterir.</span></span></h2><div id="top-pages"></div></section>
+</div>
+<div>
+<section class="analytics-panel"><h2 class="analytics-label">Ziyaretçi kaynakları <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Ziyaretçi kaynakları hakkında bilgi" aria-expanded="false" aria-controls="tip-sources">?</button><span class="analytics-tip" id="tip-sources" role="tooltip" hidden>Okurların gazetemizi nereden bulup geldiğini gösterir. Örneğin Google, Facebook veya başka bir site.</span></span></h2><div id="sources"></div></section>
+<section class="analytics-panel"><h2>Okur dili dağılımı</h2><div id="languages"></div></section><section class="analytics-panel"><h2 class="analytics-label">Cihaz dağılımı <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Cihaz dağılımı hakkında bilgi" aria-expanded="false" aria-controls="tip-devices">?</button><span class="analytics-tip" id="tip-devices" role="tooltip" hidden>Okurların gazetemize telefon, bilgisayar veya tablet üzerinden ne kadar girdiğini gösterir.</span></span></h2><div id="devices"></div></section>
+</div>
+</div>
+
+<div class="analytics-grid">
+<div class="analytics-card"><small class="analytics-label">Şu anda sitede</small><strong class="analytics-number" id="current-visitors">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Son 30 dakikada</small><strong class="analytics-number" id="last-30m">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Yeni ziyaretçiler</small><strong class="analytics-number" id="new-visitors">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Geri dönen ziyaretçiler</small><strong class="analytics-number" id="returning-visitors">—</strong></div>
+</div>
+<div class="analytics-grid">
+<div class="analytics-card"><small>Oturum sayısı</small><strong class="analytics-number" id="sessions">—</strong></div><div class="analytics-card"><small>Okur başına oturum</small><strong class="analytics-number" id="sessions-per-visitor">—</strong></div>
+<div class="analytics-card"><small>Ortalama okuma süresi</small><strong class="analytics-number" id="reading-time">—</strong></div>
+<div class="analytics-card"><small>Ortalama okuma derinliği</small><strong class="analytics-number" id="scroll-depth">—</strong></div>
+<div class="analytics-card"><small>Sayfa görüntülenme artışı</small><strong class="analytics-number" id="growth-pageviews">—</strong></div>
+</div>
+<div class="analytics-columns">
+<div>
+<section class="analytics-panel"><h2>Şu anda okunan sayfalar</h2><div id="live-pages"></div></section><section class="analytics-panel"><h2>Canlı ziyaretçi kaynakları</h2><div id="live-sources"></div></section>
+<section class="analytics-panel"><h2>En çok okunan saatler</h2><div id="hourly"></div></section>
+<section class="analytics-panel"><h2>Haftanın günlerine göre ziyaret</h2><div id="weekdays"></div></section>
+<section class="analytics-panel"><h2>En çok terk edilen sayfalar</h2><div id="exit-pages"></div></section>
+</div>
+<div>
+<section class="analytics-panel"><h2>Önceki dönemle ziyaretçi değişimi</h2><strong class="analytics-number" id="growth-visitors">—</strong></section>
+<section class="analytics-panel"><h2>İndirilen dosyalar</h2><div id="downloads"></div></section>
+<section class="analytics-panel"><h2>Google arama raporları</h2><p>Arama sorguları, gösterimler ve tıklanma oranı için Google Search Console bağlantısı gerekir. Bu bağlantı henüz kurulmadı.</p></section>
+<section class="analytics-panel"><h2>Ülke ve şehir dağılımı</h2><p>IP adresi kaydetmediğimiz için bu bilgiler şu anda toplanmıyor. Gizlilik ve veri işleme tercihi belirlenmeden konum takibi açılmayacak.</p></section>
+</div>
+</div>
+\n<p class="analytics-foot">Bu panel yalnızca anonim ölçüm verilerini gösterir. İsim, e-posta ve IP adresi bu analiz tablosuna kaydedilmez. Aynı tarayıcıdaki tekrar ziyaretler, tarayıcı verileri silinmediği sürece aynı tekil ziyaretçi olarak sayılır. Ölçüm yeni eklendiği için geçmişe dönük veri oluşturmaz; veriler kurulumdan sonra birikmeye başlar.</p>
+</section>
+<p class="analytics-foot"><a href="admin.html">← Yönetim paneline dön</a> · <a href="index.html">Gazeteye dön</a></p>
+</main></div><script type="module" src="analytics-dashboard.js?v=5"></script></body></html>

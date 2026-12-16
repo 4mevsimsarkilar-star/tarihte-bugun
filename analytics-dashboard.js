@@ -1,0 +1,117 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
+const $=id=>document.getElementById(id),status=$("status"),dashboard=$("dashboard"),period=$("period");
+const fmt=n=>new Intl.NumberFormat("tr-TR").format(Number(n||0));
+let loading=false,latestAnalytics=null;
+document.addEventListener("click",event=>{
+ const button=event.target.closest(".analytics-info");
+ if(button){const tip=$(button.getAttribute("aria-controls")),opening=button.getAttribute("aria-expanded")!=="true";
+  document.querySelectorAll(".analytics-info[aria-expanded='true']").forEach(other=>{other.setAttribute("aria-expanded","false");const t=$(other.getAttribute("aria-controls"));if(t)t.hidden=true;});
+  button.setAttribute("aria-expanded",String(opening));if(tip)tip.hidden=!opening;return;}
+ if(!event.target.closest(".analytics-info-wrap"))document.querySelectorAll(".analytics-info[aria-expanded='true']").forEach(other=>{other.setAttribute("aria-expanded","false");const t=$(other.getAttribute("aria-controls"));if(t)t.hidden=true;});
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".analytics-info[aria-expanded='true']").forEach(b=>{b.setAttribute("aria-expanded","false");const t=$(b.getAttribute("aria-controls"));if(t)t.hidden=true;});});
+function ensureInfoButtons(){
+ const descriptions={
+  "Şu anda sitede":"Son 60 saniyede gazetemizde etkin olan farklı tarayıcıları gösterir. Yaklaşık 10 saniyede bir yenilenir.",
+  "Son 30 dakikada":"Son yarım saat içinde en az bir sayfa açan farklı tarayıcıların sayısıdır.",
+  "Yeni ziyaretçiler":"İlk kez gelen tarayıcıları gösterir. Tarayıcı verileri silinirse aynı kişi yeniden yeni ziyaretçi sayılabilir.",
+  "Geri dönen ziyaretçiler":"Daha önceki bir oturumdan sonra yeniden gelen tarayıcıları gösterir.",
+  "Oturum sayısı":"Bir tarayıcı sekmesinde başlayan ziyaret oturumlarının sayısıdır.",
+  "Ortalama okuma süresi":"Görünür sayfada geçirilen ölçülmüş sürenin oturum başına ortalamasıdır; yaklaşık bir ölçüdür.",
+  "Ortalama okuma derinliği":"Okurların sayfada ortalama ne kadar aşağı kaydırdığını gösterir.",
+  "Sayfa görüntülenme artışı":"Seçilen dönemi, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
+  "Şu anda okunan sayfalar":"Son 60 saniyede etkin ziyaretçilerin bulunduğu sayfaları gösterir.",
+  "En çok okunan saatler":"Ziyaretlerin Türkiye saatine göre günün hangi saatlerinde yoğunlaştığını gösterir.",
+  "Haftanın günlerine göre ziyaret":"Ziyaretlerin haftanın hangi günlerinde yoğunlaştığını gösterir.",
+  "En çok terk edilen sayfalar":"Ziyaretçinin ayrıldığı son ölçülen sayfaları listeler. Tarayıcı kapanışında her zaman kayıt alınamayabilir.",
+  "Önceki dönemle ziyaretçi değişimi":"Seçilen dönemdeki tekil ziyaretçileri, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
+  "İndirilen dosyalar":"Gazete sayfalarındaki PDF ve görsel dosyalarına yapılan bağlantı tıklamalarını sayar.",
+  "Google arama raporları":"Arama sorguları, gösterimler ve tıklanma oranı için Google Search Console bağlantısı gerekir. Henüz bağlı değil.",
+  "Ülke ve şehir dağılımı":"Konum verisi şu anda toplanmıyor. IP adresi kaydetmediğimiz için şehir ve ülke bilgisi gösterilmiyor."
+ };
+ document.querySelectorAll(".analytics-card small,.analytics-panel h2").forEach((heading,index)=>{
+  if(heading.querySelector(".analytics-info"))return;
+  const label=heading.textContent.trim();
+  const wrap=document.createElement("span");wrap.className="analytics-info-wrap";
+  const button=document.createElement("button");button.className="analytics-info";button.type="button";
+  button.textContent="?";button.setAttribute("aria-label",label+" hakkında bilgi");button.setAttribute("aria-expanded","false");
+  const tip=document.createElement("span");tip.className="analytics-tip";tip.id="tip-extra-"+index;tip.setAttribute("role","tooltip");tip.hidden=true;
+  button.setAttribute("aria-controls",tip.id);tip.textContent=descriptions[label]||"Bu bölüm, seçilen tarih aralığındaki ziyaretçi ölçümlerini açıklar.";
+  wrap.append(button,tip);heading.append(" ",wrap);
+ });
+}
+function say(message,isError=false){status.textContent=message;status.style.borderLeftColor=isError?"#a33225":"#783d2e";}
+async function guard(){
+ const {data:{user},error}=await supabase.auth.getUser();
+ if(error||!user){say("Yönetici oturumu bulunamadı. Giriş sayfasına yönlendiriliyorsunuz.",true);setTimeout(()=>location.replace("admin-login.html"),700);return false;}
+ const {data:roles,error:roleError}=await supabase.from("user_roles").select("role").eq("user_id",user.id);
+ if(roleError||!roles?.some(item=>item.role==="admin")){say("Bu hesapta yönetici yetkisi bulunamadı. Erişim reddedildi.",true);return false;}
+ say("Yönetici yetkisi doğrulandı.");dashboard.hidden=false;return true;
+}
+function empty(el,message){el.innerHTML='<div class="analytics-empty">'+message+'</div>';}
+function renderBars(el,items,labelKey,valueKey){
+ if(!items?.length){empty(el,"Bu dönemde henüz veri yok.");return;}
+ const max=Math.max(1,...items.map(x=>Number(x[valueKey]||0)));
+ el.innerHTML=items.map(item=>{const label=String(item[labelKey]||"Bilinmiyor"),safe=label.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));return '<div class="analytics-bar-row"><span title="'+safe+'">'+safe+'</span><div class="analytics-bar-track"><div class="analytics-bar-fill" style="width:'+Math.max(0,Math.min(100,Number(item[valueKey]||0)/max*100))+'%"></div></div><strong>'+fmt(item[valueKey])+'</strong></div>';}).join("");
+}
+function renderChart(rows){
+ const svg=$("trend-chart");if(!rows?.length){svg.innerHTML='<text x="360" y="115" text-anchor="middle" fill="#695a43" font-size="14">Henüz ölçüm verisi yok.</text>';return;}
+ const values=rows.map(x=>Number(x.visitors||0)),max=Math.max(1,...values),left=42,right=700,top=18,bottom=188;
+ const points=values.map((v,i)=>({x:left+(rows.length===1?0:i*(right-left)/(rows.length-1)),y:bottom-v/max*(bottom-top)}));
+ const grid=[0,.5,1].map(r=>{const y=bottom-r*(bottom-top);return '<line x1="'+left+'" y1="'+y+'" x2="'+right+'" y2="'+y+'" stroke="#c8b894"/><text x="34" y="'+(y+4)+'" text-anchor="end" fill="#78694f" font-size="10">'+Math.round(max*r)+'</text>';}).join("");
+ const ticks=rows.filter((_,i)=>rows.length<=15||i===0||i===rows.length-1||i%Math.ceil(rows.length/6)===0).map(row=>{const i=rows.indexOf(row);return '<text x="'+points[i].x+'" y="211" text-anchor="middle" fill="#78694f" font-size="10">'+new Date(row.day+"T12:00:00").toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"})+'</text>';}).join("");
+ svg.innerHTML=grid+'<polyline points="'+points.map(p=>p.x+","+p.y).join(" ")+'" fill="none" stroke="#783d2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+points.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="3.5" fill="#783d2e"/>').join("")+ticks;
+}
+function set(id,value){const el=$(id);if(el)el.textContent=value;}
+async function load(){
+ if(loading)return;loading=true;$("refresh").disabled=true;
+ const days=Number(period.value)||30;
+ try{
+  const {data,error}=await supabase.rpc("get_site_analytics",{days});
+  if(error)throw error;const d=data||{};latestAnalytics=d;
+  set("pageviews",fmt(d.pageviews));set("visitors",fmt(d.visitors));
+  set("views-per-visitor",d.visitors?(Number(d.pageviews)/Number(d.visitors)).toLocaleString("tr-TR",{maximumFractionDigits:2}):"0");
+  set("period-label",days===365?"12 ay":days+" gün");
+  set("current-visitors",fmt(d.current_visitors));set("last-30m",fmt(d.last_30m_visitors));set("sessions-per-visitor",d.visitors?(Number(d.sessions||0)/Number(d.visitors)).toLocaleString("tr-TR",{maximumFractionDigits:2}):"0");
+  set("new-visitors",fmt(d.new_visitors));set("returning-visitors",fmt(d.returning_visitors));set("sessions",fmt(d.sessions));
+  set("reading-time",Number(d.avg_reading_seconds||0).toLocaleString("tr-TR")+" sn");set("scroll-depth",Number(d.avg_scroll_percent||0).toLocaleString("tr-TR")+"%");
+  set("growth-pageviews",d.growth_pageviews===null?"Önceki dönemde veri yok":(d.growth_pageviews>0?"+":"")+d.growth_pageviews+"%");
+  set("growth-visitors",d.growth_visitors===null?"Önceki dönemde veri yok":(d.growth_visitors>0?"+":"")+d.growth_visitors+"%");
+  renderChart(d.daily_views||[]);
+  renderBars($("top-pages"),d.top_pages||[],"page_path","views");
+  renderBars($("sources"),d.top_sources||[],"source","visits");
+  renderBars($("devices"),d.devices||[],"device_type","visits");
+  renderBars($("live-pages"),d.live_pages||[],"page_path","visitors");
+  renderBars($("live-sources"),d.live_sources||[],"source","visitors");
+  renderBars($("languages"),d.languages||[],"language","visits");
+  renderBars($("hourly"),(d.hourly_visitors||[]).map(x=>({...x,hour:String(x.hour).padStart(2,"0")+":00"})),"hour","visitors");
+  const daysTR=["","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
+  renderBars($("weekdays"),(d.weekday_visitors||[]).map(x=>({...x,day:daysTR[x.weekday]||"Bilinmiyor"})),"day","visitors");
+  renderBars($("exit-pages"),d.exit_pages||[],"page_path","exits");
+  renderBars($("downloads"),d.downloads||[],"file","downloads");
+  say("Otomatik güncellendi: "+new Date().toLocaleTimeString("tr-TR")+" · Canlı sayılar 10 saniyede bir yenilenir.");
+ }catch(error){say("Analiz verileri alınamadı: "+error.message,true);}
+ finally{loading=false;$("refresh").disabled=false;}
+}
+$("refresh").addEventListener("click",load);
+$("customer-report").addEventListener("click",()=>{
+ if(!latestAnalytics){say("Önce analiz verilerinin yüklenmesini bekleyin.",true);return;}
+ const snapshot={generatedAt:new Date().toISOString(),days:Number(period.value)||30,site:"Tarihte Bugün",metrics:{
+ pageviews:Number(latestAnalytics.pageviews||0),visitors:Number(latestAnalytics.visitors||0),
+ currentVisitors:Number(latestAnalytics.current_visitors||0),last30m:Number(latestAnalytics.last_30m_visitors||0),
+ newVisitors:Number(latestAnalytics.new_visitors||0),returningVisitors:Number(latestAnalytics.returning_visitors||0),
+ avgReadingSeconds:Number(latestAnalytics.avg_reading_seconds||0),avgScrollPercent:Number(latestAnalytics.avg_scroll_percent||0),
+ growthVisitors:latestAnalytics.growth_visitors??null,growthPageviews:latestAnalytics.growth_pageviews??null,
+ topPages:(latestAnalytics.top_pages||[]).slice(0,5).map(x=>({page:String(x.page_path||""),views:Number(x.views||0)})),
+ devices:(latestAnalytics.devices||[]).slice(0,4).map(x=>({name:String(x.device_type||"Diğer"),visits:Number(x.visits||0)})),
+ sources:(latestAnalytics.top_sources||[]).slice(0,5).map(x=>({name:String(x.source||"Bilinmiyor"),visits:Number(x.visits||0)})),
+ daily:(latestAnalytics.daily_views||[]).slice(-30).map(x=>({day:String(x.day||""),visitors:Number(x.visitors||0)}))
+ }};
+ const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(snapshot)))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+ const url=new URL("customer-report.html",location.href);url.hash=encoded;window.open(url.toString(),"_blank","noopener");
+});
+period.addEventListener("change",load);
+$("logout").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("admin-login.html");});
+ensureInfoButtons();
+if(await guard()){await load();setInterval(load,10000);}
