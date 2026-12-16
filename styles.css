@@ -689,3 +689,15 @@ body{position:relative;background:#756b58}
 .member-gallery-author h3{color:#f4f4f4!important}
 .member-gallery-heading{border-color:#626b75!important}
 @media(prefers-reduced-motion:reduce){.member-gallery-track{animation-duration:300s!important}}
+
+
+/* Kadrajın İzinde: gazete kâğıdına uyumlu sıcak gri-krem tonlar ve kesintisiz yavaş akış. */
+.member-gallery-member{background:#d8d1c2!important;border-color:#a69b86!important;color:#302c25!important}
+.member-gallery-viewport{background:#c5bdad!important;cursor:ew-resize!important}
+.member-gallery-track{animation-duration:240s!important;animation-timing-function:linear!important}
+.member-gallery-tile{background:#eee8da!important;border-color:#b8ad98!important}
+.member-gallery-tile img.gallery-photo{background:#ded6c5!important;border-color:#b8ad98!important}
+.member-gallery-tile figcaption{color:#403a30!important}
+.member-gallery-tile time,.member-gallery-count{color:#716756!important}
+.member-gallery-author h3{color:#302c25!important}
+.member-gallery-heading{border-color:#8f836d!important}
