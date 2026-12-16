@@ -82,7 +82,9 @@ async function load(){
   renderBars($("top-pages"),d.top_pages||[],"page_path","views");
   renderBars($("sources"),d.top_sources||[],"source","visits");
   renderBars($("devices"),d.devices||[],"device_type","visits");
-  renderBars($("live-pages"),d.live_pages||[],"page_path","visitors");\n  renderBars($("live-sources"),d.live_sources||[],"source","visitors");\n  renderBars($("languages"),d.languages||[],"language","visits");
+  renderBars($("live-pages"),d.live_pages||[],"page_path","visitors");
+  renderBars($("live-sources"),d.live_sources||[],"source","visitors");
+  renderBars($("languages"),d.languages||[],"language","visits");
   renderBars($("hourly"),(d.hourly_visitors||[]).map(x=>({...x,hour:String(x.hour).padStart(2,"0")+":00"})),"hour","visitors");
   const daysTR=["","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
   renderBars($("weekdays"),(d.weekday_visitors||[]).map(x=>({...x,day:daysTR[x.weekday]||"Bilinmiyor"})),"day","visitors");
@@ -94,4 +96,5 @@ async function load(){
 }
 $("refresh").addEventListener("click",load);period.addEventListener("change",load);
 $("logout").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("admin-login.html");});
-ensureInfoButtons();\nif(await guard()){await load();setInterval(load,10000);}
+ensureInfoButtons();
+if(await guard()){await load();setInterval(load,10000);}
