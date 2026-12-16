@@ -121,4 +121,5 @@ $("#text-ads").addEventListener("click",async e=>{
   catch(error){say("Reklam silinemedi: "+error.message,true);}finally{del.disabled=false;}
  }
 });
-\nif(await guard()){await refreshAll();await loadTextAds().catch(e=>say("Yazı reklamları yüklenemedi: "+e.message,true));}
+
+if(await guard()){await refreshAll();await loadTextAds().catch(e=>say("Yazı reklamları yüklenemedi: "+e.message,true));}
