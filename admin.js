@@ -86,7 +86,7 @@ async function renderVisuals(){
 }
 function renderMembers(){
  const counts=new Map();state.submissions.forEach(s=>{if(s.user_id)counts.set(s.user_id,(counts.get(s.user_id)||0)+1);});
- const cards=state.profiles.map(p=>'<article class="admin-card"><h3>'+esc(p.nickname)+'</h3><p><strong>ÜYE</strong> • '+esc(p.email||"E-posta yok")+'</p><p>Gönderi sayısı: '+(counts.get(p.user_id)||0)+' • Üyelik: '+new Date(p.created_at).toLocaleDateString("tr-TR")+'</p><label>Yazar rumuzu</label><input data-profile-nickname="'+p.user_id+'" maxlength="40" value="'+esc(p.nickname)+'" style="width:100%;padding:9px;background:#fffaf0;border:1px solid #b5a17a"><div class="actions"><button data-save-profile="'+p.user_id+'">Rumuzu kaydet</button></div></article>').join("");
+ const cards=state.profiles.map(p=>'<article class="admin-card"><h3>'+esc(p.nickname)+'</h3><p><strong>ÜYE</strong> • '+esc(p.email||"E-posta yok")+'</p><p>Gönderi sayısı: '+(counts.get(p.user_id)||0)+' • Üyelik: '+new Date(p.created_at).toLocaleDateString("tr-TR")+'</p><label>Yazar rumuzu</label><input data-profile-nickname="'+p.user_id+'" maxlength="40" value="'+esc(p.nickname)+'" disabled style="width:100%;padding:9px;background:#fffaf0;border:1px solid #b5a17a"><div class="actions"><button type="button" class="secondary" data-edit-profile="'+p.user_id+'">Düzenle</button><button type="button" data-save-profile="'+p.user_id+'" disabled>Kaydet</button></div></article>').join("");
  workspace.innerHTML='<section class="admin-panel"><h2>Üye hesapları ve yazar kimlikleri</h2><p class="admin-note">Üye gönderileri kullanıcı kimliğiyle birbirine bağlanır. Rumuz değişse bile eski yazılar aynı üyeye bağlı kalır. Üye olmayanlar Misafir Okur olarak ayrılır; aynı rumuzun aynı kişiye ait olduğu varsayılmaz.</p><p><strong>Üye hesabı:</strong> '+state.profiles.length+' • <strong>Misafir gönderisi:</strong> '+state.submissions.filter(s=>!s.user_id).length+'</p><div class="admin-list">'+(cards||'<div class="admin-empty">Henüz üye profili yok.</div>')+'</div></section>';
 }
 
@@ -258,20 +258,25 @@ workspace.addEventListener("click",async e=>{
  if(b.dataset.toggleDaily){const status=b.dataset.status;const {error}=await supabase.from("daily_content").update({status,updated_at:new Date().toISOString()}).eq("id",Number(b.dataset.toggleDaily));if(error){say(error.message,true);return;}await audit("publication_change","daily_content",Number(b.dataset.toggleDaily),{status});await refresh();return;}
  if(b.dataset.toggleEvent){const row=state.events.find(x=>String(x.id)===String(b.dataset.toggleEvent));if(!row||row.verification_status!=="verified"){say("Olay yayımlanmadan önce doğrulanmalıdır.",true);return;}const {error}=await supabase.from("historical_events").update({is_published:b.dataset.published==="true"}).eq("id",Number(b.dataset.toggleEvent));if(error){say(error.message,true);return;}await audit("publication_change","historical_events",Number(b.dataset.toggleEvent),{is_published:b.dataset.published==="true"});await refresh();return;}
  if(b.dataset.toggleEditorial){const {error}=await supabase.from("newspaper_content").update({status:b.dataset.status,published_at:b.dataset.status==="published"?new Date().toISOString():null}).eq("id",Number(b.dataset.toggleEditorial));if(error){say(error.message,true);return;}await audit("publication_change","newspaper_content",Number(b.dataset.toggleEditorial),{status:b.dataset.status});await refresh();return;}
+ if(b.dataset.editProfile){
+  const id=b.dataset.editProfile,input=workspace.querySelector('[data-profile-nickname="'+id+'"]'),save=workspace.querySelector('[data-save-profile="'+id+'"]');
+  if(input&&save){input.disabled=false;input.focus();save.disabled=false;save.textContent="Kaydet";b.textContent="Düzenleme açık";}
+  return;
+ }
  if(b.dataset.saveProfile){
-  const input=workspace.querySelector('[data-profile-nickname="'+b.dataset.saveProfile+'"]');
-  const nickname=input?.value.trim()||"";
+  const id=b.dataset.saveProfile,input=workspace.querySelector('[data-profile-nickname="'+id+'"]'),nickname=input?.value.trim()||"";
   if(nickname.length<2||nickname.length>40){say("Rumuz 2–40 karakter olmalı.",true);return;}
-  const originalText=b.textContent;
   b.disabled=true;b.textContent="Kaydediliyor…";
   try{
-   const {data,error}=await supabase.from("member_profiles").update({nickname,updated_at:new Date().toISOString()}).eq("user_id",b.dataset.saveProfile).select("user_id,nickname").maybeSingle();
+   const {data,error}=await supabase.from("member_profiles").update({nickname,updated_at:new Date().toISOString()}).eq("user_id",id).select("user_id,nickname").maybeSingle();
    if(error)throw error;
    if(!data)throw new Error("Üye profili güncellenmedi. Yönetici yetkisi veya kayıt erişimi engellendi; rumuz değişmedi.");
+   const profile=state.profiles.find(p=>p.user_id===id);if(profile)profile.nickname=data.nickname;
+   const card=b.closest(".admin-card"),heading=card?.querySelector("h3");if(heading)heading.textContent=data.nickname;
+   input.disabled=true;b.textContent="Kaydedildi";b.disabled=true;
+   const edit=card?.querySelector('[data-edit-profile="'+id+'"]');if(edit)edit.textContent="Düzenle";
    say("Rumuz kaydedildi: "+data.nickname+". Üyenin yayımlanmış okur yazılarındaki yazar adı da güncellendi.");
-   await refresh();
-  }catch(err){say("Rumuz kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}
-  finally{b.disabled=false;b.textContent=originalText;}
+  }catch(err){b.disabled=false;b.textContent="Kaydet";say("Rumuz kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}
   return;
  }
  if(b.dataset.visualReview){
