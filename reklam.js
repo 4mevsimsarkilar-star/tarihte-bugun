@@ -12,6 +12,7 @@ async function loadMediaKit(){
   if(profile){
     $("#ad-headline").textContent=profile.headline||"Tarihe tanıklık edenlerin gazetesi.";
     $("#ad-introduction").textContent=profile.introduction||"Markanızı kültür, tarih ve bilgiyle buluşturun.";
+    if(profile.contact_email)$("#public-contact-email").innerHTML='Doğrudan iletişim: <a href="mailto:'+encodeURIComponent(profile.contact_email)+'">'+escapeHtml(profile.contact_email)+'</a>';
     if(profile.monthly_visitors!==null&&profile.monthly_pageviews!==null&&profile.metrics_period){
       $("#metric-visitors").textContent=number(profile.monthly_visitors);
       $("#metric-views").textContent=number(profile.monthly_pageviews);
