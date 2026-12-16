@@ -754,7 +754,7 @@ async function loadPublishedDate(dateValue){
             const tile=document.createElement("figure");tile.className="member-gallery-tile";
             const img=document.createElement("img");img.className="gallery-photo";img.src=visualUrlById.get(item.id);img.alt=item.caption||"Üye fotoğraf paylaşımı";img.loading="lazy";img.tabIndex=0;img.setAttribute("role","button");img.setAttribute("aria-label","Fotoğrafı büyüt");
             const openPhoto=()=>{const dialog=document.getElementById("gallery-lightbox"),large=dialog?.querySelector("img");if(dialog&&large){large.src=img.src;large.alt=img.alt;if(typeof dialog.showModal==="function")dialog.showModal();else window.open(img.src,"_blank","noopener");}};
-            img.addEventListener("click",openPhoto);img.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPhoto();}});
+            img.addEventListener("click",e=>{if(viewport.dataset.dragged==="true"){e.preventDefault();viewport.dataset.dragged="false";return;}openPhoto();});img.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPhoto();}});
             tile.append(img);
             if(item.caption){const caption=document.createElement("figcaption");caption.textContent=item.caption;tile.append(caption);}
             const date=document.createElement("time");date.dateTime=item.created_at||"";date.textContent=new Date(item.created_at).toLocaleDateString("tr-TR");tile.append(date);
@@ -762,8 +762,8 @@ async function loadPublishedDate(dateValue){
           });
           viewport.append(track);
           let dragging=false,startX=0,scrollStart=0;
-          viewport.addEventListener("pointerdown",e=>{if(e.target.closest("img"))return;dragging=true;startX=e.clientX;scrollStart=viewport.scrollLeft;viewport.classList.add("is-dragging");viewport.setPointerCapture(e.pointerId);});
-          viewport.addEventListener("pointermove",e=>{if(!dragging)return;viewport.scrollLeft=scrollStart+(e.clientX-startX);});
+          viewport.addEventListener("pointerdown",e=>{if(e.button!==0)return;dragging=true;startX=e.clientX;scrollStart=viewport.scrollLeft;viewport.dataset.dragged="false";viewport.classList.add("is-dragging");viewport.setPointerCapture(e.pointerId);});
+          viewport.addEventListener("pointermove",e=>{if(!dragging)return;const delta=e.clientX-startX;if(Math.abs(delta)>6)viewport.dataset.dragged="true";viewport.scrollLeft=scrollStart+delta;});
           const stopDrag=()=>{dragging=false;viewport.classList.remove("is-dragging");};
           viewport.addEventListener("pointerup",stopDrag);viewport.addEventListener("pointercancel",stopDrag);viewport.addEventListener("lostpointercapture",stopDrag);
           member.append(authorLine,viewport);gallery.append(member);
