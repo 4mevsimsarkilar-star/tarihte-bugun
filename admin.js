@@ -62,9 +62,16 @@ function renderDailyGazette(){
  const publishedCount=issueEvents.filter(x=>x.is_published&&x.verification_status==="verified").length;
  const issueForm='<form class="admin-form" id="issue-form" data-kind="issues"><input type="hidden" name="id"><label>Yeni günün tarihi</label><input name="issue_date" type="date" required value=""><label>Sayı başlığı</label><input name="title" value="'+esc(selected?.title||"Tarihte Bugün")+'" required maxlength="160"><button type="submit">Günü kaydet / oluştur</button><p class="admin-note">Her tarih için tek günlük sayı bulunur. Tarih oluşturulduğunda o güne ait tarihî olaylar aşağıda listelenir.</p></form>';
  const issueList=state.issues.map(x=>{
-  const rows=state.events.filter(e=>!e.is_suppressed&&(String(e.issue_id)===String(x.id)||e.event_date===x.issue_date));
-  const count=rows.length,ready=rows.filter(e=>e.verification_status==="verified").length;
-  return '<article class="admin-card"><h3>'+esc(x.title||"Tarihte Bugün")+'</h3><p>'+dateTR(x.issue_date)+' • '+(x.status==="published"?"Yayında":x.status==="archived"?"Arşivlendi":"Taslak")+' • '+count+' haber • '+ready+' doğrulanmış</p><div class="actions"><button type="button" data-select-issue="'+x.id+'">'+(String(x.id)===String(selected?.id)?"Seçili sayı":"Sayıyı görüntüle")+'</button><button type="button" class="light" data-edit-issue="'+x.id+'">Tarihi düzenle</button><button type="button" class="secondary" data-toggle-issue="'+x.id+'" data-status="'+(x.status==="published"?"draft":"published")+'">'+(x.status==="published"?"Sayının yayınını kaldır":"Sayıyı yayımla")+'</button></div></article>';
+  const rows=state.events.filter(e=>String(e.issue_id)===String(x.id)||e.event_date===x.issue_date);
+  const visibleRows=rows.filter(e=>!e.is_suppressed);
+  const count=visibleRows.length,ready=visibleRows.filter(e=>e.verification_status==="verified").length;
+  const archiveCount=state.archiveItems.filter(item=>String(item.issue_id)===String(x.id)).length;
+  const editorialCount=state.editorialContent.filter(item=>String(item.issue_id)===String(x.id)).length;
+  const empty=rows.length===0&&archiveCount===0&&editorialCount===0;
+  const removal=empty
+   ?'<button type="button" class="danger" data-delete-issue="'+x.id+'">Günü sil</button>'
+   :'<button type="button" class="danger" disabled title="Önce bağlı haber ve arşiv içeriklerini kaldırın">İçerik var • Silinemez</button>';
+  return '<article class="admin-card"><h3>'+esc(x.title||"Tarihte Bugün")+'</h3><p>'+dateTR(x.issue_date)+' • '+(x.status==="published"?"Yayında":x.status==="archived"?"Arşivlendi":"Taslak")+' • '+count+' haber • '+ready+' doğrulanmış'+(empty?" • Boş gün":"")+'</p><div class="actions"><button type="button" data-select-issue="'+x.id+'">'+(String(x.id)===String(selected?.id)?"Seçili sayı":"Sayıyı görüntüle")+'</button><button type="button" class="light" data-edit-issue="'+x.id+'">Tarihi düzenle</button><button type="button" class="secondary" data-toggle-issue="'+x.id+'" data-status="'+(x.status==="published"?"draft":"published")+'">'+(x.status==="published"?"Sayının yayınını kaldır":"Sayıyı yayımla")+'</button>'+removal+'</div></article>';
  }).join("");
  const eventForm='<form class="admin-form" id="record-form" data-kind="events"><input type="hidden" name="id"><input type="hidden" name="issue_id" value="'+esc(selected?.id||"")+'"><label>Gazete tarihi</label><input name="event_date" type="date" required value="'+esc(issueDate)+'"><label>Haber başlığı</label><input name="headline" required maxlength="220"><label>Haberin anlatımı</label><textarea name="body" required minlength="20"></textarea><label>Bölüm</label><select name="country_scope"><option value="turkiye">Türkiye’de Bugün</option><option value="world">Dünyada Bugün</option></select><label>Kategori</label><input name="category" placeholder="Bilim, kültür, siyaset…"><label>Kaynaklar (birden fazla seçebilirsiniz)</label><select name="source_id" multiple size="5">'+sourceOptions()+'</select><label>Doğrulama</label><select name="verification_status"><option value="pending">İnceleme bekliyor</option><option value="verified">Doğrulandı</option><option value="rejected">Reddedildi</option></select><label class="checkline"><input type="checkbox" name="is_published"> Doğrulandıktan sonra yayımla</label><button type="submit">Haberi kaydet</button><button type="button" class="light" id="reset-form">Yeni haber</button><p class="admin-note">Yayımlanması için haberin doğrulanmış olması gerekir. Her haberin yayın durumu ayrıca yönetilir.</p></form>';
  const eventList=issueEvents.map(x=>{
@@ -318,6 +325,27 @@ workspace.addEventListener("click",async e=>{
  if(b.id==="reset-form"){resetForm();return;}
  if(b.dataset.edit){fillForm(b.dataset.edit,b.dataset.id);return;}
  if(b.dataset.delete){await removeRecord(b.dataset.delete,b.dataset.id);return;}
+ if(b.dataset.deleteIssue){
+  const id=Number(b.dataset.deleteIssue),issue=state.issues.find(x=>Number(x.id)===id);
+  if(!issue)return;
+  if(!confirm(dateTR(issue.issue_date)+" tarihli boş günlük sayı kalıcı olarak silinecek. Gazetede yayımlanmış haber veya arşiv içeriği silinmez. Devam edilsin mi?"))return;
+  b.disabled=true;b.textContent="Siliniyor…";
+  try{
+   const checks=await Promise.all([
+    supabase.from("historical_events").select("id").or("issue_id.eq."+id+",event_date.eq."+issue.issue_date).limit(1),
+    supabase.from("archive_items").select("id").eq("issue_id",id).limit(1),
+    supabase.from("newspaper_content").select("id").eq("issue_id",id).limit(1)
+   ]);
+   const failed=checks.find(x=>x.error);if(failed)throw failed.error;
+   if(checks.some(x=>(x.data||[]).length))throw new Error("Bu güne bağlı haber veya arşiv içeriği var. İçerikler korunması için gün silinmedi.");
+   const {data,error}=await supabase.from("issues").delete().eq("id",id).select("id").maybeSingle();
+   if(error)throw error;if(!data)throw new Error("Gün silinemedi; kayıt bulunamadı veya yönetici izni uygulanmadı.");
+   await audit("delete_empty_issue","issues",id,{issue_date:issue.issue_date});
+   if(String(state.selectedIssueId)===String(id))state.selectedIssueId=null;
+   say(dateTR(issue.issue_date)+" tarihli boş günlük sayı silindi.");await refresh();
+  }catch(err){say("Gün silinemedi: "+(err?.message||"Beklenmeyen hata"),true);b.disabled=false;b.textContent="Günü sil";}
+  return;
+ }
  if(b.dataset.selectIssue){state.selectedIssueId=Number(b.dataset.selectIssue);state.tab="issues";render();return;}
  if(b.dataset.editIssue){fillIssueForm(b.dataset.editIssue);return;}
  if(b.dataset.toggleIssue){
