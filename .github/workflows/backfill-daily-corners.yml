@@ -41,7 +41,10 @@ jobs:
                 await page.goto(base + '?date=' + date, { waitUntil: 'domcontentloaded', timeout: 90000 });
                 await page.waitForFunction(expected => {
                   const el = document.getElementById('edition-date');
-                  return el && el.textContent && document.readyState !== 'loading';
+                  if (!el || document.readyState === 'loading') return false;
+                  const wanted = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+                    .format(new Date(expected + 'T12:00:00')).toLocaleUpperCase('tr-TR');
+                  return el.textContent.trim() === wanted;
                 }, date, { timeout: 30000 });
                 // Sayfanın tarih için ürettiği içeriklerin ve güvenli kayıt RPC'sinin tamamlanmasına zaman tanı.
                 await page.waitForTimeout(18000);
