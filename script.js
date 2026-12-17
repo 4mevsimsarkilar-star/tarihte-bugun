@@ -52,28 +52,14 @@ function makeShareTools(title,description="",anchor=""){
   const link=document.createElement("a");link.href=href;link.className="share-menu-item share-"+kind;link.textContent=label;
   if(kind!=="email"){link.target="_blank";link.rel="noopener noreferrer";}
   if(kind==="facebook"){
-   link.addEventListener("click",event=>{
-    event.preventDefault();
-    const shareText=[title,description].filter(Boolean).join(" — ")+"\n"+url;
-    const popup=window.open("about:blank","_blank");
-    if(popup){popup.opener=null;popup.location.href=href;}
-    else{window.location.href=href;}
-    const fallbackCopy=()=>{
-     const input=document.createElement("textarea");input.value=shareText;
-     input.setAttribute("readonly","");input.style.position="fixed";input.style.left="-9999px";
-     document.body.append(input);input.select();
-     let copied=false;try{copied=document.execCommand("copy");}catch{}
-     input.remove();return copied;
-    };
-    const showCopyResult=copied=>{
-     link.textContent=copied?"Facebook ✓ Haber kopyalandı":"Facebook · Kopyalama izni gerekli";
-     setTimeout(()=>{link.textContent=label;},2600);
-    };
-    try{
-     if(navigator.clipboard?.writeText){
-      navigator.clipboard.writeText(shareText).then(()=>showCopyResult(true)).catch(()=>showCopyResult(fallbackCopy()));
-     }else{showCopyResult(fallbackCopy());}
-    }catch{showCopyResult(fallbackCopy());}
+   link.href="https://www.facebook.com/";
+   link.addEventListener("click",async()=>{
+    const articleBody=cleanShareText(description);
+    const shareText=[title,articleBody,url].filter(Boolean).join("\n\n");
+    const copied=await copyShareText(shareText);
+    link.textContent=copied?"Facebook ✓ Haber kopyalandı":"Facebook · Kopyalama izni gerekli";
+    link.title=copied?"Facebook'ta paylaşım alanına yapıştırın; profilinizi veya yönetmeye yetkili olduğunuz sayfayı seçin.":"Metin kopyalanamadı. Tarayıcı izinlerini kontrol edip yeniden deneyin.";
+    setTimeout(()=>{link.textContent=label;link.removeAttribute("title");},4000);
    });
   }
   menu.append(link);
@@ -857,6 +843,4 @@ const workPolicyDialog=document.getElementById("work-policy-dialog");
 document.getElementById("open-work-policy")?.addEventListener("click",event=>{event.preventDefault();workPolicyDialog?.showModal();});
 document.getElementById("work-policy-close")?.addEventListener("click",()=>workPolicyDialog?.close());
 workPolicyDialog?.addEventListener("click",event=>{if(event.target===workPolicyDialog)workPolicyDialog.close();});
-
-
 
