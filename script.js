@@ -101,7 +101,7 @@ calendarDays?.addEventListener("click",event=>{
 document.addEventListener("click",event=>{
  if(calendarPanel&&!calendarPanel.hidden&&!event.target.closest(".nav-date-control")){calendarPanel.hidden=true;dateCounter.setAttribute("aria-expanded","false");}
 });
-updateDateCounter(istanbulToday);
+updateDateCounter(selectedHistoryDate);
 
 
 
