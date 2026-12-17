@@ -59,7 +59,6 @@ function renderDailyGazette(){
  const issueDate=selected?.issue_date||today;
  const issueEvents=selected?state.events.filter(x=>!x.is_suppressed&&(String(x.issue_id)===String(selected.id)||x.event_date===selected.issue_date)):[];
  const publishedCount=issueEvents.filter(x=>x.is_published).length;
- const publishedCount=issueEvents.filter(x=>x.is_published).length;
  const issueForm='<form class="admin-form" id="issue-form" data-kind="issues"><input type="hidden" name="id"><label>Yeni günün tarihi</label><input name="issue_date" type="date" required value=""><label>Sayı başlığı</label><input name="title" value="'+esc(selected?.title||"Tarihte Bugün")+'" required maxlength="160"><button type="submit">Günü kaydet / oluştur</button><p class="admin-note">Her tarih için tek günlük sayı bulunur. Tarih oluşturulduğunda o güne ait tarihî olaylar aşağıda listelenir.</p></form>';
  const issueList=state.issues.map(x=>{
   const rows=state.events.filter(e=>String(e.issue_id)===String(x.id)||e.event_date===x.issue_date);
