@@ -578,8 +578,8 @@ async function loadPublishedDate(dateValue){
       }
       const viewport=document.createElement("div");viewport.className="news-viewport";
       const track=document.createElement("div");track.className="news-track";
-      const makeCard=(ev,withShare=true)=>{
-        const card=document.createElement("article");card.className="news-card";if(withShare)card.id="event-"+ev.id;
+      const makeCard=(ev,withShare=true,isLoopCopy=false)=>{
+        const card=document.createElement("article");card.className="news-card";card.id="event-"+ev.id+(isLoopCopy?"-copy":"");
         const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.chronology_only?("TARİHTEN SEÇKİ • OSMANLI • "+ev.event_year):ev.source_name?("TARİHÎ KAYIT • "+ev.source_name.toLocaleUpperCase("tr-TR")):"TARİHÎ KAYIT";
         const h=document.createElement("h3");h.textContent=ev.headline;
          const p=document.createElement("p");p.textContent=cleanShareText(ev.body||"");
@@ -611,11 +611,11 @@ async function loadPublishedDate(dateValue){
           });
           sourcePanel.append(sourceButton,sourceList);card.append(sourcePanel);
         }
-        if(withShare){card.append(makeQuickShare(ev.headline,ev.body,"event-"+ev.id));}return card;
+        if(withShare){card.append(makeQuickShare(ev.headline,ev.body,card.id));}return card;
       };
       records.forEach(ev=>track.append(makeCard(ev)));
       if(records.length>1){
-        records.forEach(ev=>{const clone=makeCard(ev,false);clone.setAttribute("aria-hidden","true");track.append(clone);});
+        records.forEach(ev=>{const clone=makeCard(ev,true,true);track.append(clone);});
       }
       viewport.append(track);
       const resume=document.createElement("button");resume.type="button";resume.className="news-resume";resume.textContent="Otomatik akışa dön";resume.hidden=true;
