@@ -58,7 +58,7 @@ function renderDailyGazette(){
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const issueDate=selected?.issue_date||today;
  const issueEvents=selected?state.events.filter(x=>!x.is_suppressed&&(String(x.issue_id)===String(selected.id)||x.event_date===selected.issue_date)):[];
- const verifiedCount=issueEvents.filter(x=>x.is_published).length;
+ const publishedCount=issueEvents.filter(x=>x.is_published).length;
  const publishedCount=issueEvents.filter(x=>x.is_published).length;
  const issueForm='<form class="admin-form" id="issue-form" data-kind="issues"><input type="hidden" name="id"><label>Yeni günün tarihi</label><input name="issue_date" type="date" required value=""><label>Sayı başlığı</label><input name="title" value="'+esc(selected?.title||"Tarihte Bugün")+'" required maxlength="160"><button type="submit">Günü kaydet / oluştur</button><p class="admin-note">Her tarih için tek günlük sayı bulunur. Tarih oluşturulduğunda o güne ait tarihî olaylar aşağıda listelenir.</p></form>';
  const issueList=state.issues.map(x=>{
@@ -80,7 +80,7 @@ function renderDailyGazette(){
   const status=linked.length?"Kaynak bağlantısı var":"Kaynak bağlantısı yok";
   return '<article class="admin-card"><h3>'+esc(x.headline)+'</h3><p>'+dateTR(x.event_date)+' • '+(x.country_scope==="turkiye"?"Türkiye":"Dünya")+' • '+status+' • '+(x.is_published?"Yayında":"Yayında değil")+'</p><details><summary>Haberi görüntüle</summary><p style="white-space:pre-wrap">'+esc(x.body||"")+'</p>'+sourceHtml+'</details><div class="actions"><button type="button" data-edit="events" data-id="'+x.id+'">Düzenle</button><button type="button" class="secondary" data-toggle-event="'+x.id+'" data-published="'+(!x.is_published)+'">'+(x.is_published?"Yayından kaldır":"Yayımla")+'</button><button type="button" class="danger" data-delete="events" data-id="'+x.id+'">Veri tabanından sil</button></div></article>';
  }).join("");
- workspace.innerHTML='<div class="admin-grid"><section class="admin-panel"><h2>Günlük Gazete Yönetimi</h2><p class="admin-note">Tarih oluşturun, sayıyı seçin ve o güne ait haberleri tek ekranda yönetin.</p>'+issueForm+'<h3>Oluşturulan günler</h3><div class="admin-list">'+(issueList||'<div class="admin-empty">Henüz günlük sayı yok.</div>')+'</div></section><section class="admin-panel"><h2>'+dateTR(issueDate)+' • Günün gazetesi</h2><p class="admin-note">'+issueEvents.length+' haber • '+verifiedCount+' doğrulanmış • '+publishedCount+' yayında. Her haber ayrı ayrı düzenlenebilir, yayımlanabilir veya veri tabanından kalıcı silinebilir.</p><div class="admin-list">'+(eventList||'<div class="admin-empty">Bu tarihte henüz haber yok. Aşağıdaki formdan haber ekleyebilirsiniz.</div>')+'</div><h3>Bu güne haber ekle / düzenle</h3>'+eventForm+'</section></div>';
+ workspace.innerHTML='<div class="admin-grid"><section class="admin-panel"><h2>Günlük Gazete Yönetimi</h2><p class="admin-note">Tarih oluşturun, sayıyı seçin ve o güne ait haberleri tek ekranda yönetin.</p>'+issueForm+'<h3>Oluşturulan günler</h3><div class="admin-list">'+(issueList||'<div class="admin-empty">Henüz günlük sayı yok.</div>')+'</div></section><section class="admin-panel"><h2>'+dateTR(issueDate)+' • Günün gazetesi</h2><p class="admin-note">'+issueEvents.length+' haber • '+publishedCount+' yayında.  Her haber ayrı ayrı düzenlenebilir, yayımlanabilir veya veri tabanından kalıcı silinebilir.</p><div class="admin-list">'+(eventList||'<div class="admin-empty">Bu tarihte henüz haber yok. Aşağıdaki formdan haber ekleyebilirsiniz.</div>')+'</div><h3>Bu güne haber ekle / düzenle</h3>'+eventForm+'</section></div>';
  const issueFormEl=workspace.querySelector("#issue-form");
  issueFormEl?.addEventListener("submit",async e=>{e.preventDefault();e.stopPropagation();const b=issueFormEl.querySelector('button[type="submit"]');if(b){b.disabled=true;b.textContent="Kaydediliyor…";}try{await saveRecord(issueFormEl);}catch(err){say("Günlük sayı kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}finally{if(b&&b.isConnected){b.disabled=false;b.textContent="Günü kaydet / oluştur";}}});
  const eventFormEl=workspace.querySelector("#record-form");
@@ -186,7 +186,7 @@ function renderPromotion(){
   const people=state.people.filter(x=>x.event_date===date&&x.verification_status==="verified");
   const born=people.filter(x=>x.record_type==="born").slice(0,5).map(x=>x.person_name);
   const died=people.filter(x=>x.record_type==="died").slice(0,5).map(x=>x.person_name);
-  const fallbackEvents=(!events.length&&!people.length)?state.events.filter(x=>x.event_date<=date&&!x.is_suppressed&&x.verification_status!=="rejected").sort((a,b)=>b.event_date.localeCompare(a.event_date)): [];
+  const fallbackEvents=(!events.length&&!people.length)?state.events.filter(x=>x.event_date<=date&&!x.is_suppressed).sort((a,b)=>b.event_date.localeCompare(a.event_date)): [];
   const fallbackDate=fallbackEvents[0]?.event_date||null;
   const fallbackItems=fallbackDate?fallbackEvents.filter(x=>x.event_date===fallbackDate).slice(0,3):[];
   let caption="📰 TARİHTE BUGÜN — Geçmiş, her gün yeniden konuşuyor!\n";
