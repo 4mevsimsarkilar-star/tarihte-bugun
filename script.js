@@ -48,7 +48,23 @@ function makeShareTools(title,description="",anchor=""){
   ["Telegram","https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(textContent),"telegram"],
   ["E-posta","mailto:?subject="+encodeURIComponent(title)+"&body="+encodeURIComponent(textContent+"\n"+url),"email"]
  ];
- options.forEach(([label,href,kind])=>{const link=document.createElement("a");link.href=href;link.className="share-menu-item share-"+kind;link.textContent=label;if(kind!=="email"){link.target="_blank";link.rel="noopener noreferrer";}menu.append(link);});
+ options.forEach(([label,href,kind])=>{
+  const link=document.createElement("a");link.href=href;link.className="share-menu-item share-"+kind;link.textContent=label;
+  if(kind!=="email"){link.target="_blank";link.rel="noopener noreferrer";}
+  if(kind==="facebook"){
+   link.addEventListener("click",()=>{
+    const shareText=[title,description].filter(Boolean).join(" — ")+"\n"+url;
+    try{
+     if(navigator.clipboard?.writeText){navigator.clipboard.writeText(shareText).catch(()=>{});}
+     else{
+      const input=document.createElement("textarea");input.value=shareText;input.style.position="fixed";input.style.opacity="0";
+      document.body.append(input);input.select();try{document.execCommand("copy");}catch{}input.remove();
+     }
+    }catch{}
+   });
+  }
+  menu.append(link);
+ });
  const native=document.createElement("button");native.type="button";native.className="share-menu-item";native.textContent="Diğer uygulamalar (NSosyal dahil)";
  native.addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title,text:description||title,url});}else{await navigator.clipboard.writeText(url);native.textContent="Bağlantı kopyalandı";}}catch(e){if(e?.name!=="AbortError"){} }});
  menu.append(native);
