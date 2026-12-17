@@ -40,7 +40,7 @@ const withTimeout=(promise,label,ms=12000)=>Promise.race([
  new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" zaman aşımına uğradı. Sayfayı yenileyip tekrar deneyin.")),ms))
 ]);
 const $=s=>document.querySelector(s), statusEl=$("#admin-status"), content=$("#admin-content"), workspace=$("#admin-workspace"), logout=$("#logout");
-const state={tab:"issues",selectedIssueId:null,issues:[],events:[],sources:[],people:[],submissions:[],profiles:[],visuals:[],eventSourceLinks:[],automationRuns:[],archiveItems:[],editorialContent:[],dailyContent:[],user:null};
+const state={tab:"issues",selectedIssueId:null,issues:[],events:[],sources:[],people:[],submissions:[],profiles:[],visuals:[],eventSourceLinks:[],automationRuns:[],archiveItems:[],editorialContent:[],dailyContent:[],dailyDateFilter:"",user:null};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateTR=v=>v?new Date(v+"T12:00:00").toLocaleDateString("tr-TR"): "Tarih yok";
 const eventYear=x=>{const m=String(x.body||"").match(/(?:MÖ\s*)?(\d{1,4})\s*yılında/i);return m?(String(x.body).match(/MÖ\s*\d{1,4}\s*yılında/i)?.[0]||m[1]):"Yıl ayrıca belirtilmemiş";};
@@ -192,7 +192,8 @@ function dailyStatusLabel(status){return status==="published"?"Yayında":status=
 function renderDailyContent(){
  const opts=Object.entries(dailySectionLabels).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("");
  const form='<form class="admin-form" id="record-form" data-kind="dailyContent"><input type="hidden" name="id"><label>Yönetilecek bölüm</label><select name="section_key">'+opts+'</select><label>Yayın tarihi</label><input name="content_date" type="date" required><label>Başlık / kelime / eser adı</label><input name="title" maxlength="240"><label>Ana içerik</label><textarea name="body" maxlength="12000"></textarea><label>Ek bilgi (şiir yazarı, bilmece cevabı, atasözü örneği, müzik hikâyesi veya fotoğraf kredisi)</label><textarea name="extra_text" maxlength="4000"></textarea><label>Kaynak bağlantısı</label><input name="source_url" type="url" placeholder="https://…"><label>Fotoğraf / medya adresi</label><input name="media_url" type="url" placeholder="https://…"><label>Sıralama</label><input name="sort_order" type="number" value="0"><label>Yayın durumu</label><select name="status"><option value="draft">Taslak</option><option value="published">Yayında</option><option value="archived">Arşivlendi</option></select><button type="submit">İçeriği kaydet</button><button type="button" class="light" id="reset-form">Yeni içerik</button><p class="admin-note">Kız ve erkek isimlerini ayrı ayrı yönetin; her ismi yeni satıra yazın. Bilmece bölümünde başlık soru, ana içerik cevap olarak kullanılır. Taslak içerik ziyaretçilere gösterilmez. Yeni kayıt, seçtiğiniz tarihe ayrı bir kayıt olarak eklenir; eski yayınların üzerine yazılmaz.</p></form>';
- const rows=state.dailyContent.filter(x=>x.section_key!=="special_day");
+ const allRows=state.dailyContent.filter(x=>x.section_key!=="special_day");
+ const rows=state.dailyDateFilter?allRows.filter(x=>x.content_date===state.dailyDateFilter):allRows;
  const grouped=new Map();
  rows.forEach(x=>{const key=x.content_date||"";if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(x);});
  const groups=Array.from(grouped.entries()).sort((a,b)=>String(b[0]).localeCompare(String(a[0])));
@@ -200,7 +201,10 @@ function renderDailyContent(){
   const cards=items.map(x=>'<article class="admin-card"><h3>'+esc(dailySectionLabels[x.section_key]||x.section_key)+' • '+esc(x.title||"Başlıksız")+'</h3><p>'+dailyStatusLabel(x.status)+'</p><p>'+esc((x.body||"").slice(0,240))+'</p><div class="actions"><button data-edit="dailyContent" data-id="'+x.id+'">Düzenle</button><button class="secondary" data-toggle-daily="'+x.id+'" data-status="'+(x.status==="published"?"draft":"published")+'">'+(x.status==="published"?"Yayından kaldır":"Yayımla")+'</button><button class="secondary" data-toggle-daily="'+x.id+'" data-status="'+(x.status==="archived"?"published":"archived")+'">'+(x.status==="archived"?"Arşivden çıkar":"Arşivle")+'</button><button class="danger" data-delete="dailyContent" data-id="'+x.id+'">Sil</button></div></article>').join("");
   return '<section class="admin-card"><h3>'+dateTR(date)+'</h3><p>'+items.length+' kayıt • '+items.filter(x=>x.status==="published").length+' yayında • '+items.filter(x=>x.status==="draft").length+' taslak • '+items.filter(x=>x.status==="archived").length+' arşivde</p><div class="admin-list">'+cards+'</div></section>';
  }).join("");
- shell("Günün Köşeleri • Tarihe göre yayın arşivi",form,list||'<div class="admin-empty">Henüz Günün Köşeleri kaydı bulunmuyor.</div>');
+ const dateFilter='<div class="admin-form" style="margin-bottom:14px"><label for="daily-date-filter">Takvimden yayın tarihi seç</label><input id="daily-date-filter" type="date" value="'+esc(state.dailyDateFilter)+'" style="max-width:240px"><div class="actions"><button type="button" class="light" data-clear-daily-date="1">Tüm tarihleri göster</button></div><p class="admin-note">Takvimden bir gün seçtiğinde yalnızca o güne ait Günün Köşeleri yayınları görünür. Henüz kaydedilmemiş günlerde kayıt listesi boş kalır.</p></div>';
+ shell("Günün Köşeleri • Tarihe göre yayın arşivi",dateFilter+form,list||(state.dailyDateFilter?'<div class="admin-empty">'+dateTR(state.dailyDateFilter)+' tarihinde kayıtlı Günün Köşeleri yayını bulunmuyor.</div>':'<div class="admin-empty">Henüz Günün Köşeleri kaydı bulunmuyor.</div>'));
+ const dateInput=$("#daily-date-filter");
+ dateInput?.addEventListener("change",()=>{state.dailyDateFilter=dateInput.value;renderDailyContent();});
 }
 
 function renderSpecialDays(){
@@ -347,6 +351,7 @@ async function removeRecord(kind,id){
 }
 workspace.addEventListener("submit",async e=>{if(e.target.id!=="record-form")return;e.preventDefault();try{await saveRecord(e.target);}catch(err){say("Haber kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}});
 workspace.addEventListener("click",async e=>{
+ const clearDailyDate=e.target.closest("[data-clear-daily-date]");if(clearDailyDate){state.dailyDateFilter="";renderDailyContent();return;}
  const b=e.target.closest("button, a[data-edit-profile]");if(!b)return;
 
  if(b.dataset.social){
