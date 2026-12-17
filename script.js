@@ -25,24 +25,44 @@ function updateDateCounter(value){
  dateCounter.setAttribute("aria-label","Takvimden tarih seç: "+selected.getDate()+" "+monthNames[selected.getMonth()]+" "+selected.getFullYear());
 }
 function pageShareUrl(anchor=""){const u=new URL(window.location.href);u.searchParams.set("date",selectedHistoryDate);u.hash=anchor;return u.toString();}
+function cleanShareText(value=""){
+ const text=String(value||"");
+ const markers=["Bu olay otomatik takvim akışında keşfedilmiştir.","Bu kayıt otomatik tarih akışından keşfedilmiştir."];
+ const positions=markers.map(marker=>text.toLocaleLowerCase("tr-TR").indexOf(marker.toLocaleLowerCase("tr-TR"))).filter(index=>index>=0);
+ return (positions.length?text.slice(0,Math.min(...positions)):text).trim();
+}
+async function copyShareText(value){
+ try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return true;}}catch{}
+ const input=document.createElement("textarea");input.value=value;input.setAttribute("readonly","");input.style.position="fixed";input.style.opacity="0";document.body.append(input);input.select();
+ let copied=false;try{copied=document.execCommand("copy");}catch{}input.remove();return copied;
+}
 function makeShareTools(title,description="",anchor=""){
  const wrap=document.createElement("div");wrap.className="share-actions share-dropdown";
  const trigger=document.createElement("button");trigger.type="button";trigger.className="share-link share-trigger";trigger.textContent="↗ Paylaş";trigger.setAttribute("aria-expanded","false");
  const menu=document.createElement("div");menu.className="share-menu";menu.hidden=true;
- const url=pageShareUrl(anchor),textContent=[title,description].filter(Boolean).join(" — ");
+ const url=pageShareUrl(anchor),safeDescription=cleanShareText(description),textContent=[title,safeDescription].filter(Boolean).join(" — "),caption=[title,safeDescription,url].filter(Boolean).join("\n\n");
  const options=[
-  ["WhatsApp","https://wa.me/?text="+encodeURIComponent(textContent+" "+url),"whatsapp"],
-  ["Facebook","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url),"facebook"],
+  ["WhatsApp","https://wa.me/?text="+encodeURIComponent(caption),"whatsapp"],
   ["X","https://x.com/intent/post?text="+encodeURIComponent(textContent)+"&url="+encodeURIComponent(url),"x"],
   ["Telegram","https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(textContent),"telegram"],
-  ["E-posta","mailto:?subject="+encodeURIComponent(title)+"&body="+encodeURIComponent(textContent+"\n"+url),"email"]
+  ["E-posta","mailto:?subject="+encodeURIComponent(title)+"&body="+encodeURIComponent(caption),"email"]
  ];
  options.forEach(([label,href,kind])=>{const link=document.createElement("a");link.href=href;link.className="share-menu-item share-"+kind;link.textContent=label;if(kind!=="email"){link.target="_blank";link.rel="noopener noreferrer";}menu.append(link);});
+ const addCopyAndOpen=(label,kind,href)=>{
+  const button=document.createElement("button");button.type="button";button.className="share-menu-item share-"+kind;button.textContent=label;
+  button.addEventListener("click",async()=>{
+   const popup=window.open(href,"_blank");if(popup)try{popup.opener=null;}catch{}
+   const copied=await copyShareText(caption);button.textContent=copied?"Metin kopyalandı ✓":"Metin kopyalanamadı";
+   setTimeout(()=>button.textContent=label,2200);
+  });menu.append(button);
+ };
+ addCopyAndOpen("Facebook","facebook","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url)+"&quote="+encodeURIComponent(textContent));
+ addCopyAndOpen("Instagram","instagram","https://www.instagram.com/");
  const native=document.createElement("button");native.type="button";native.className="share-menu-item";native.textContent="Diğer uygulamalar (NSosyal dahil)";
- native.addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title,text:description||title,url});}else{await navigator.clipboard.writeText(url);native.textContent="Bağlantı kopyalandı";}}catch(e){if(e?.name!=="AbortError"){} }});
+ native.addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title,text:safeDescription||title,url});}else{const copied=await copyShareText(caption);native.textContent=copied?"Metin kopyalandı ✓":"Kopyalanamadı";}}catch(e){if(e?.name!=="AbortError"){} }});
  menu.append(native);
  const copy=document.createElement("button");copy.type="button";copy.className="share-menu-item";copy.textContent="Bağlantıyı kopyala";
- copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);copy.textContent="Kopyalandı ✓";}catch{const input=document.createElement("textarea");input.value=url;document.body.append(input);input.select();try{document.execCommand("copy");copy.textContent="Kopyalandı ✓";}catch{copy.textContent="Kopyalanamadı";}input.remove();}setTimeout(()=>copy.textContent="Bağlantıyı kopyala",1600);});
+ copy.addEventListener("click",async()=>{const copied=await copyShareText(url);copy.textContent=copied?"Kopyalandı ✓":"Kopyalanamadı";setTimeout(()=>copy.textContent="Bağlantıyı kopyala",1600);});
  menu.append(copy);trigger.addEventListener("click",()=>{const opening=menu.hidden;document.querySelectorAll(".share-menu").forEach(m=>{m.hidden=true;const t=m.parentElement?.querySelector(".share-trigger");if(t)t.setAttribute("aria-expanded","false");});menu.hidden=!opening;trigger.setAttribute("aria-expanded",String(opening));});
  wrap.append(trigger,menu);return wrap;
 }
@@ -536,7 +556,7 @@ async function loadPublishedDate(dateValue){
         const label=document.createElement("span");
         label.textContent=chosen.verification_status==="verified"?"TARİHÎ KAYIT • DOĞRULANDI":"TARİHÎ KAYIT • KAYNAK KONTROLÜ BEKLİYOR";
         const heading=document.createElement("strong");heading.textContent=chosen.headline;
-        const detail=document.createElement("small");detail.textContent=String(chosen.body||"").replace(/Bu olay otomatik takvim akışında keşfedilmiştir\.[\s\S]*?doğrulanmış kabul edilmez\.?/gi,"").replace(/Bu kayıt otomatik tarih akışından keşfedilmiştir\.[\s\S]*?sayılmaz\.?/gi,"").trim().split(/\\n\\n/)[0];
+         const detail=document.createElement("small");detail.textContent=cleanShareText(chosen.body||"");
         engravingStory.append(label,heading,detail);
       }else{
         const label=document.createElement("span");label.textContent="BUGÜNÜN TARİHİNDEN";
@@ -562,7 +582,7 @@ async function loadPublishedDate(dateValue){
         const card=document.createElement("article");card.className="news-card";if(withShare)card.id="event-"+ev.id;
         const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.chronology_only?("TARİHTEN SEÇKİ • OSMANLI • "+ev.event_year):ev.source_name?("TARİHÎ KAYIT • "+ev.source_name.toLocaleUpperCase("tr-TR")):"TARİHÎ KAYIT";
         const h=document.createElement("h3");h.textContent=ev.headline;
-        const p=document.createElement("p");p.textContent=String(ev.body||"").replace(/Bu olay otomatik takvim akışında keşfedilmiştir\.[\s\S]*?doğrulanmış kabul edilmez\.?/gi,"").replace(/Bu kayıt otomatik tarih akışından keşfedilmiştir\.[\s\S]*?sayılmaz\.?/gi,"").trim();
+         const p=document.createElement("p");p.textContent=cleanShareText(ev.body||"");
         card.append(chip,h,p);
         const linkedSources=(eventSourceMap.get(ev.id)||[])
           .filter(sourceRecord=>!/(wikimedia|wikipedia)/i.test(sourceRecord.institution||""))
