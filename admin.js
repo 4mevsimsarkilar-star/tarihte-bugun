@@ -47,8 +47,41 @@ function sourceOptions(selected=""){return '<option value="">Kaynak seç (isteğ
 function shell(title,form,list){workspace.innerHTML='<div class="admin-grid"><section class="admin-panel"><h2>'+title+'</h2>'+form+'</section><section class="admin-panel"><h2>Kayıtlar</h2><div class="admin-list">'+(list||'<div class="admin-empty">Henüz kayıt yok.</div>')+'</div></section></div>';}
 function renderIssues(){
  const form='<form class="admin-form" id="record-form" data-kind="issues"><input type="hidden" name="id"><label>Sayı tarihi</label><input name="issue_date" type="date" required><label>Sayı başlığı</label><input name="title" value="Tarihte Bugün" required maxlength="160"><label>Durum</label><select name="status"><option value="draft">Taslak</option><option value="published">Yayında</option><option value="archived">Arşivlendi</option></select><button type="submit">Sayıyı kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button><p class="admin-note">Aynı tarih için tek sayı oluşturulur. Yayına almak, o sayıya bağlı doğrulanmış olayları ziyaretçilere açar.</p></form>';
- const list=state.issues.map(x=>'<article class="admin-card"><h3>'+esc(x.title)+'</h3><p>'+dateTR(x.issue_date)+' • '+(x.status==="published"?"Yayında":x.status==="archived"?"Arşivlendi":"Taslak")+'</p><div class="actions"><button data-edit="issues" data-id="'+x.id+'">Düzenle</button><button class="secondary" data-toggle-issue="'+x.id+'" data-status="'+(x.status==="published"?"draft":"published")+'">'+(x.status==="published"?"Yayından kaldır":"Yayımla")+'</button><button class="danger" data-delete="issues" data-id="'+x.id+'">Sil</button></div></article>').join("");
+ const list=state.issues.map(x=>'<article class="admin-card"><h3>'+esc(x.title)+'</h3><p>'+dateTR(x.issue_date)+' • '+(x.status==="published"?"Yayında":x.status==="archived"?"Arşivlendi":"Taslak")+'</p><div class="actions"><button type="button" data-edit="issues" data-id="'+x.id+'">Düzenle</button><button type="button" class="secondary" data-toggle-issue="'+x.id+'" data-status="'+(x.status==="published"?"draft":"published")+'">'+(x.status==="published"?"Yayından kaldır":"Yayımla")+'</button><button type="button" class="danger" data-delete="issues" data-id="'+x.id+'">Sil</button></div></article>').join("");
  shell("Günlük sayı oluştur / düzenle",form,list);
+ const formEl=workspace.querySelector("#record-form");
+ const resetButton=workspace.querySelector("#reset-form");
+ const listEl=workspace.querySelector(".admin-list");
+ if(formEl){
+  formEl.addEventListener("submit",async e=>{
+   e.preventDefault();e.stopPropagation();
+   const submit=formEl.querySelector('button[type="submit"]');
+   if(submit?.disabled)return;
+   if(submit){submit.disabled=true;submit.textContent="Kaydediliyor…";}
+   try{await saveRecord(formEl);}
+   catch(err){say("Sayı kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}
+   finally{if(submit&&submit.isConnected){submit.disabled=false;submit.textContent="Sayıyı kaydet";}}
+  });
+ }
+ resetButton?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();resetForm();say("Yeni günlük sayı kaydı için form temizlendi.");});
+ listEl?.addEventListener("click",async e=>{
+  const button=e.target.closest("button");if(!button)return;
+  e.preventDefault();e.stopPropagation();
+  if(button.dataset.edit==="issues"){fillForm("issues",button.dataset.id);return;}
+  if(button.dataset.delete==="issues"){await removeRecord("issues",button.dataset.id);return;}
+  if(button.dataset.toggleIssue){
+   const id=Number(button.dataset.toggleIssue),status=button.dataset.status;
+   button.disabled=true;
+   try{
+    const {data,error}=await supabase.from("issues").update({status,published_at:status==="published"?new Date().toISOString():null}).eq("id",id).select("id,status").maybeSingle();
+    if(error)throw error;
+    if(!data)throw new Error("Kayıt bulunamadı veya yönetici güncelleme izni uygulanmadı.");
+    await audit("publication_change","issues",id,{status});
+    say(status==="published"?"Günlük sayı yayımlandı.":"Günlük sayı yayından kaldırıldı.");
+    await refresh();
+   }catch(err){say("Yayın durumu değiştirilemedi: "+(err?.message||"Beklenmeyen hata"),true);button.disabled=false;}
+  }
+ });
 }
 function renderEvents(){
  const form='<form class="admin-form" id="record-form" data-kind="events"><input type="hidden" name="id"><label>Gazete tarihi (olayın yıl dönümü)</label><input name="event_date" type="date" required><label>Başlık</label><input name="headline" required maxlength="220"><label>Olayın anlatımı</label><textarea name="body" required minlength="20"></textarea><label>Bölüm</label><select name="country_scope"><option value="turkiye">Türkiye’de Bugün</option><option value="world">Dünyada Bugün</option></select><label>Kategori</label><input name="category" placeholder="Bilim, kültür, siyaset…"><label>Kaynaklar (birden fazla seçebilirsiniz)</label><select name="source_id" multiple size="6">'+sourceOptions()+'</select><label>Doğrulama</label><select name="verification_status"><option value="pending">İnceleme bekliyor</option><option value="verified">Doğrulandı</option><option value="rejected">Reddedildi</option></select><label class="checkline"><input type="checkbox" name="is_published"> Doğrulandıktan sonra yayımla</label><button type="submit">Olayı kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button><p class="admin-note">Yayımlanması için hem “Doğrulandı” seçilmeli hem de yayımlama kutusu işaretlenmelidir.</p></form>';
