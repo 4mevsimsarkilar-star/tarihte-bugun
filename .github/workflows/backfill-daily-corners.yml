@@ -26,7 +26,7 @@ jobs:
           const base = 'https://4mevsimsarkilar-star.github.io/tarihte-bugun/';
           const api = 'https://milxvgtcxyfeowhfhvej.supabase.co/rest/v1/daily_content';
           const key = 'sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG';
-          const dates = [];
+          const dates = ['2025-09-05'];
           for (let d = new Date('2026-12-10T12:00:00Z'); d <= new Date('2026-12-18T12:00:00Z'); d.setUTCDate(d.getUTCDate()+1)) {
             dates.push(d.toISOString().slice(0,10));
           }
