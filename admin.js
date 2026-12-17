@@ -356,7 +356,7 @@ workspace.addEventListener("click",async e=>{
    if(status==="published"){
     const {data:ready,error:readyError}=await supabase.from("historical_events").select("id").eq("is_suppressed",false).or(filter);
     if(readyError)throw readyError;
-    if(!ready?.length)throw new Error("Bu sayıda yayımlanmaya hazır doğrulanmış haber bulunmuyor.");
+    if(!ready?.length)throw new Error("Bu sayıda yayımlanacak haber bulunmuyor.");
     const {error:eventError}=await supabase.from("historical_events").update({is_published:true}).eq("is_suppressed",false).or(filter);
     if(eventError)throw eventError;
    }else{
@@ -366,7 +366,7 @@ workspace.addEventListener("click",async e=>{
    const {data,error}=await supabase.from("issues").update({status,published_at:status==="published"?new Date().toISOString():null}).eq("id",id).select("id,status").maybeSingle();
    if(error)throw error;if(!data)throw new Error("Günlük sayı durumu kaydedilemedi.");
    await audit("publication_change","issues",id,{status});
-   say(status==="published"?"Günlük sayı ve doğrulanmış haberleri yayımlandı.":"Günlük sayının ve haberlerinin yayını kaldırıldı.");
+   say(status==="published"?"Günlük sayı ve haberleri yayımlandı.":"Günlük sayının ve haberlerinin yayını kaldırıldı.");
    await refresh();
   }catch(err){say("Günlük sayı yayımlanamadı: "+(err?.message||"Beklenmeyen hata"),true);b.disabled=false;}
   return;
