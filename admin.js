@@ -60,7 +60,7 @@ function renderDailyGazette(){
  const issueEvents=selected?state.events.filter(x=>!x.is_suppressed&&(String(x.issue_id)===String(selected.id)||x.event_date===selected.issue_date)):[];
  const verifiedCount=issueEvents.filter(x=>x.verification_status==="verified").length;
  const publishedCount=issueEvents.filter(x=>x.is_published&&x.verification_status==="verified").length;
- const issueForm='<form class="admin-form" id="issue-form" data-kind="issues"><input type="hidden" name="id"><label>Yeni günün tarihi</label><input name="issue_date" type="date" required value="'+esc(issueDate)+'"><label>Sayı başlığı</label><input name="title" value="'+esc(selected?.title||"Tarihte Bugün")+'" required maxlength="160"><button type="submit">Günü kaydet / oluştur</button><p class="admin-note">Her tarih için tek günlük sayı bulunur. Tarih oluşturulduğunda o güne ait tarihî olaylar aşağıda listelenir.</p></form>';
+ const issueForm='<form class="admin-form" id="issue-form" data-kind="issues"><input type="hidden" name="id"><label>Yeni günün tarihi</label><input name="issue_date" type="date" required value=""><label>Sayı başlığı</label><input name="title" value="'+esc(selected?.title||"Tarihte Bugün")+'" required maxlength="160"><button type="submit">Günü kaydet / oluştur</button><p class="admin-note">Her tarih için tek günlük sayı bulunur. Tarih oluşturulduğunda o güne ait tarihî olaylar aşağıda listelenir.</p></form>';
  const issueList=state.issues.map(x=>{
   const rows=state.events.filter(e=>!e.is_suppressed&&(String(e.issue_id)===String(x.id)||e.event_date===x.issue_date));
   const count=rows.length,ready=rows.filter(e=>e.verification_status==="verified").length;
@@ -240,6 +240,7 @@ async function saveRecord(form){
   if(sourceIds.length){const {error:linkError}=await supabase.from("event_sources").insert(sourceIds.map(source_id=>({event_id:data.id,source_id})));if(linkError)say("Olay kaydedildi fakat kaynak bağlantıları kurulamadı: "+linkError.message,true);}
  }
  await audit(id?"update":"create",kind,data.id,{});
+ if(kind==="issues")state.selectedIssueId=data.id;
  if(kind==="events"&&data.is_published&&data.issue_id){await supabase.from("issues").update({status:"published",published_at:new Date().toISOString()}).eq("id",data.issue_id);}
  say("Kayıt başarıyla "+(id?"güncellendi.":"oluşturuldu."));await refresh();
 }
@@ -351,7 +352,7 @@ workspace.addEventListener("click",async e=>{
    if(issue){
     if(published)await supabase.from("issues").update({status:"published",published_at:new Date().toISOString()}).eq("id",issue.id);
     else{
-     const {data:remaining,error:remainingError}=await supabase.from("historical_events").select("id").eq("issue_id",issue.id).eq("verification_status","verified").eq("is_published",true).eq("is_suppressed",false);
+     const {data:remaining,error:remainingError}=await supabase.from("historical_events").select("id").eq("verification_status","verified").eq("is_published",true).eq("is_suppressed",false).or("issue_id.eq."+issue.id+",event_date.eq."+issue.issue_date);
      if(remainingError)throw remainingError;
      if(!remaining?.length)await supabase.from("issues").update({status:"draft",published_at:null}).eq("id",issue.id);
     }
