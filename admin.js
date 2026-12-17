@@ -1,5 +1,15 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
+let supabaseLibrary;
+try{
+ supabaseLibrary=await import("https://esm.sh/@supabase/supabase-js@2");
+}catch(primaryError){
+ console.warn("Supabase ana CDN yüklenemedi; yedek CDN deneniyor.",primaryError);
+ supabaseLibrary=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+}
+const supabase=supabaseLibrary.createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
+const withTimeout=(promise,label,ms=12000)=>Promise.race([
+ promise,
+ new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" zaman aşımına uğradı. Sayfayı yenileyip tekrar deneyin.")),ms))
+]);
 const $=s=>document.querySelector(s), statusEl=$("#admin-status"), content=$("#admin-content"), workspace=$("#admin-workspace"), logout=$("#logout");
 const state={tab:"issues",selectedIssueId:null,issues:[],events:[],sources:[],people:[],submissions:[],profiles:[],visuals:[],eventSourceLinks:[],automationRuns:[],archiveItems:[],editorialContent:[],dailyContent:[],user:null};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -7,11 +17,27 @@ const dateTR=v=>v?new Date(v+"T12:00:00").toLocaleDateString("tr-TR"): "Tarih yo
 const eventYear=x=>{const m=String(x.body||"").match(/(?:MÖ\s*)?(\d{1,4})\s*yılında/i);return m?(String(x.body).match(/MÖ\s*\d{1,4}\s*yılında/i)?.[0]||m[1]):"Yıl ayrıca belirtilmemiş";};
 function say(msg,error=false){statusEl.textContent=msg;statusEl.style.borderLeftColor=error?"#a33225":"#783d2e";}
 async function guard(){
- const {data:{user},error}=await supabase.auth.getUser();
- if(error||!user){say("Oturum bulunamadı. Yönetici giriş sayfasına yönlendiriliyorsunuz.",true);setTimeout(()=>location.replace("admin-login.html"),700);return;}
- const {data:roles,error:roleError}=await supabase.from("user_roles").select("role").eq("user_id",user.id);
- if(roleError||!roles?.some(x=>x.role==="admin")){say("Bu hesapta yönetici yetkisi yok. Erişim reddedildi.",true);return;}
- state.user=user;say("Yönetici yetkisi doğrulandı: "+user.email);content.hidden=false;logout.hidden=false;await refresh();
+ try{
+  say("Oturum doğrulanıyor…");
+  const authResult=await withTimeout(supabase.auth.getUser(),"Oturum kontrolü");
+  const user=authResult?.data?.user,error=authResult?.error;
+  if(error||!user){
+   say("Yönetici oturumu bulunamadı. Yönetici giriş sayfasına yönlendiriliyorsunuz.",true);
+   setTimeout(()=>location.replace("admin-login.html"),900);
+   return;
+  }
+  say("Yönetici yetkisi kontrol ediliyor…");
+  const roleResult=await withTimeout(supabase.from("user_roles").select("role").eq("user_id",user.id),"Yönetici yetkisi kontrolü");
+  if(roleResult.error){say("Yönetici yetkisi okunamadı: "+roleResult.error.message,true);return;}
+  if(!roleResult.data?.some(x=>x.role==="admin")){say("Bu hesapta yönetici yetkisi yok. Erişim reddedildi.",true);return;}
+  state.user=user;
+  say("Yönetici yetkisi doğrulandı: "+(user.email||"Yetkili hesap"));
+  content.hidden=false;logout.hidden=false;
+  await withTimeout(refresh(),"Yönetim verileri yükleme",20000);
+ }catch(error){
+  console.error("Yönetim paneli başlatılamadı:",error);
+  say("Yönetim paneli açılamadı: "+(error?.message||"Beklenmeyen bağlantı hatası"),true);
+ }
 }
 async function refresh(){
  const jobs=await Promise.all([
@@ -455,4 +481,4 @@ workspace.addEventListener("click",async e=>{
 });
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{state.tab=b.dataset.tab;render();}));
 logout.addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("index.html");});
-guard();
+guard().catch(error=>{console.error(error);say("Yönetim paneli başlatılamadı: "+(error?.message||"Beklenmeyen hata"),true);});
