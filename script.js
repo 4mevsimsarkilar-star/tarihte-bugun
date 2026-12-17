@@ -195,7 +195,7 @@ photo:[
 ]
 };
 function dailyPick(key,dateValue=selectedHistoryDate){const a=dailyExtras[key],parts=(dateValue||istanbulToday).split("-").map(Number),n=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86400000);return a[((n%a.length)+a.length)%a.length];}
-async function fillDailyExtras(dateValue=selectedHistoryDate){
+function fillDailyExtras(dateValue=selectedHistoryDate){
 let x=dailyPick("poem",dateValue);setDailyText("daily-poem-title",x[0]);setDailyText("daily-poem-text",x[1]);setDailyText("daily-poem-author","Tarihte Bugün için özgün şiir");
 x=dailyPick("recipe",dateValue);setDailyText("daily-recipe-title",x[0]);setDailyText("daily-recipe-text",x[1]);
 setDailyText("daily-joke",dailyPick("joke",dateValue));
@@ -205,7 +205,7 @@ x=dailyPick("fact",dateValue);setDailyText("daily-fact-title",x[0]);setDailyText
 x=dailyPick("proverb",dateValue);setDailyText("daily-proverb",x[0]);setDailyText("daily-proverb-meaning",x[1]);setDailyText("daily-proverb-example","Örnek: "+x[2]);
 x=dailyPick("discover",dateValue);setDailyText("daily-discover-title",x[0]);setDailyText("daily-discover-text",x[1]);
 x=dailyPick("music",dateValue);setDailyText("daily-music-title",x[0]);setDailyText("daily-music-details",x[1]);setDailyText("daily-music-story",x[2]);
-await loadDailyCommons(dailyPick("photo",dateValue),"daily-photo-image","daily-photo-caption","daily-photo-credit");
+loadDailyCommons(dailyPick("photo",dateValue),"daily-photo-image","daily-photo-caption","daily-photo-credit");
 }
 function setDailyText(id,value){const n=document.getElementById(id);if(n)n.textContent=value||"";}
 async function loadDailyCommons(item,imageId,captionId,creditId){
@@ -323,7 +323,7 @@ function dayIndex(length,dateValue=selectedHistoryDate){
 let activeManagedDailyDate=null,activeManagedDailyItems=[];
 async function renderDailyCulture(dateValue=selectedHistoryDate){
  if(activeManagedDailyDate!==dateValue){activeManagedDailyDate=dateValue;activeManagedDailyItems=[];}
- await fillDailyExtras(dateValue);
+ fillDailyExtras(dateValue);
  const quote=document.getElementById("daily-quote");
  if(quote)quote.textContent="“"+dailyQuotes[dayIndex(dailyQuotes.length)]+"”";
  const wordNode=document.getElementById("daily-word"),meaningNode=document.getElementById("daily-word-meaning"),linkNode=document.getElementById("daily-word-link");
@@ -386,7 +386,7 @@ async function persistGeneratedDailyContent(db,dateValue){
   ["discover",text("daily-discover-title"),text("daily-discover-text"),"","",null],
   ["music",text("daily-music-title"),text("daily-music-details"),text("daily-music-story"),"",""]
  ];
- if(photo&&!photo.hidden&&photo.src)rows.push(["photo",text("daily-photo-caption")||photo.alt||"Günün Fotoğrafı",photo.alt||text("daily-photo-caption"),credit?.textContent?.replace(credit.querySelector("a")?.textContent||"","").trim()||"",creditLink,photo.src]);
+ rows.push(["photo",text("daily-photo-caption")||photo?.alt||"Günün Fotoğrafı",photo?.alt||text("daily-photo-caption"),credit?.textContent?.replace(credit.querySelector("a")?.textContent||"","").trim()||"",creditLink,photo&&!photo.hidden&&photo.src?photo.src:null]);
  const records=rows.filter(row=>row[1]||row[2]).map((row,index)=>({section_key:row[0],title:row[1]||row[0],body:row[2]||"",extra_text:row[3]||"",source_url:row[4]||null,media_url:row[5]||null,content_date:dateValue,sort_order:index,status:"published",updated_at:new Date().toISOString()}));
  if(!records.length)return;
  const {error}=await db.from("daily_content").insert(records);
