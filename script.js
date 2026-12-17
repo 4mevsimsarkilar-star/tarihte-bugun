@@ -456,6 +456,44 @@ async function loadPublishedDate(dateValue){
       if(phrases.some(phrase=>normalized.includes(phrase)))return true;
       return normalized.includes("anayasa mahkemesi")&&!/(kanada|abd|amerika|birlesik krallik|guney afrika|isvec|fransa|almanya)/.test(normalized);
     };
+    // Dünya bölümünü Türkiye ile aynı takvim kapsamına getir: seçilen günün
+    // İngilizce uluslararası On This Day akışını her tarih için ayrıca yükle.
+    // Bu istek issue kaydına bağlı değildir; yarın ve geçmiş yıllar da çalışır.
+    try{
+      const month=String(Number(dateValue.slice(5,7)));
+      const day=String(Number(dateValue.slice(8,10)));
+      const worldResponse=await fetch("https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/"+month+"/"+day,{
+        headers:{"accept":"application/json"},
+        signal:AbortSignal.timeout(12000)
+      });
+      if(worldResponse.ok){
+        const worldFeed=await worldResponse.json();
+        const worldItems=Array.isArray(worldFeed.events)?worldFeed.events.slice(0,30):[];
+        worldItems.forEach((item,index)=>{
+          const text=String(item.text||"").trim();
+          const year=Number(item.year);
+          const page=Array.isArray(item.pages)?item.pages.find(x=>x&&x.title):null;
+          const pageTitle=String(page?.title||"").replaceAll("_"," ").trim();
+          if(!text||!Number.isFinite(year)||isTurkishEvent(text+" "+pageTitle))return;
+          const titleKey=(year+" "+text).toLocaleLowerCase("en").replace(/[^a-z0-9]+/g," ").trim();
+          if(events.some(ev=>(String(ev.headline||"")+" "+String(ev.body||"")).toLocaleLowerCase("en").replace(/[^a-z0-9]+/g," ").includes(titleKey)))return;
+          const articleUrl=String(page?.content_urls?.desktop?.page||(
+            pageTitle?"https://en.wikipedia.org/wiki/"+encodeURIComponent(pageTitle.replace(/ /g,"_")):""
+          ));
+          events.push({
+            id:"world-onthisday-"+dateValue.slice(5)+"-"+year+"-"+index,
+            event_date:dateValue,
+            country_scope:"world",
+            headline:text.length>180?text.slice(0,177)+"…":text,
+            body:year+" yılında: "+text+"\n\nUluslararası tarih akışından alınan keşif kaydıdır. Ayrıntılar bağlantılı ansiklopedi sayfasından incelenebilir.",
+            category:"Dünya tarihi",
+            verification_status:"source_pending",
+            source_url:articleUrl,
+            source_name:"Uluslararası tarih akışı • Wikipedia (İngilizce)"
+          });
+        });
+      }
+    }catch(error){console.warn("Uluslararası dünya tarih akışı yüklenemedi:",error);}
     const existingEventKeys=new Set(events.map(e=>(e.headline||"").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu," ").trim()));
     periodHistoryEvents.forEach(record=>{
       const headline=String(record.event_year)+" — "+record.event_text;
