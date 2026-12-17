@@ -389,8 +389,9 @@ async function persistGeneratedDailyContent(db,dateValue){
  rows.push(["photo",text("daily-photo-caption")||photo?.alt||"Günün Fotoğrafı",photo?.alt||text("daily-photo-caption"),credit?.textContent?.replace(credit.querySelector("a")?.textContent||"","").trim()||"",creditLink,photo&&!photo.hidden&&photo.src?photo.src:null]);
  const records=rows.filter(row=>row[1]||row[2]).map((row,index)=>({section_key:row[0],title:row[1]||row[0],body:row[2]||"",extra_text:row[3]||"",source_url:row[4]||null,media_url:row[5]||null,content_date:dateValue,sort_order:index,status:"published",updated_at:new Date().toISOString()}));
  if(!records.length)return;
- const {error}=await db.from("daily_content").insert(records);
- if(error&&error.code!=="23505")console.warn("Günün Köşeleri otomatik arşivlenemedi:",error);
+ const {data,error}=await db.rpc("save_daily_snapshot",{p_content_date:dateValue,p_records:records});
+ if(error)console.warn("Günün Köşeleri otomatik arşivlenemedi:",error);
+ else if(data)console.info("Günün Köşeleri arşivlendi:",dateValue,data,"kayıt");
 }
 function applyManagedDailyContent(items=[],dateValue=selectedHistoryDate){
  const sectionNodes={daily_word:"daily-word",quote:"daily-quote",poem:"daily-poem-title",recipe:"daily-recipe-title",joke:"daily-joke",riddle:"daily-riddle",fact:"daily-fact-title",proverb:"daily-proverb",discover:"daily-discover-title",music:"daily-music-title",photo:"daily-photo-image",girl_names:"daily-girl-names",boy_names:"daily-boy-names"};
