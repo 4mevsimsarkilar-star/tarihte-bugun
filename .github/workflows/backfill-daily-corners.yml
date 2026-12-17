@@ -1,4 +1,4 @@
-name: Eski Günün Köşelerini Toplu Arşivle
+name: 2026 Günün Köşelerini Toplu Arşivle
 
 on:
   push:
@@ -12,60 +12,60 @@ permissions:
 jobs:
   backfill:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 120
     steps:
       - name: Playwright ve Chromium kurulumu
         run: |
           npm init -y
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: 10-18 Aralık 2026 yayınlarını arşive al ve doğrula
+      - name: 1 Ocak - 18 Aralık 2026 yayınlarını arşivle ve doğrula
         run: |
           node <<'NODE'
           const { chromium } = require('playwright');
           const base = 'https://4mevsimsarkilar-star.github.io/tarihte-bugun/';
           const api = 'https://milxvgtcxyfeowhfhvej.supabase.co/rest/v1/daily_content';
           const key = 'sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG';
-          const dates = ['2025-09-05'];
-          for (let d = new Date('2026-12-10T12:00:00Z'); d <= new Date('2026-12-18T12:00:00Z'); d.setUTCDate(d.getUTCDate()+1)) {
-            dates.push(d.toISOString().slice(0,10));
-          }
+          const dates = [];
+          for (let d = new Date('2026-01-01T12:00:00Z'); d <= new Date('2026-12-18T12:00:00Z'); d.setUTCDate(d.getUTCDate()+1)) dates.push(d.toISOString().slice(0,10));
           (async () => {
             const browser = await chromium.launch({ headless: true });
             const failures = [];
-            try {
-              for (const date of dates) {
+            let next = 0;
+            async function worker() {
+              while (true) {
+                const i = next++;
+                if (i >= dates.length) return;
+                const date = dates[i];
                 const page = await browser.newPage({ locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
                 const pageErrors = [];
-                page.on('pageerror', e => pageErrors.push(e.message));
-                await page.goto(base + '?date=' + date, { waitUntil: 'domcontentloaded', timeout: 90000 });
-                await page.waitForFunction(expected => {
-                  const el = document.getElementById('edition-date');
-                  if (!el || document.readyState === 'loading') return false;
-                  const wanted = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
-                    .format(new Date(expected + 'T12:00:00')).toLocaleUpperCase('tr-TR');
-                  return el.textContent.trim() === wanted;
-                }, date, { timeout: 30000 });
-                // Sayfanın tarih için ürettiği içeriklerin ve güvenli kayıt RPC'sinin tamamlanmasına zaman tanı.
-                await page.waitForTimeout(18000);
-                const response = await fetch(api + '?select=id&content_date=eq.' + date + '&section_key=neq.special_day', {
-                  headers: { apikey: key, Authorization: 'Bearer ' + key },
-                  cache: 'no-store'
-                });
-                if (!response.ok) throw new Error(date + ': kayıt kontrolü HTTP ' + response.status);
-                const rows = await response.json();
-                const visibleDate = await page.locator('#edition-date').textContent().catch(() => '');
-                await page.close();
-                if (!rows.length || pageErrors.length) {
-                  failures.push({ date, rows: rows.length, pageErrors, visibleDate });
-                  console.error('BAŞARISIZ', date, 'kayıt:', rows.length, 'hatalar:', pageErrors.join(' | '));
-                } else {
-                  console.log('ARŞİVLENDİ', date, 'kayıt sayısı:', rows.length, 'gazete tarihi:', visibleDate);
-                }
+                try {
+                  page.on('pageerror', e => pageErrors.push(e.message));
+                  await page.goto(base + '?date=' + date, { waitUntil: 'domcontentloaded', timeout: 90000 });
+                  await page.waitForFunction(expected => {
+                    const el = document.getElementById('edition-date');
+                    if (!el || document.readyState === 'loading') return false;
+                    const wanted = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+                      .format(new Date(expected + 'T12:00:00')).toLocaleUpperCase('tr-TR');
+                    return el.textContent.trim() === wanted;
+                  }, date, { timeout: 30000 });
+                  await page.waitForTimeout(18000);
+                  const response = await fetch(api + '?select=id&content_date=eq.' + date + '&section_key=neq.special_day', {
+                    headers: { apikey: key, Authorization: 'Bearer ' + key }, cache: 'no-store'
+                  });
+                  if (!response.ok) throw new Error('Kayıt kontrolü HTTP ' + response.status);
+                  const rows = await response.json();
+                  if (!rows.length || pageErrors.length) throw new Error('Kayıt: ' + rows.length + ', sayfa hatası: ' + pageErrors.join(' | '));
+                  console.log('ARŞİVLENDİ', date, rows.length);
+                } catch (e) {
+                  failures.push({ date, error: e.message });
+                  console.error('BAŞARISIZ', date, e.message);
+                } finally { await page.close(); }
               }
-            } finally {
-              await browser.close();
             }
-            if (failures.length) throw new Error('Bazı tarihler arşivlenemedi: ' + JSON.stringify(failures));
+            try { await Promise.all(Array.from({length: 5}, () => worker())); }
+            finally { await browser.close(); }
+            console.log('TOPLAM', dates.length, 'BAŞARILI', dates.length-failures.length, 'HATALI', failures.length);
+            if (failures.length) throw new Error(JSON.stringify(failures));
           })().catch(e => { console.error(e); process.exit(1); });
           NODE
