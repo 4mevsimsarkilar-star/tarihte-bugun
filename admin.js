@@ -58,13 +58,13 @@ function renderDailyGazette(){
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const issueDate=selected?.issue_date||today;
  const issueEvents=selected?state.events.filter(x=>!x.is_suppressed&&(String(x.issue_id)===String(selected.id)||x.event_date===selected.issue_date)):[];
- const verifiedCount=issueEvents.filter(x=>x.verification_status==="verified").length;
- const publishedCount=issueEvents.filter(x=>x.is_published&&x.verification_status==="verified").length;
+ const verifiedCount=issueEvents.filter(x=>x.is_published).length;
+ const publishedCount=issueEvents.filter(x=>x.is_published).length;
  const issueForm='<form class="admin-form" id="issue-form" data-kind="issues"><input type="hidden" name="id"><label>Yeni günün tarihi</label><input name="issue_date" type="date" required value=""><label>Sayı başlığı</label><input name="title" value="'+esc(selected?.title||"Tarihte Bugün")+'" required maxlength="160"><button type="submit">Günü kaydet / oluştur</button><p class="admin-note">Her tarih için tek günlük sayı bulunur. Tarih oluşturulduğunda o güne ait tarihî olaylar aşağıda listelenir.</p></form>';
  const issueList=state.issues.map(x=>{
   const rows=state.events.filter(e=>String(e.issue_id)===String(x.id)||e.event_date===x.issue_date);
   const visibleRows=rows.filter(e=>!e.is_suppressed);
-  const count=visibleRows.length,ready=visibleRows.filter(e=>e.verification_status==="verified").length;
+  const count=visibleRows.length,ready=visibleRows.filter(e=>e.is_published).length;
   const archiveCount=state.archiveItems.filter(item=>String(item.issue_id)===String(x.id)).length;
   const editorialCount=state.editorialContent.filter(item=>String(item.issue_id)===String(x.id)).length;
   const empty=rows.length===0&&archiveCount===0&&editorialCount===0;
@@ -73,7 +73,7 @@ function renderDailyGazette(){
    :'<button type="button" class="danger" disabled title="Önce bağlı haber ve arşiv içeriklerini kaldırın">İçerik var • Silinemez</button>';
   return '<article class="admin-card"><h3>'+esc(x.title||"Tarihte Bugün")+'</h3><p>'+dateTR(x.issue_date)+' • '+(x.status==="published"?"Yayında":x.status==="archived"?"Arşivlendi":"Taslak")+' • '+count+' haber • '+ready+' doğrulanmış'+(empty?" • Boş gün":"")+'</p><div class="actions"><button type="button" data-select-issue="'+x.id+'">'+(String(x.id)===String(selected?.id)?"Seçili sayı":"Sayıyı görüntüle")+'</button><button type="button" class="light" data-edit-issue="'+x.id+'">Tarihi düzenle</button><button type="button" class="secondary" data-toggle-issue="'+x.id+'" data-status="'+(x.status==="published"?"draft":"published")+'">'+(x.status==="published"?"Sayının yayınını kaldır":"Sayıyı yayımla")+'</button>'+removal+'</div></article>';
  }).join("");
- const eventForm='<form class="admin-form" id="record-form" data-kind="events"><input type="hidden" name="id"><input type="hidden" name="issue_id" value="'+esc(selected?.id||"")+'"><label>Gazete tarihi</label><input name="event_date" type="date" required value="'+esc(issueDate)+'"><label>Haber başlığı</label><input name="headline" required maxlength="220"><label>Haberin anlatımı</label><textarea name="body" required minlength="20"></textarea><label>Bölüm</label><select name="country_scope"><option value="turkiye">Türkiye’de Bugün</option><option value="world">Dünyada Bugün</option></select><label>Kategori</label><input name="category" placeholder="Bilim, kültür, siyaset…"><label>Kaynaklar (birden fazla seçebilirsiniz)</label><select name="source_id" multiple size="5">'+sourceOptions()+'</select><label>Doğrulama</label><select name="verification_status"><option value="pending">İnceleme bekliyor</option><option value="verified">Doğrulandı</option><option value="rejected">Reddedildi</option></select><label class="checkline"><input type="checkbox" name="is_published"> Doğrulandıktan sonra yayımla</label><button type="submit">Haberi kaydet</button><button type="button" class="light" id="reset-form">Yeni haber</button><p class="admin-note">Yayımlanması için haberin doğrulanmış olması gerekir. Her haberin yayın durumu ayrıca yönetilir.</p></form>';
+ const eventForm='<form class="admin-form" id="record-form" data-kind="events"><input type="hidden" name="id"><input type="hidden" name="issue_id" value="'+esc(selected?.id||"")+'"><label>Gazete tarihi</label><input name="event_date" type="date" required value="'+esc(issueDate)+'"><label>Haber başlığı</label><input name="headline" required maxlength="220"><label>Haberin anlatımı</label><textarea name="body" required minlength="20"></textarea><label>Bölüm</label><select name="country_scope"><option value="turkiye">Türkiye’de Bugün</option><option value="world">Dünyada Bugün</option></select><label>Kategori</label><input name="category" placeholder="Bilim, kültür, siyaset…"><label>Kaynaklar (birden fazla seçebilirsiniz)</label><select name="source_id" multiple size="5">'+sourceOptions()+'</select><label>Doğrulama</label><select name="verification_status"><option value="pending">İnceleme bekliyor</option><option value="verified">Doğrulandı</option><option value="rejected">Reddedildi</option></select><label class="checkline"><input type="checkbox" name="is_published"> Kaynak bağlantılarını ekleyip istediğinizde yayımlayın</label><button type="submit">Haberi kaydet</button><button type="button" class="light" id="reset-form">Yeni haber</button><p class="admin-note">Haberin altındaki kaynak bağlantıları okuyucunun incelemesi içindir. Yayın kararı yöneticiye aittir.</p></form>';
  const eventList=issueEvents.map(x=>{
   const linked=state.eventSourceLinks.filter(link=>String(link.event_id)===String(x.id)).map(link=>state.sources.find(src=>String(src.id)===String(link.source_id))).filter(Boolean);
   const sourceHtml=linked.length?'<p><strong>Kaynaklar:</strong> '+linked.map(src=>'<a href="'+esc(src.source_url)+'" target="_blank" rel="noopener">'+esc(src.institution)+(src.source_title?" — "+esc(src.source_title):"")+' ↗</a>').join(' · ')+'</p>':'<p class="admin-note">Kaynak bağlantısı eklenmemiş.</p>';
@@ -87,7 +87,7 @@ function renderDailyGazette(){
  if(eventFormEl){eventFormEl.elements.issue_id.value=selected?.id||"";eventFormEl.elements.event_date.value=issueDate;}
 }
 function renderEvents(){
- const form='<form class="admin-form" id="record-form" data-kind="events"><input type="hidden" name="id"><label>Gazete tarihi (olayın yıl dönümü)</label><input name="event_date" type="date" required><label>Başlık</label><input name="headline" required maxlength="220"><label>Olayın anlatımı</label><textarea name="body" required minlength="20"></textarea><label>Bölüm</label><select name="country_scope"><option value="turkiye">Türkiye’de Bugün</option><option value="world">Dünyada Bugün</option></select><label>Kategori</label><input name="category" placeholder="Bilim, kültür, siyaset…"><label>Kaynaklar (birden fazla seçebilirsiniz)</label><select name="source_id" multiple size="6">'+sourceOptions()+'</select><label>Doğrulama</label><select name="verification_status"><option value="pending">İnceleme bekliyor</option><option value="verified">Doğrulandı</option><option value="rejected">Reddedildi</option></select><label class="checkline"><input type="checkbox" name="is_published"> Doğrulandıktan sonra yayımla</label><button type="submit">Olayı kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button><p class="admin-note">Yayımlanması için hem “Doğrulandı” seçilmeli hem de yayımlama kutusu işaretlenmelidir.</p></form>';
+ const form='<form class="admin-form" id="record-form" data-kind="events"><input type="hidden" name="id"><label>Gazete tarihi (olayın yıl dönümü)</label><input name="event_date" type="date" required><label>Başlık</label><input name="headline" required maxlength="220"><label>Olayın anlatımı</label><textarea name="body" required minlength="20"></textarea><label>Bölüm</label><select name="country_scope"><option value="turkiye">Türkiye’de Bugün</option><option value="world">Dünyada Bugün</option></select><label>Kategori</label><input name="category" placeholder="Bilim, kültür, siyaset…"><label>Kaynaklar (birden fazla seçebilirsiniz)</label><select name="source_id" multiple size="6">'+sourceOptions()+'</select><label>Doğrulama</label><select name="verification_status"><option value="pending">İnceleme bekliyor</option><option value="verified">Doğrulandı</option><option value="rejected">Reddedildi</option></select><label class="checkline"><input type="checkbox" name="is_published"> Kaynak bağlantılarını ekleyip istediğinizde yayımlayın</label><button type="submit">Olayı kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button><p class="admin-note">Kaynak bağlantıları haberin altında gösterilir. Yayın için doğrulama statüsü aranmaz.</p></form>';
  const list=state.events.map(x=>{const linked=state.eventSourceLinks.filter(link=>link.event_id===x.id).map(link=>state.sources.find(src=>src.id===link.source_id)).filter(Boolean);const sourceHtml=linked.length?'<p><strong>Kaynak araştırması:</strong> '+linked.map(src=>'<a href="'+esc(src.source_url)+'" target="_blank" rel="noopener">'+esc(src.institution)+' ↗</a>').join(' · ')+'</p>':'<p class="admin-note">Henüz kaynak bağlantısı yok.</p>';return '<article class="admin-card"><h3>'+esc(x.headline)+'</h3><p>'+'Olay yılı: '+esc(eventYear(x))+' • Gazete tarihi: '+dateTR(x.event_date)+' • '+(x.country_scope==="turkiye"?"Türkiye":"Dünya")+' • '+(x.verification_status==="verified"?"Doğrulandı":x.verification_status==="rejected"?"Reddedildi":"İnceleniyor")+' • '+(x.is_published?"Yayında":"Yayında değil")+'</p>'+sourceHtml+'<div class="actions"><button data-edit="events" data-id="'+x.id+'">Düzenle</button><button class="secondary" data-toggle-event="'+x.id+'" data-published="'+(!x.is_published)+'">'+(x.is_published?"Yayından kaldır":"Yayımla")+'</button><button class="danger" data-delete="events" data-id="'+x.id+'">Sil</button></div></article>';}).join("");
  shell("Tarihî olay ekle / düzenle",form,list);
 }
@@ -224,7 +224,7 @@ async function saveRecord(form){
  for(const key of fields){const el=form.elements[key];if(!el)continue;let val=el.type==="checkbox"?el.checked:el.value.trim();if(val==="")val=null;payload[key]=val;}
  if(kind==="events"){
   payload.is_suppressed=false;
-  if(payload.verification_status!=="verified")payload.is_published=false;
+  
   const {data:issue,error:issueError}=await supabase.from("issues").select("id").eq("issue_date",payload.event_date).maybeSingle();
   if(issueError)throw issueError;
   if(issue)payload.issue_id=issue.id;
@@ -248,7 +248,7 @@ async function saveRecord(form){
  }
  await audit(id?"update":"create",kind,data.id,{});
  if(kind==="issues")state.selectedIssueId=data.id;
- if(kind==="events"&&data.issue_id){state.selectedIssueId=data.issue_id;if(data.is_published){await supabase.from("issues").update({status:"published",published_at:new Date().toISOString()}).eq("id",data.issue_id);}else{const issue=state.issues.find(x=>Number(x.id)===Number(data.issue_id));if(issue){const {data:remaining,error:remainingError}=await supabase.from("historical_events").select("id").eq("verification_status","verified").eq("is_published",true).eq("is_suppressed",false).or("issue_id.eq."+issue.id+",event_date.eq."+issue.issue_date);if(remainingError)throw remainingError;if(!remaining?.length)await supabase.from("issues").update({status:"draft",published_at:null}).eq("id",data.issue_id);}}}
+ if(kind==="events"&&data.issue_id){state.selectedIssueId=data.issue_id;if(data.is_published){await supabase.from("issues").update({status:"published",published_at:new Date().toISOString()}).eq("id",data.issue_id);}else{const issue=state.issues.find(x=>Number(x.id)===Number(data.issue_id));if(issue){const {data:remaining,error:remainingError}=await supabase.from("historical_events").select("id").eq("is_published",true).eq("is_suppressed",false).or("issue_id.eq."+issue.id+",event_date.eq."+issue.issue_date);if(remainingError)throw remainingError;if(!remaining?.length)await supabase.from("issues").update({status:"draft",published_at:null}).eq("id",data.issue_id);}}}
  say("Kayıt başarıyla "+(id?"güncellendi.":"oluşturuldu."));await refresh();
 }
 async function removeRecord(kind,id){
@@ -270,7 +270,7 @@ async function removeRecord(kind,id){
    if(!data)throw new Error("Haber silinemedi; yönetici silme izni veya kayıt erişimi bulunamadı.");
    await audit("permanent_delete","historical_events",numericId,{event_date:row.event_date,headline:row.headline,discovery_key:row.discovery_key||null});
    const issue=state.issues.find(x=>Number(x.id)===Number(row.issue_id))||state.issues.find(x=>x.issue_date===row.event_date);
-   if(issue){const {data:remaining,error:remainingError}=await supabase.from("historical_events").select("id").eq("verification_status","verified").eq("is_published",true).eq("is_suppressed",false).or("issue_id.eq."+issue.id+",event_date.eq."+issue.issue_date);if(remainingError)throw remainingError;if(!remaining?.length)await supabase.from("issues").update({status:"draft",published_at:null}).eq("id",issue.id);}
+   if(issue){const {data:remaining,error:remainingError}=await supabase.from("historical_events").select("id").eq("is_published",true).eq("is_suppressed",false).or("issue_id.eq."+issue.id+",event_date.eq."+issue.issue_date);if(remainingError)throw remainingError;if(!remaining?.length)await supabase.from("issues").update({status:"draft",published_at:null}).eq("id",issue.id);}
    say("Haber veri tabanından ve gazete arşivinden kalıcı olarak silindi.");
    await refresh();
   }catch(err){say("Haber silinemedi: "+(err?.message||"Beklenmeyen hata"),true);}
@@ -354,10 +354,10 @@ workspace.addEventListener("click",async e=>{
   b.disabled=true;
   try{
    if(status==="published"){
-    const {data:ready,error:readyError}=await supabase.from("historical_events").select("id").eq("verification_status","verified").eq("is_suppressed",false).or(filter);
+    const {data:ready,error:readyError}=await supabase.from("historical_events").select("id").eq("is_suppressed",false).or(filter);
     if(readyError)throw readyError;
     if(!ready?.length)throw new Error("Bu sayıda yayımlanmaya hazır doğrulanmış haber bulunmuyor.");
-    const {error:eventError}=await supabase.from("historical_events").update({is_published:true}).eq("verification_status","verified").eq("is_suppressed",false).or(filter);
+    const {error:eventError}=await supabase.from("historical_events").update({is_published:true}).eq("is_suppressed",false).or(filter);
     if(eventError)throw eventError;
    }else{
     const {error:eventError}=await supabase.from("historical_events").update({is_published:false}).or(filter);
@@ -374,7 +374,7 @@ workspace.addEventListener("click",async e=>{
  if(b.dataset.toggleDaily){const status=b.dataset.status;const {error}=await supabase.from("daily_content").update({status,updated_at:new Date().toISOString()}).eq("id",Number(b.dataset.toggleDaily));if(error){say(error.message,true);return;}await audit("publication_change","daily_content",Number(b.dataset.toggleDaily),{status});await refresh();return;}
  if(b.dataset.toggleEvent){
   const row=state.events.find(x=>String(x.id)===String(b.dataset.toggleEvent));
-  if(!row||row.verification_status!=="verified"){say("Olay yayımlanmadan önce doğrulanmalıdır.",true);return;}
+  if(!row){say("Haber kaydı bulunamadı.",true);return;}
   const published=b.dataset.published==="true";b.disabled=true;
   try{
    const {data,error}=await supabase.from("historical_events").update({is_published:published}).eq("id",Number(b.dataset.toggleEvent)).select("id,is_published,issue_id").maybeSingle();
@@ -383,7 +383,7 @@ workspace.addEventListener("click",async e=>{
    if(issue){
     if(published)await supabase.from("issues").update({status:"published",published_at:new Date().toISOString()}).eq("id",issue.id);
     else{
-     const {data:remaining,error:remainingError}=await supabase.from("historical_events").select("id").eq("verification_status","verified").eq("is_published",true).eq("is_suppressed",false).or("issue_id.eq."+issue.id+",event_date.eq."+issue.issue_date);
+     const {data:remaining,error:remainingError}=await supabase.from("historical_events").select("id").eq("is_published",true).eq("is_suppressed",false).or("issue_id.eq."+issue.id+",event_date.eq."+issue.issue_date);
      if(remainingError)throw remainingError;
      if(!remaining?.length)await supabase.from("issues").update({status:"draft",published_at:null}).eq("id",issue.id);
     }
