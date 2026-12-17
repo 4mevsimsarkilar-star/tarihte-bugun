@@ -40,29 +40,20 @@ function makeShareTools(title,description="",anchor=""){
  const wrap=document.createElement("div");wrap.className="share-actions share-dropdown";
  const trigger=document.createElement("button");trigger.type="button";trigger.className="share-link share-trigger";trigger.textContent="↗ Paylaş";trigger.setAttribute("aria-expanded","false");
  const menu=document.createElement("div");menu.className="share-menu";menu.hidden=true;
- const url=pageShareUrl(anchor),safeDescription=cleanShareText(description),textContent=[title,safeDescription].filter(Boolean).join(" — "),caption=[title,safeDescription,url].filter(Boolean).join("\n\n");
+ const url=pageShareUrl(anchor),textContent=[title,description].filter(Boolean).join(" — ");
  const options=[
-  ["WhatsApp","https://wa.me/?text="+encodeURIComponent(caption),"whatsapp"],
+  ["WhatsApp","https://wa.me/?text="+encodeURIComponent(textContent+" "+url),"whatsapp"],
+  ["Facebook","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url),"facebook"],
   ["X","https://x.com/intent/post?text="+encodeURIComponent(textContent)+"&url="+encodeURIComponent(url),"x"],
   ["Telegram","https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(textContent),"telegram"],
-  ["E-posta","mailto:?subject="+encodeURIComponent(title)+"&body="+encodeURIComponent(caption),"email"]
+  ["E-posta","mailto:?subject="+encodeURIComponent(title)+"&body="+encodeURIComponent(textContent+"\n"+url),"email"]
  ];
  options.forEach(([label,href,kind])=>{const link=document.createElement("a");link.href=href;link.className="share-menu-item share-"+kind;link.textContent=label;if(kind!=="email"){link.target="_blank";link.rel="noopener noreferrer";}menu.append(link);});
- const addCopyAndOpen=(label,kind,href,copyValue=caption)=>{
-  const button=document.createElement("button");button.type="button";button.className="share-menu-item share-"+kind;button.textContent=label;
-  button.addEventListener("click",async()=>{
-   const popup=window.open(href,"_blank");if(popup)try{popup.opener=null;}catch{}
-   const copied=await copyShareText(copyValue);button.textContent=copied?"Metin kopyalandı ✓":"Metin kopyalanamadı";
-   setTimeout(()=>button.textContent=label,2200);
-  });menu.append(button);
- };
- addCopyAndOpen("Facebook","facebook","https://www.facebook.com/sharer.php?u="+encodeURIComponent(url),textContent);
- addCopyAndOpen("Instagram","instagram","https://www.instagram.com/");
  const native=document.createElement("button");native.type="button";native.className="share-menu-item";native.textContent="Diğer uygulamalar (NSosyal dahil)";
- native.addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title,text:safeDescription||title,url});}else{const copied=await copyShareText(caption);native.textContent=copied?"Metin kopyalandı ✓":"Kopyalanamadı";}}catch(e){if(e?.name!=="AbortError"){} }});
+ native.addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title,text:description||title,url});}else{await navigator.clipboard.writeText(url);native.textContent="Bağlantı kopyalandı";}}catch(e){if(e?.name!=="AbortError"){} }});
  menu.append(native);
  const copy=document.createElement("button");copy.type="button";copy.className="share-menu-item";copy.textContent="Bağlantıyı kopyala";
- copy.addEventListener("click",async()=>{const copied=await copyShareText(url);copy.textContent=copied?"Kopyalandı ✓":"Kopyalanamadı";setTimeout(()=>copy.textContent="Bağlantıyı kopyala",1600);});
+ copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);copy.textContent="Kopyalandı ✓";}catch{const input=document.createElement("textarea");input.value=url;document.body.append(input);input.select();try{document.execCommand("copy");copy.textContent="Kopyalandı ✓";}catch{copy.textContent="Kopyalanamadı";}input.remove();}setTimeout(()=>copy.textContent="Bağlantıyı kopyala",1600);});
  menu.append(copy);trigger.addEventListener("click",()=>{const opening=menu.hidden;document.querySelectorAll(".share-menu").forEach(m=>{m.hidden=true;const t=m.parentElement?.querySelector(".share-trigger");if(t)t.setAttribute("aria-expanded","false");});menu.hidden=!opening;trigger.setAttribute("aria-expanded",String(opening));});
  wrap.append(trigger,menu);return wrap;
 }
