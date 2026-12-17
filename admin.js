@@ -262,6 +262,8 @@ async function removeRecord(kind,id){
    if(error)throw error;
    if(!data)throw new Error("Haber silinemedi; yönetici silme izni veya kayıt erişimi bulunamadı.");
    await audit("permanent_delete","historical_events",numericId,{event_date:row.event_date,headline:row.headline,discovery_key:row.discovery_key||null});
+   const issue=state.issues.find(x=>Number(x.id)===Number(row.issue_id))||state.issues.find(x=>x.issue_date===row.event_date);
+   if(issue){const {data:remaining,error:remainingError}=await supabase.from("historical_events").select("id").eq("verification_status","verified").eq("is_published",true).eq("is_suppressed",false).or("issue_id.eq."+issue.id+",event_date.eq."+issue.issue_date);if(remainingError)throw remainingError;if(!remaining?.length)await supabase.from("issues").update({status:"draft",published_at:null}).eq("id",issue.id);}
    say("Haber veri tabanından ve gazete arşivinden kalıcı olarak silindi.");
    await refresh();
   }catch(err){say("Haber silinemedi: "+(err?.message||"Beklenmeyen hata"),true);}
