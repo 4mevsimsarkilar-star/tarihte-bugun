@@ -366,7 +366,37 @@ async function renderDailyCulture(dateValue=selectedHistoryDate){
 }catch(error){console.warn("Günün otomatik TDK kaydı şu an alınamadı; mevcut kelime korunuyor:",error);}
  applyManagedDailyContent(activeManagedDailyItems,dateValue);
 }
+async function persistGeneratedDailyContent(db,dateValue){
+ const text=id=>(document.getElementById(id)?.textContent||"").trim();
+ const names=id=>Array.from(document.getElementById(id)?.querySelectorAll("li")||[]).map(li=>{const copy=li.cloneNode(true);copy.querySelectorAll("a").forEach(a=>a.remove());return copy.textContent.trim();}).filter(Boolean).join("\n");
+ const quote=text("daily-quote").replace(/^["“”]+|["“”]+$/g,"").trim();
+ const photo=document.getElementById("daily-photo-image"),credit=document.getElementById("daily-photo-credit");
+ const creditLink=credit?.querySelector("a")?.href||"";
+ const rows=[
+  ["daily_word",text("daily-word"),text("daily-word-meaning"),"",document.getElementById("daily-word-link")?.href||"",null],
+  ["girl_names","Günün Kız İsimleri",names("daily-girl-names"),"","",null],
+  ["boy_names","Günün Erkek İsimleri",names("daily-boy-names"),"","",null],
+  ["quote","Günün Sözü",quote,"","",null],
+  ["poem",text("daily-poem-title"),text("daily-poem-text"),text("daily-poem-author"),"",null],
+  ["recipe",text("daily-recipe-title"),text("daily-recipe-text"),"","",null],
+  ["joke","Günün Fıkrası",text("daily-joke"),"","",null],
+  ["riddle",text("daily-riddle"),text("daily-riddle-solution"),"","",null],
+  ["fact",text("daily-fact-title"),text("daily-fact-text"),"","",null],
+  ["proverb",text("daily-proverb"),text("daily-proverb-meaning"),text("daily-proverb-example"),"",null],
+  ["discover",text("daily-discover-title"),text("daily-discover-text"),"","",null],
+  ["music",text("daily-music-title"),text("daily-music-details"),text("daily-music-story"),"",""]
+ ];
+ rows.push(["photo",text("daily-photo-caption")||photo?.alt||"Günün Fotoğrafı",photo?.alt||text("daily-photo-caption"),credit?.textContent?.replace(credit.querySelector("a")?.textContent||"","").trim()||"",creditLink,photo&&!photo.hidden&&photo.src?photo.src:null]);
+ const records=rows.filter(row=>row[1]||row[2]).map((row,index)=>({section_key:row[0],title:row[1]||row[0],body:row[2]||"",extra_text:row[3]||"",source_url:row[4]||null,media_url:row[5]||null,content_date:dateValue,sort_order:index,status:"published",updated_at:new Date().toISOString()}));
+ if(!records.length)return;
+ const {error}=await db.from("daily_content").insert(records);
+ if(error&&error.code!=="23505")console.warn("Günün Köşeleri otomatik arşivlenemedi:",error);
+}
 function applyManagedDailyContent(items=[],dateValue=selectedHistoryDate){
+ const sectionNodes={daily_word:"daily-word",quote:"daily-quote",poem:"daily-poem-title",recipe:"daily-recipe-title",joke:"daily-joke",riddle:"daily-riddle",fact:"daily-fact-title",proverb:"daily-proverb",discover:"daily-discover-title",music:"daily-music-title",photo:"daily-photo-image",girl_names:"daily-girl-names",boy_names:"daily-boy-names"};
+ Object.entries(sectionNodes).forEach(([key,id])=>{const card=document.getElementById(id)?.closest("article");if(card)card.hidden=false;});
+ const allRecords=new Map(items.map(x=>[x.section_key,x]));
+ Object.entries(sectionNodes).forEach(([key,id])=>{const row=allRecords.get(key);if(row&&row.status!=="published"){const card=document.getElementById(id)?.closest("article");if(card)card.hidden=true;}});
  const records=new Map(items.filter(x=>x.status==="published").map(x=>[x.section_key,x]));
  const put=(id,value)=>{const node=document.getElementById(id);if(node&&value!==undefined&&value!==null)node.textContent=value;};
  const word=records.get("daily_word");
@@ -398,7 +428,7 @@ async function loadPublishedDate(dateValue){
   setText(document.getElementById("edition-date"),fmtDate.toLocaleUpperCase("tr-TR"));
   setText(document.getElementById("date-long"),fmtDate);
   updateDateCounter(dateValue);
-  renderDailyCulture(dateValue);
+  await renderDailyCulture(dateValue);
   try{
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
     const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
@@ -413,7 +443,7 @@ async function loadPublishedDate(dateValue){
       db.from("member_visual_submissions").select("id,user_id,visual_type,image_path,display_name,caption,created_at").eq("status","approved").order("created_at",{ascending:false}),
       db.from("newspaper_content").select("id,section_key,title,body,source_url").eq("status","published").order("published_at",{ascending:false}),
       db.from("period_history_events").select("id,day_month,event_year,event_text,source_url,source_name").eq("day_month",dateValue.slice(5)).order("event_year",{ascending:true}).limit(100),
-      db.from("daily_content").select("id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("content_date",dateValue).eq("status","published").neq("section_key","special_day").order("sort_order",{ascending:true}),
+      db.from("daily_content").select("id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("content_date",dateValue).neq("section_key","special_day").order("sort_order",{ascending:true}),
       db.from("daily_content").select("content_date,title,body,status").eq("section_key","special_day").in("status",["published","archived"]).order("content_date",{ascending:true}).limit(1000)
     ]);
     if(eventResult.error)console.warn("Tarihî olaylar yüklenemedi; diğer bölümler yüklenmeye devam edecek:",eventResult.error);
@@ -428,6 +458,7 @@ async function loadPublishedDate(dateValue){
     let events=eventResult.data||[];
     const people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], memberVisuals=memberVisualResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
     activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
+    if(!dailyContentItems.length)await persistGeneratedDailyContent(db,dateValue);
     renderSpecialCountdown(specialDayItems,dateValue);
     const eventIds=events.map(e=>e.id);
     let eventSourceMap=new Map();
