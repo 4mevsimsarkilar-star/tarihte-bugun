@@ -219,7 +219,7 @@ function renderSlice(){
  const today=state.events.filter(x=>x.event_date===date&&!x.is_suppressed);
  const candidates=today.filter(x=>x.headline&&!/(bomb|patlama|saldır|katliam|cinayet|öldür|şehit|savaş|işgal|intihar|terör)/i.test(x.headline));
  const chosen=candidates[0]||today[0];
- const preview=chosen?'<article class="admin-card"><h3>'+esc(chosen.headline)+'</h3><p>'+dateTR(chosen.event_date)+' • Kaynak bağlantıları yönetim panelinde incelenebilir+'</p><p>'+esc((chosen.body||"").slice(0,900))+'</p></article>':'<div class="admin-empty">Bugünün tarihi için otomatik bulunan olay kaydı henüz yok. Otomasyon yeni kayıt bulduğunda bu alan kendiliğinden güncellenecek.</div>';
+ const preview=chosen?`<article class="admin-card"><h3>${esc(chosen.headline)}</h3><p>${dateTR(chosen.event_date)} • Kaynak bağlantıları yönetim panelinde incelenebilir</p><p>${esc((chosen.body||"").slice(0,900))}</p></article>`:`<div class="admin-empty">Bugünün tarihi için otomatik bulunan olay kaydı henüz yok. Otomasyon yeni kayıt bulduğunda bu alan kendiliğinden güncellenecek.</div>`;
  workspace.innerHTML='<section class="admin-panel"><h2>Zamanın İçinden Bir Kesit • Otomatik yayın</h2><p class="admin-note">Bu kutu elle düzenlenmez. Günün tarihî olayları otomasyonla taranır; ana sayfada gösterilen kayıt aşağıda önizlenir. Yönetici müdahalesi gerekmez.</p><p><strong>Tarama tarihi:</strong> '+dateTR(date)+' • <strong>Bulunan kayıt:</strong> '+today.length+'</p><h3>Ana sayfada gösterilecek kesit</h3>'+preview+'</section>';
 }
 function renderAutomation(){
