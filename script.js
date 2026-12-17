@@ -48,15 +48,15 @@ function makeShareTools(title,description="",anchor=""){
   ["E-posta","mailto:?subject="+encodeURIComponent(title)+"&body="+encodeURIComponent(caption),"email"]
  ];
  options.forEach(([label,href,kind])=>{const link=document.createElement("a");link.href=href;link.className="share-menu-item share-"+kind;link.textContent=label;if(kind!=="email"){link.target="_blank";link.rel="noopener noreferrer";}menu.append(link);});
- const addCopyAndOpen=(label,kind,href)=>{
+ const addCopyAndOpen=(label,kind,href,copyValue=caption)=>{
   const button=document.createElement("button");button.type="button";button.className="share-menu-item share-"+kind;button.textContent=label;
   button.addEventListener("click",async()=>{
    const popup=window.open(href,"_blank");if(popup)try{popup.opener=null;}catch{}
-   const copied=await copyShareText(caption);button.textContent=copied?"Metin kopyalandı ✓":"Metin kopyalanamadı";
+   const copied=await copyShareText(copyValue);button.textContent=copied?"Metin kopyalandı ✓":"Metin kopyalanamadı";
    setTimeout(()=>button.textContent=label,2200);
   });menu.append(button);
  };
- addCopyAndOpen("Facebook","facebook","https://www.facebook.com/sharer.php?u="+encodeURIComponent(url));
+ addCopyAndOpen("Facebook","facebook","https://www.facebook.com/sharer.php?u="+encodeURIComponent(url),textContent);
  addCopyAndOpen("Instagram","instagram","https://www.instagram.com/");
  const native=document.createElement("button");native.type="button";native.className="share-menu-item";native.textContent="Diğer uygulamalar (NSosyal dahil)";
  native.addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title,text:safeDescription||title,url});}else{const copied=await copyShareText(caption);native.textContent=copied?"Metin kopyalandı ✓":"Kopyalanamadı";}}catch(e){if(e?.name!=="AbortError"){} }});
