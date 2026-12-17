@@ -252,8 +252,9 @@ async function removeRecord(kind,id){
   if(!confirm("“"+row.headline+"” haberi veri tabanından ve gazete arşivinden kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?"))return;
   try{
    if(row.discovery_key){
-    const {error:removalError}=await supabase.from("content_removals").upsert({event_id:numericId,issue_date:row.event_date,discovery_key:row.discovery_key,reason:"Yönetici tarafından kalıcı olarak silindi."},{onConflict:"discovery_key",ignoreDuplicates:true});
-    if(removalError)throw removalError;
+    const {data:priorRemoval,error:lookupError}=await supabase.from("content_removals").select("id").eq("discovery_key",row.discovery_key).maybeSingle();
+    if(lookupError)throw lookupError;
+    if(!priorRemoval){const {error:removalError}=await supabase.from("content_removals").insert({event_id:numericId,issue_date:row.event_date,discovery_key:row.discovery_key,reason:"Yönetici tarafından kalıcı olarak silindi."});if(removalError)throw removalError;}
    }
    const {error:archiveError}=await supabase.from("archive_items").delete().eq("event_id",numericId);
    if(archiveError)throw archiveError;
@@ -274,7 +275,7 @@ async function removeRecord(kind,id){
  await audit("delete",kind,numericId,{table:tableName});
  say("Kayıt silindi.");await refresh();
 }
-workspace.addEventListener("submit",async e=>{if(e.target.id!=="record-form")return;e.preventDefault();await saveRecord(e.target);});
+workspace.addEventListener("submit",async e=>{if(e.target.id!=="record-form")return;e.preventDefault();try{await saveRecord(e.target);}catch(err){say("Haber kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}});
 workspace.addEventListener("click",async e=>{
  const b=e.target.closest("button, a[data-edit-profile]");if(!b)return;
 
