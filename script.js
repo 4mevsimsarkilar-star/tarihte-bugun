@@ -56,7 +56,7 @@ function makeShareTools(title,description="",anchor=""){
    setTimeout(()=>button.textContent=label,2200);
   });menu.append(button);
  };
- addCopyAndOpen("Facebook","facebook","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url)+"&quote="+encodeURIComponent(textContent));
+ addCopyAndOpen("Facebook","facebook","https://www.facebook.com/sharer.php?u="+encodeURIComponent(url));
  addCopyAndOpen("Instagram","instagram","https://www.instagram.com/");
  const native=document.createElement("button");native.type="button";native.className="share-menu-item";native.textContent="Diğer uygulamalar (NSosyal dahil)";
  native.addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title,text:safeDescription||title,url});}else{const copied=await copyShareText(caption);native.textContent=copied?"Metin kopyalandı ✓":"Kopyalanamadı";}}catch(e){if(e?.name!=="AbortError"){} }});
