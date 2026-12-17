@@ -191,72 +191,18 @@ const dailySectionLabels={daily_word:"Güzel Türkçemiz",girl_names:"Kız isiml
 function dailyStatusLabel(status){return status==="published"?"Yayında":status==="archived"?"Arşivlendi":"Taslak";}
 function renderDailyContent(){
  const opts=Object.entries(dailySectionLabels).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("");
- const form='<form class="admin-form" id="record-form" data-kind="dailyContent"><input type="hidden" name="id"><label>Yönetilecek bölüm</label><select name="section_key">'+opts+'</select><label>Yayın tarihi</label><input name="content_date" type="date" required><label>Başlık / kelime / eser adı</label><input name="title" maxlength="240"><label>Ana içerik</label><textarea name="body" maxlength="12000"></textarea><label>Ek bilgi (şiir yazarı, bilmece cevabı, atasözü örneği, müzik hikâyesi veya fotoğraf kredisi)</label><textarea name="extra_text" maxlength="4000"></textarea><label>Kaynak bağlantısı</label><input name="source_url" type="url" placeholder="https://…"><label>Fotoğraf / medya adresi</label><input name="media_url" type="url" placeholder="https://…"><label>Sıralama</label><input name="sort_order" type="number" value="0"><label>Yayın durumu</label><select name="status"><option value="draft">Taslak</option><option value="published">Yayında</option><option value="archived">Arşivlendi</option></select><button type="submit">İçeriği kaydet</button><button type="button" class="light" id="reset-form">Yeni içerik</button><button type="button" class="secondary" data-archive-daily>Bu tarihin Günün Köşelerini arşive kaydet</button><p class="admin-note">Arşiv kaydı için önce yayın tarihini seçin. Sistem, gazete sayfasında o tarihte görünen Günün Köşelerini kaydeder; mevcut kayıtları ezmez. Kız ve erkek isimlerini ayrı ayrı yönetin; her ismi yeni satıra yazın. Bilmece bölümünde başlık soru, ana içerik cevap olarak kullanılır. Taslak içerik ziyaretçilere gösterilmez. Yeni kayıt, seçtiğiniz tarihe ayrı bir kayıt olarak eklenir; eski yayınların üzerine yazılmaz.</p></form>';
+ const form='<form class="admin-form" id="record-form" data-kind="dailyContent"><input type="hidden" name="id"><label>Yönetilecek bölüm</label><select name="section_key">'+opts+'</select><label>Yayın tarihi</label><input name="content_date" type="date" required><label>Başlık / kelime / eser adı</label><input name="title" maxlength="240"><label>Ana içerik</label><textarea name="body" maxlength="12000"></textarea><label>Ek bilgi (şiir yazarı, bilmece cevabı, atasözü örneği, müzik hikâyesi veya fotoğraf kredisi)</label><textarea name="extra_text" maxlength="4000"></textarea><label>Kaynak bağlantısı</label><input name="source_url" type="url" placeholder="https://…"><label>Fotoğraf / medya adresi</label><input name="media_url" type="url" placeholder="https://…"><label>Sıralama</label><input name="sort_order" type="number" value="0"><label>Yayın durumu</label><select name="status"><option value="draft">Taslak</option><option value="published">Yayında</option><option value="archived">Arşivlendi</option></select><button type="submit">İçeriği kaydet</button><button type="button" class="light" id="reset-form">Yeni içerik</button><p class="admin-note">Kız ve erkek isimlerini ayrı ayrı yönetin; her ismi yeni satıra yazın. Bilmece bölümünde başlık soru, ana içerik cevap olarak kullanılır. Taslak içerik ziyaretçilere gösterilmez. Yeni kayıt, seçtiğiniz tarihe ayrı bir kayıt olarak eklenir; eski yayınların üzerine yazılmaz.</p></form>';
  const rows=state.dailyContent.filter(x=>x.section_key!=="special_day");
  const grouped=new Map();
  rows.forEach(x=>{const key=x.content_date||"";if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(x);});
  const groups=Array.from(grouped.entries()).sort((a,b)=>String(b[0]).localeCompare(String(a[0])));
  const list=groups.map(([date,items])=>{
-  const cards=items.map(x=>'<article class="admin-card"><h3>'+esc(dailySectionLabels[x.section_key]||x.section_key)+' • '+esc(x.title||"Başlıksız")+'</h3><p>'+dailyStatusLabel(x.status)+'</p><p>'+esc((x.body||"").slice(0,240))+'</p><div class="actions"><button data-edit="dailyContent" data-id="'+x.id+'">Düzenle</button><button class="secondary" data-toggle-daily="'+x.id+'" data-status="'+(x.status==="published"?"draft":"published")+'">'+(x.status==="published"?"Yayından kaldır":"Yayımla")+'</button><button class="danger" data-delete="dailyContent" data-id="'+x.id+'">Sil</button></div></article>').join("");
+  const cards=items.map(x=>'<article class="admin-card"><h3>'+esc(dailySectionLabels[x.section_key]||x.section_key)+' • '+esc(x.title||"Başlıksız")+'</h3><p>'+dailyStatusLabel(x.status)+'</p><p>'+esc((x.body||"").slice(0,240))+'</p><div class="actions"><button data-edit="dailyContent" data-id="'+x.id+'">Düzenle</button><button class="secondary" data-toggle-daily="'+x.id+'" data-status="'+(x.status==="published"?"draft":"published")+'">'+(x.status==="published"?"Yayından kaldır":"Yayımla")+'</button><button class="secondary" data-toggle-daily="'+x.id+'" data-status="'+(x.status==="archived"?"published":"archived")+'">'+(x.status==="archived"?"Arşivden çıkar":"Arşivle")+'</button><button class="danger" data-delete="dailyContent" data-id="'+x.id+'">Sil</button></div></article>').join("");
   return '<section class="admin-card"><h3>'+dateTR(date)+'</h3><p>'+items.length+' kayıt • '+items.filter(x=>x.status==="published").length+' yayında • '+items.filter(x=>x.status==="draft").length+' taslak • '+items.filter(x=>x.status==="archived").length+' arşivde</p><div class="admin-list">'+cards+'</div></section>';
  }).join("");
  shell("Günün Köşeleri • Tarihe göre yayın arşivi",form,list||'<div class="admin-empty">Henüz Günün Köşeleri kaydı bulunmuyor.</div>');
 }
-async function archiveDailySnapshot(dateValue,button){
- if(!/^\d{4}-\d{2}-\d{2}$/.test(dateValue||""))throw new Error("Önce geçerli bir yayın tarihi seçin.");
- button.disabled=true;const original=button.textContent;button.textContent="Günün içeriği alınıyor…";
- let frame;
- try{
-  frame=document.createElement("iframe");
-  frame.title="Günün Köşeleri arşiv kaynağı";
-  frame.setAttribute("aria-hidden","true");
-  frame.style.cssText="position:fixed;left:-12000px;top:0;width:1280px;height:900px;border:0;visibility:hidden";
-  const loaded=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("Gazete sayfası zamanında açılamadı.")),20000);frame.onload=()=>{clearTimeout(timer);resolve();};frame.onerror=()=>{clearTimeout(timer);reject(new Error("Gazete sayfası yüklenemedi."));};});
-  frame.src="index.html?date="+encodeURIComponent(dateValue)+"&archive_capture="+Date.now();
-  document.body.appendChild(frame);await loaded;
-  button.textContent="İçerikler hazırlanıyor…";
-  await new Promise(resolve=>setTimeout(resolve,5500));
-  const doc=frame.contentDocument;if(!doc)throw new Error("Günün içeriği okunamadı.");
-  const get=id=>doc.getElementById(id);
-  const txt=id=>(get(id)?.textContent||"").trim();
-  const cleanQuote=txt("daily-quote").replace(/^["“”]+|["“”]+$/g,"").trim();
-  const names=id=>Array.from(get(id)?.querySelectorAll("li")||[]).map(li=>li.textContent.replace(/\s*TDK\s*$/,"").trim()).filter(Boolean).join("\n");
-  const rows=[
-   ["daily_word",txt("daily-word"),txt("daily-word-meaning"),"",get("daily-word-link")?.href||"",null],
-   ["girl_names","Günün Kız İsimleri",names("daily-girl-names"),"","",null],
-   ["boy_names","Günün Erkek İsimleri",names("daily-boy-names"),"","",null],
-   ["quote","Günün Sözü",cleanQuote,"","",null],
-   ["poem",txt("daily-poem-title"),txt("daily-poem-text"),txt("daily-poem-author"),"",null],
-   ["recipe",txt("daily-recipe-title"),txt("daily-recipe-text"),"","",null],
-   ["joke","Günün Fıkrası",txt("daily-joke"),"","",null],
-   ["riddle",txt("daily-riddle"),txt("daily-riddle-solution"),"","",null],
-   ["fact",txt("daily-fact-title"),txt("daily-fact-text"),"","",null],
-   ["proverb",txt("daily-proverb"),txt("daily-proverb-meaning"),txt("daily-proverb-example"),"",null],
-   ["discover",txt("daily-discover-title"),txt("daily-discover-text"),"","",null],
-   ["music",txt("daily-music-title"),txt("daily-music-details"),txt("daily-music-story"),"",null]
-  ];
-  const photo=get("daily-photo-image"),photoCaption=txt("daily-photo-caption"),photoCredit=get("daily-photo-credit");
-  const photoLink=photoCredit?.querySelector("a")?.href||"";
-  if(photo&&!photo.hidden&&photo.src)rows.push(["photo",photoCaption||photo.alt||"Günün Fotoğrafı",photo.alt||photoCaption,photoCredit?.textContent?.replace(photoCredit.querySelector("a")?.textContent||"","").trim()||"",photoLink,photo.src]);
-  const usable=rows.filter(r=>r[1]||r[2]).map((r,i)=>({section_key:r[0],title:r[1]||r[0],body:r[2]||"",extra_text:r[3]||"",source_url:r[4]||null,media_url:r[5]||null,content_date:dateValue,sort_order:i,status:"published",updated_at:new Date().toISOString()}));
-  if(!usable.length)throw new Error("Seçilen tarihte kaydedilecek içerik bulunamadı.");
-  button.textContent="Arşiv kayıtları yazılıyor…";
-  let added=0,skipped=0;
-  for(const record of usable){
-   const {data:existing,error:lookupError}=await supabase.from("daily_content").select("id").eq("content_date",dateValue).eq("section_key",record.section_key).maybeSingle();
-   if(lookupError)throw lookupError;
-   if(existing){skipped++;continue;}
-   const {data,error}=await supabase.from("daily_content").insert(record).select("id").single();
-   if(error)throw error;
-   added++;await audit("archive_daily_snapshot","daily_content",data.id,{content_date:dateValue,section_key:record.section_key});
-  }
-  say(dateTR(dateValue)+" tarihli Günün Köşeleri arşivlendi. "+added+" yeni kayıt eklendi"+(skipped?", "+skipped+" mevcut kayıt korundu.":"."));
-  await refresh();
- }finally{
-  if(frame)frame.remove();
-  button.disabled=false;button.textContent=original;
- }
-}
+
 function renderSpecialDays(){
  const form='<form class="admin-form" id="record-form" data-kind="dailyContent"><input type="hidden" name="id"><input type="hidden" name="section_key" value="special_day"><label>Özel gün tarihi</label><input name="content_date" type="date" required><label>Özel gün adı</label><input name="title" required maxlength="240"><label>Gün türü (millî bayram, dinî gün, önemli gün vb.)</label><input name="body" maxlength="160"><label>Açıklama (isteğe bağlı)</label><textarea name="extra_text" maxlength="2000"></textarea><label>Kaynak bağlantısı</label><input name="source_url" type="url" placeholder="https://…"><label>Takvim durumu</label><select name="status"><option value="published">Takvimde göster</option><option value="draft">Taslak</option><option value="archived">Takvimden kaldır / varsayılan günü gizle</option></select><button type="submit">Özel günü kaydet</button><button type="button" class="light" id="reset-form">Yeni özel gün</button><p class="admin-note">Arşivlendi seçeneği, aynı tarih ve adla sabit takvimde bulunan günü de gizler. Taslak kayıt takvimde görünmez.</p></form>';
  const rows=state.dailyContent.filter(x=>x.section_key==="special_day");
@@ -437,7 +383,6 @@ workspace.addEventListener("click",async e=>{
   finally{b.disabled=false;b.textContent="Şimdi otomatik tara";}
   return;
  }
- if(b.dataset.archiveDaily!==undefined){const form=b.closest("form"),dateValue=form?.elements.content_date?.value;if(!dateValue){say("Önce arşive kaydedilecek tarihi seçin.",true);return;}try{await archiveDailySnapshot(dateValue,b);}catch(err){say("Günün Köşeleri arşivlenemedi: "+(err?.message||"Beklenmeyen hata"),true);}return;}
  if(b.id==="reset-form"){resetForm();return;}
  if(b.dataset.edit){fillForm(b.dataset.edit,b.dataset.id);return;}
  if(b.dataset.delete){await removeRecord(b.dataset.delete,b.dataset.id);return;}
