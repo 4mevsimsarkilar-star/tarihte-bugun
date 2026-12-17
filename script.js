@@ -52,15 +52,28 @@ function makeShareTools(title,description="",anchor=""){
   const link=document.createElement("a");link.href=href;link.className="share-menu-item share-"+kind;link.textContent=label;
   if(kind!=="email"){link.target="_blank";link.rel="noopener noreferrer";}
   if(kind==="facebook"){
-   link.addEventListener("click",()=>{
+   link.addEventListener("click",event=>{
+    event.preventDefault();
     const shareText=[title,description].filter(Boolean).join(" — ")+"\n"+url;
+    const popup=window.open("about:blank","_blank");
+    if(popup){popup.opener=null;popup.location.href=href;}
+    else{window.location.href=href;}
+    const fallbackCopy=()=>{
+     const input=document.createElement("textarea");input.value=shareText;
+     input.setAttribute("readonly","");input.style.position="fixed";input.style.left="-9999px";
+     document.body.append(input);input.select();
+     let copied=false;try{copied=document.execCommand("copy");}catch{}
+     input.remove();return copied;
+    };
+    const showCopyResult=copied=>{
+     link.textContent=copied?"Facebook ✓ Haber kopyalandı":"Facebook · Kopyalama izni gerekli";
+     setTimeout(()=>{link.textContent=label;},2600);
+    };
     try{
-     if(navigator.clipboard?.writeText){navigator.clipboard.writeText(shareText).catch(()=>{});}
-     else{
-      const input=document.createElement("textarea");input.value=shareText;input.style.position="fixed";input.style.opacity="0";
-      document.body.append(input);input.select();try{document.execCommand("copy");}catch{}input.remove();
-     }
-    }catch{}
+     if(navigator.clipboard?.writeText){
+      navigator.clipboard.writeText(shareText).then(()=>showCopyResult(true)).catch(()=>showCopyResult(fallbackCopy()));
+     }else{showCopyResult(fallbackCopy());}
+    }catch{showCopyResult(fallbackCopy());}
    });
   }
   menu.append(link);
