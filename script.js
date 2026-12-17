@@ -485,7 +485,7 @@ async function loadPublishedDate(dateValue){
             event_date:dateValue,
             country_scope:"world",
             headline:text.length>180?text.slice(0,177)+"…":text,
-            body:year+" yılında: "+text+"\\n\\nUluslararası tarih akışından alınan keşif kaydıdır. Ayrıntılar bağlantılı ansiklopedi sayfasından incelenebilir.",
+            body:year+" yılında: "+text+"\n\nUluslararası tarih akışından alınan keşif kaydıdır. Ayrıntılar bağlantılı ansiklopedi sayfasından incelenebilir.",
             category:"Dünya tarihi",
             verification_status:"source_pending",
             source_url:articleUrl,
