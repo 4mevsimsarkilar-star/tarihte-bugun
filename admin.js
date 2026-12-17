@@ -1,14 +1,36 @@
+function loadSupabaseScript(src, timeoutMs=7000){
+ return new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  let settled=false;
+  const finish=(error)=>{
+   if(settled)return;
+   settled=true;
+   clearTimeout(timer);
+   script.onload=null;
+   script.onerror=null;
+   if(error){script.remove();reject(error);}
+   else resolve(window.supabase);
+  };
+  const timer=setTimeout(()=>finish(new Error("Bağlantı kitaplığı yüklenirken zaman aşımı: "+src)),timeoutMs);
+  script.src=src;
+  script.async=true;
+  script.onload=()=>window.supabase?.createClient?finish():finish(new Error("Supabase kitaplığı yüklendi ancak başlatılamadı."));
+  script.onerror=()=>finish(new Error("Bağlantı kitaplığına erişilemedi: "+src));
+  document.head.appendChild(script);
+ });
+}
+const startupStatus=document.querySelector("#admin-status");
+if(startupStatus)startupStatus.textContent="Yönetim bağlantısı hazırlanıyor…";
 let supabaseLibrary;
 try{
- supabaseLibrary=await import("https://esm.sh/@supabase/supabase-js@2");
+ supabaseLibrary=await loadSupabaseScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js");
 }catch(primaryError){
  console.warn("Supabase ana CDN yüklenemedi; yedek CDN deneniyor.",primaryError);
  try{
-  supabaseLibrary=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  supabaseLibrary=await loadSupabaseScript("https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js");
  }catch(fallbackError){
   console.error("Supabase kitaplığı iki CDN üzerinden de yüklenemedi.",primaryError,fallbackError);
-  const status=document.querySelector("#admin-status");
-  if(status)status.textContent="Yönetim paneli başlatılamadı: Gerekli bağlantı kitaplığı yüklenemedi. İnternet/CDN erişimini kontrol edip sayfayı yenileyin.";
+  if(startupStatus)startupStatus.textContent="Yönetim paneli başlatılamadı: Bağlantı kitaplığı yüklenemedi. İnternet/CDN erişimini kontrol edin. Ayrıntı: "+(fallbackError?.message||"Bilinmeyen hata");
   throw fallbackError;
  }
 }
