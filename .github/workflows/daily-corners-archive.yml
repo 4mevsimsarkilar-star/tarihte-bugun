@@ -1,0 +1,38 @@
+name: Günün Köşeleri günlük arşiv kaydı
+
+on:
+  schedule:
+    # 06:15 Türkiye saati (03:15 UTC)
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  archive-daily-corners:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chromium kur
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Gazeteyi aç ve günlük köşeleri arşivle
+        run: |
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const page = await browser.newPage({ locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
+            const errors = [];
+            page.on('pageerror', error => errors.push(error.message));
+            await page.goto('https://4mevsimsarkilar-star.github.io/tarihte-bugun/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+            await page.waitForTimeout(20000);
+            const date = await page.locator('#edition-date').textContent().catch(() => '');
+            const status = await page.locator('#data-status').textContent().catch(() => '');
+            await browser.close();
+            if (!date) throw new Error('Gazete tarihi yüklenemedi; günlük arşiv kaydı doğrulanamadı.');
+            if (errors.length) throw new Error('Gazete JavaScript hatası: ' + errors.join(' | '));
+            console.log('Günlük köşeler için gazete açıldı. Tarih: ' + date + '. Durum: ' + status);
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
