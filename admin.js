@@ -241,7 +241,7 @@ async function saveRecord(form){
  }
  await audit(id?"update":"create",kind,data.id,{});
  if(kind==="issues")state.selectedIssueId=data.id;
- if(kind==="events"&&data.is_published&&data.issue_id){await supabase.from("issues").update({status:"published",published_at:new Date().toISOString()}).eq("id",data.issue_id);}
+ if(kind==="events"&&data.issue_id){state.selectedIssueId=data.issue_id;if(data.is_published){await supabase.from("issues").update({status:"published",published_at:new Date().toISOString()}).eq("id",data.issue_id);}else{const issue=state.issues.find(x=>Number(x.id)===Number(data.issue_id));if(issue){const {data:remaining,error:remainingError}=await supabase.from("historical_events").select("id").eq("verification_status","verified").eq("is_published",true).eq("is_suppressed",false).or("issue_id.eq."+issue.id+",event_date.eq."+issue.issue_date);if(remainingError)throw remainingError;if(!remaining?.length)await supabase.from("issues").update({status:"draft",published_at:null}).eq("id",data.issue_id);}}}
  say("Kayıt başarıyla "+(id?"güncellendi.":"oluşturuldu."));await refresh();
 }
 async function removeRecord(kind,id){
