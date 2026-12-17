@@ -203,7 +203,7 @@ function renderDailyContent(){
  shell("Günün Köşeleri • Tarihe göre yayın arşivi",form,list||'<div class="admin-empty">Henüz Günün Köşeleri kaydı bulunmuyor.</div>');
 }
 async function archiveDailySnapshot(dateValue,button){
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateValue||""))throw new Error("Önce geçerli bir yayın tarihi seçin.");
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dateValue||""))throw new Error("Önce geçerli bir yayın tarihi seçin.");
  button.disabled=true;const original=button.textContent;button.textContent="Günün içeriği alınıyor…";
  let frame;
  try{
@@ -220,7 +220,7 @@ async function archiveDailySnapshot(dateValue,button){
   const get=id=>doc.getElementById(id);
   const txt=id=>(get(id)?.textContent||"").trim();
   const cleanQuote=txt("daily-quote").replace(/^["“”]+|["“”]+$/g,"").trim();
-  const names=id=>Array.from(get(id)?.querySelectorAll("li")||[]).map(li=>li.textContent.replace(/\\s*TDK\\s*$/,"").trim()).filter(Boolean).join("\\n");
+  const names=id=>Array.from(get(id)?.querySelectorAll("li")||[]).map(li=>li.textContent.replace(/\s*TDK\s*$/,"").trim()).filter(Boolean).join("\n");
   const rows=[
    ["daily_word",txt("daily-word"),txt("daily-word-meaning"),"",get("daily-word-link")?.href||"",null],
    ["girl_names","Günün Kız İsimleri",names("daily-girl-names"),"","",null],
