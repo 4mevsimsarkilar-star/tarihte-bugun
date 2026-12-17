@@ -3,7 +3,14 @@ try{
  supabaseLibrary=await import("https://esm.sh/@supabase/supabase-js@2");
 }catch(primaryError){
  console.warn("Supabase ana CDN yüklenemedi; yedek CDN deneniyor.",primaryError);
- supabaseLibrary=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+ try{
+  supabaseLibrary=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+ }catch(fallbackError){
+  console.error("Supabase kitaplığı iki CDN üzerinden de yüklenemedi.",primaryError,fallbackError);
+  const status=document.querySelector("#admin-status");
+  if(status)status.textContent="Yönetim paneli başlatılamadı: Gerekli bağlantı kitaplığı yüklenemedi. İnternet/CDN erişimini kontrol edip sayfayı yenileyin.";
+  throw fallbackError;
+ }
 }
 const supabase=supabaseLibrary.createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
 const withTimeout=(promise,label,ms=12000)=>Promise.race([
