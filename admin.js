@@ -265,16 +265,17 @@ async function renderSubmissionChanges(){
  workspace.innerHTML='<section class="admin-panel"><h2>Yazı düzenleme ve silme talepleri</h2><p class="admin-note">Onay bekleyen talepler yayımlanmış yazıyı değiştirmez. Düzenleme onaylanırsa yeni metin mevcut yazının yerini alır; silme onaylanırsa yazı kaldırılır. Reddedilen taleplerde mevcut yazı korunur.</p><div class="admin-list">'+(cards||'<div class="admin-empty">Henüz düzenleme veya silme talebi yok.</div>')+'</div></section>';
 }
 
-async function renderVisuals(){
+function renderVisuals(){
  const rows=state.visuals||[];
- const cards=await Promise.all(rows.map(async x=>{
+ Promise.all(rows.map(async x=>{
   const {data}=await supabase.storage.from("member-visuals").createSignedUrl(x.image_path,3600);
   const profile=state.profiles.find(p=>p.user_id===x.user_id);
   const title=x.visual_type==="avatar"?"Profil fotoğrafı":"Üye fotoğraf paylaşımı";
   const status=x.status==="approved"?"Yayında":x.status==="rejected"?"Reddedildi":"Onay bekliyor";
   return '<article class="admin-card"><h3>'+title+'</h3>'+(data?.signedUrl?'<img src="'+esc(data.signedUrl)+'" alt="" style="display:block;width:min(100%,360px);max-height:280px;object-fit:contain;background:#e5d8bd;margin:8px 0">':'<p>Görsel önizlemesi açılamadı.</p>')+'<p><strong>'+esc(x.display_name||profile?.nickname||"Üye")+'</strong> • '+esc(profile?.email||"")+'</p><p>'+esc(x.caption||"Profil fotoğrafı")+'</p><p>'+new Date(x.created_at).toLocaleString("tr-TR")+' • '+status+'</p><div class="actions">'+(x.status!=="approved"?'<button data-visual-review="'+x.id+'" data-status="approved">Onayla ve yayımla</button>':'')+(x.status!=="rejected"?'<button class="secondary" data-visual-review="'+x.id+'" data-status="rejected">Reddet / yayından kaldır</button>':'<button data-visual-review="'+x.id+'" data-status="approved">Yeniden onayla</button>')+'<button class="danger" data-visual-delete="'+x.id+'">Sil</button></div></article>';
- })).then(items=>items.join(""));
+ })).then(items=>{const cards=items.join("");
  workspace.innerHTML='<section class="admin-panel"><h2>Üye görsel paylaşımları • Yönetici onayı</h2><p class="admin-note">Profil fotoğrafları ve üye fotoğraf paylaşımları, onaylanana kadar ziyaretçilere gösterilmez. Onaylanan fotoğraflar Mürekkebin İzinde bölümünün altında yayımlanır.</p><p><strong>Bekleyen:</strong> '+rows.filter(x=>x.status==="pending").length+' • <strong>Yayında:</strong> '+rows.filter(x=>x.status==="approved").length+' • <strong>Reddedilen:</strong> '+rows.filter(x=>x.status==="rejected").length+'</p><div class="admin-list">'+(cards||'<div class="admin-empty">Henüz üye görsel başvurusu yok.</div>')+'</div></section>';
+ }).catch(err=>say("Görsel listesi yüklenemedi: "+(err?.message||"Beklenmeyen hata"),true));
 }
 function renderMembers(){
  const counts=new Map();state.submissions.forEach(s=>{if(s.user_id)counts.set(s.user_id,(counts.get(s.user_id)||0)+1);});
