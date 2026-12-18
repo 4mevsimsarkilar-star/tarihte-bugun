@@ -40,7 +40,10 @@ const withTimeout=(promise,label,ms=12000)=>Promise.race([
  new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" zaman aşımına uğradı. Sayfayı yenileyip tekrar deneyin.")),ms))
 ]);
 const $=s=>document.querySelector(s), statusEl=$("#admin-status"), content=$("#admin-content"), workspace=$("#admin-workspace"), logout=$("#logout");
-const state={tab:"issues",selectedIssueId:null,issues:[],events:[],sources:[],people:[],submissions:[],profiles:[],visuals:[],eventSourceLinks:[],automationRuns:[],archiveItems:[],editorialContent:[],dailyContent:[],dailyDateFilter:"",user:null};
+const PRIMARY_ADMIN_ID="9ab70a88-9d8b-401b-a11a-fea65357ce43";
+const PANEL_ROLES=["admin","editor","viewer"];
+const PANEL_ROLE_LABELS={member:"Üye",admin:"Yönetici",editor:"Editör",viewer:"Görüntüleyici"};
+const state={tab:"issues",selectedIssueId:null,issues:[],events:[],sources:[],people:[],submissions:[],profiles:[],visuals:[],userRoles:[],eventSourceLinks:[],automationRuns:[],archiveItems:[],editorialContent:[],dailyContent:[],dailyDateFilter:"",user:null,role:"member",isPrimaryAdmin:false};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function attachAdminSearches(){
@@ -83,9 +86,11 @@ async function guard(){
   say("Yönetici yetkisi kontrol ediliyor…");
   const roleResult=await withTimeout(supabase.from("user_roles").select("role").eq("user_id",user.id),"Yönetici yetkisi kontrolü");
   if(roleResult.error){say("Yönetici yetkisi okunamadı: "+roleResult.error.message,true);return;}
-  if(!roleResult.data?.some(x=>x.role==="admin")){say("Bu hesapta yönetici yetkisi yok. Erişim reddedildi.",true);return;}
-  state.user=user;
-  say("Yönetici yetkisi doğrulandı: "+(user.email||"Yetkili hesap"));
+  const assignedRole=roleResult.data?.find(x=>PANEL_ROLES.includes(x.role))?.role;
+  if(!assignedRole){say("Bu hesapta yönetim paneli yetkisi yok. Erişim reddedildi.",true);return;}
+  state.user=user;state.role=assignedRole;state.isPrimaryAdmin=user.id===PRIMARY_ADMIN_ID;
+  applyRoleTabs();
+  say(PANEL_ROLE_LABELS[assignedRole]+" yetkisi doğrulandı: "+(user.email||"Yetkili hesap"));
   content.hidden=false;logout.hidden=false;
   await withTimeout(refresh(),"Yönetim verileri yükleme",20000);
  }catch(error){
@@ -94,21 +99,23 @@ async function guard(){
  }
 }
 async function refresh(){
+ const canReadMemberRecords=state.role==="admin";
  const jobs=await Promise.all([
   supabase.from("issues").select("*").order("issue_date",{ascending:false}),
   supabase.from("historical_events").select("*").order("event_date",{ascending:false}).limit(500),
   supabase.from("sources").select("*").order("created_at",{ascending:false}).limit(1000),
   supabase.from("historical_people").select("*").order("event_date",{ascending:false}).limit(500),
-  supabase.from("reader_submissions").select("*").order("created_at",{ascending:false}),
-  supabase.from("member_profiles").select("*").order("created_at",{ascending:false}),
-  supabase.from("member_visual_submissions").select("*").order("created_at",{ascending:false}),
+  canReadMemberRecords?supabase.from("reader_submissions").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
+  canReadMemberRecords?supabase.from("member_profiles").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
+  canReadMemberRecords?supabase.from("member_visual_submissions").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
   supabase.from("event_sources").select("*"),
   supabase.from("automation_runs").select("*").order("started_at",{ascending:false}).limit(10),
   supabase.from("archive_items").select("*").order("created_at",{ascending:false}),
   supabase.from("newspaper_content").select("*").order("updated_at",{ascending:false}),
-  supabase.from("daily_content").select("*").order("content_date",{ascending:false}).order("sort_order",{ascending:true})
+  supabase.from("daily_content").select("*").order("content_date",{ascending:false}).order("sort_order",{ascending:true}),
+  state.isPrimaryAdmin?supabase.from("user_roles").select("user_id,role,granted_by"):Promise.resolve({data:[],error:null})
  ]);
- const keys=["issues","events","sources","people","submissions","profiles","visuals","eventSourceLinks","automationRuns","archiveItems","editorialContent","dailyContent"];
+ const keys=["issues","events","sources","people","submissions","profiles","visuals","eventSourceLinks","automationRuns","archiveItems","editorialContent","dailyContent","userRoles"];
  const errors=[];
  for(let i=0;i<jobs.length;i++){
   if(jobs[i].error){errors.push(keys[i]+": "+jobs[i].error.message);continue;}
@@ -119,9 +126,17 @@ async function refresh(){
  if(errors.length)say("Bazı yönetim verileri yenilenemedi; diğer bölümler güncellendi. "+errors.join(" • "),true);
 }
 function tabs(){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));}
+function applyRoleTabs(){
+ const editorTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","slice"]);
+ const viewerTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","automation","promotion","slice"]);
+ document.querySelectorAll("[data-tab]").forEach(button=>{const key=button.dataset.tab;button.hidden=state.role==="editor"?!editorTabs.has(key):state.role==="viewer"?!viewerTabs.has(key):false;});
+ const analyticsLink=document.querySelector(".admin-analytics-link");if(analyticsLink)analyticsLink.hidden=state.role==="editor";
+}
+function applyRoleView(){if(state.role!=="viewer")return;workspace.classList.add("role-viewer");workspace.querySelectorAll("input,select,textarea,button").forEach(control=>{control.disabled=true;});}
 function render(){
  tabs();
  if(state.tab==="issues"||state.tab==="events")renderDailyGazette();if(state.tab==="sources")renderSources();if(state.tab==="people")renderPeople();if(state.tab==="submissions")renderSubmissions();if(state.tab==="visuals")renderVisuals();if(state.tab==="members")renderMembers();if(state.tab==="dailyContent")renderDailyContent();if(state.tab==="specialDays")renderSpecialDays();if(state.tab==="automation")renderAutomation();if(state.tab==="promotion")renderPromotion();if(state.tab==="archive")renderArchive();if(state.tab==="editorial")renderEditorial();if(state.tab==="slice")renderSlice();
+ applyRoleView();
 }
 function issueOptions(selected=""){return '<option value="">Sayıya bağlama (isteğe bağlı)</option>'+state.issues.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(dateTR(x.issue_date))+' — '+esc(x.title)+'</option>').join("");}
 function sourceOptions(selected=""){return '<option value="">Kaynak seç (isteğe bağlı)</option>'+state.sources.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(x.institution)+(x.source_title?" — "+esc(x.source_title):"")+'</option>').join("");}
@@ -386,8 +401,9 @@ async function removeRecord(kind,id){
  await audit("delete",kind,numericId,{table:tableName});
  say("Kayıt silindi.");await refresh();
 }
-workspace.addEventListener("submit",async e=>{if(e.target.id!=="record-form")return;e.preventDefault();try{await saveRecord(e.target);}catch(err){say("Haber kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}});
+workspace.addEventListener("submit",async e=>{if(state.role==="viewer"){e.preventDefault();say("Görüntüleyici yetkisi yalnızca inceleme ve görüntüleme içindir.",true);return;}if(e.target.id!=="record-form")return;e.preventDefault();try{await saveRecord(e.target);}catch(err){say("Haber kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}});
 workspace.addEventListener("click",async e=>{
+ if(state.role==="viewer"){say("Görüntüleyici yetkisi yalnızca inceleme ve görüntüleme içindir.",true);return;}
  const clearDailyDate=e.target.closest("[data-clear-daily-date]");if(clearDailyDate){state.dailyDateFilter="";renderDailyContent();return;}
  const b=e.target.closest("button, a[data-edit-profile]");if(!b)return;
 
