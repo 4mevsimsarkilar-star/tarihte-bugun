@@ -43,7 +43,7 @@ const $=s=>document.querySelector(s), statusEl=$("#admin-status"), content=$("#a
 const PRIMARY_ADMIN_ID="9ab70a88-9d8b-401b-a11a-fea65357ce43";
 const PANEL_ROLES=["admin","editor","viewer"];
 const PANEL_ROLE_LABELS={member:"Üye",admin:"Yönetici",editor:"Editör",viewer:"Görüntüleyici"};
-const state={tab:"issues",selectedIssueId:null,issues:[],events:[],sources:[],people:[],submissions:[],profiles:[],visuals:[],userRoles:[],eventSourceLinks:[],automationRuns:[],archiveItems:[],editorialContent:[],dailyContent:[],dailyDateFilter:"",user:null,role:"member",isPrimaryAdmin:false,nickname:"Yetkili"};
+const state={tab:"issues",selectedIssueId:null,issues:[],events:[],sources:[],people:[],submissions:[],submissionChanges:[],profiles:[],visuals:[],userRoles:[],eventSourceLinks:[],automationRuns:[],archiveItems:[],editorialContent:[],dailyContent:[],dailyDateFilter:"",user:null,role:"member",isPrimaryAdmin:false,nickname:"Yetkili"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function attachAdminSearches(){
@@ -136,6 +136,7 @@ async function refresh(){
   supabase.from("sources").select("*").order("created_at",{ascending:false}).limit(1000),
   supabase.from("historical_people").select("*").order("event_date",{ascending:false}).limit(500),
   canReadContributions?supabase.from("reader_submissions").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
+  canReadContributions?supabase.from("reader_submission_change_requests").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
   canReadMemberRecords?supabase.from("member_profiles").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
   canReadContributions?supabase.from("member_visual_submissions").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
   supabase.from("event_sources").select("*"),
@@ -145,7 +146,7 @@ async function refresh(){
   supabase.from("daily_content").select("*").order("content_date",{ascending:false}).order("sort_order",{ascending:true}),
   state.isPrimaryAdmin?supabase.from("user_roles").select("user_id,role,granted_by"):Promise.resolve({data:[],error:null})
  ]);
- const keys=["issues","events","sources","people","submissions","profiles","visuals","eventSourceLinks","automationRuns","archiveItems","editorialContent","dailyContent","userRoles"];
+ const keys=["issues","events","sources","people","submissions","submissionChanges","profiles","visuals","eventSourceLinks","automationRuns","archiveItems","editorialContent","dailyContent","userRoles"];
  const errors=[];
  for(let i=0;i<jobs.length;i++){
   if(jobs[i].error){errors.push(keys[i]+": "+jobs[i].error.message);continue;}
@@ -165,7 +166,7 @@ function applyRoleTabs(){
 function applyRoleView(){if(state.role!=="viewer")return;workspace.classList.add("role-viewer");workspace.querySelectorAll("input,select,textarea,button").forEach(control=>{control.disabled=true;});}
 function render(){
  tabs();
- if(state.tab==="issues"||state.tab==="events")renderDailyGazette();if(state.tab==="sources")renderSources();if(state.tab==="people")renderPeople();if(state.tab==="submissions")renderSubmissions();if(state.tab==="visuals")renderVisuals();if(state.tab==="members")renderMembers();if(state.tab==="dailyContent")renderDailyContent();if(state.tab==="specialDays")renderSpecialDays();if(state.tab==="automation")renderAutomation();if(state.tab==="promotion")renderPromotion();if(state.tab==="archive")renderArchive();if(state.tab==="editorial")renderEditorial();if(state.tab==="slice")renderSlice();
+ if(state.tab==="issues"||state.tab==="events")renderDailyGazette();if(state.tab==="sources")renderSources();if(state.tab==="people")renderPeople();if(state.tab==="submissions")renderSubmissions();if(state.tab==="submissionChanges")renderSubmissionChanges();if(state.tab==="visuals")renderVisuals();if(state.tab==="members")renderMembers();if(state.tab==="dailyContent")renderDailyContent();if(state.tab==="specialDays")renderSpecialDays();if(state.tab==="automation")renderAutomation();if(state.tab==="promotion")renderPromotion();if(state.tab==="archive")renderArchive();if(state.tab==="editorial")renderEditorial();if(state.tab==="slice")renderSlice();
  applyRoleView();
 }
 function issueOptions(selected=""){return '<option value="">Sayıya bağlama (isteğe bağlı)</option>'+state.issues.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(dateTR(x.issue_date))+' — '+esc(x.title)+'</option>').join("");}
@@ -245,7 +246,26 @@ function renderSubmissions(){
  $("#submission-origin-filter").addEventListener("change",draw);$("#submission-status-filter").addEventListener("change",draw);draw();
 }
 
-async function renderVisuals(){
+async function renderSubmissionChanges(){
+ const rows=state.submissionChanges||[];
+ const cards=rows.map(x=>{
+  const original=state.submissions.find(s=>Number(s.id)===Number(x.submission_id));
+  const profile=state.profiles.find(p=>p.user_id===x.user_id);
+  const kind=x.request_type==="edit"?"DÜZENLEME TALEBİ":"SİLME TALEBİ";
+  const stateLabel=x.status==="pending"?"İletildi":x.status==="approved"?"Onaylandı":"Reddedildi";
+  const proposed=x.request_type==="edit"
+   ?'<h4>Önerilen yeni başlık</h4><p>'+esc(x.proposed_title)+'</p><h4>Önerilen yeni kategori</h4><p>'+esc(x.proposed_category||"Belirtilmedi")+'</p><h4>Önerilen yeni metin</h4><div class="admin-note" style="white-space:pre-wrap;max-height:340px;overflow:auto">'+esc(x.proposed_body||"")+'</div>'
+   :'<p>Üye, yayımlanmış yazısının silinmesini talep ediyor.</p>';
+  const old=original?'<h4>Mevcut yayımlanmış yazı</h4><p><strong>'+esc(original.title)+'</strong></p><div class="admin-note" style="white-space:pre-wrap;max-height:220px;overflow:auto">'+esc(original.body)+'</div>':'<p>İlgili yazı artık mevcut değil.</p>';
+  const actions=x.status==="pending"
+   ?'<div class="actions"><button data-submission-change="'+x.id+'" data-status="approved">Talebi onayla</button><button class="secondary" data-submission-change="'+x.id+'" data-status="rejected">Talebi reddet</button></div>'
+   :'<p>İnceleme sonucu: '+stateLabel+(x.reviewed_at?" • "+new Date(x.reviewed_at).toLocaleString("tr-TR"):"")+'</p>';
+  return '<article class="admin-card"><h3>'+kind+' • '+esc(profile?.nickname||"Üye")+'</h3><p>'+new Date(x.created_at).toLocaleString("tr-TR")+' • Durum: <strong>'+stateLabel+'</strong></p>'+old+proposed+actions+'</article>';
+ }).join("");
+ workspace.innerHTML='<section class="admin-panel"><h2>Yazı düzenleme ve silme talepleri</h2><p class="admin-note">Onay bekleyen talepler yayımlanmış yazıyı değiştirmez. Düzenleme onaylanırsa yeni metin mevcut yazının yerini alır; silme onaylanırsa yazı kaldırılır. Reddedilen taleplerde mevcut yazı korunur.</p><div class="admin-list">'+(cards||'<div class="admin-empty">Henüz düzenleme veya silme talebi yok.</div>')+'</div></section>';
+}
+
+function renderVisuals(){
  const rows=state.visuals||[];
  const cards=await Promise.all(rows.map(async x=>{
   const {data}=await supabase.storage.from("member-visuals").createSignedUrl(x.image_path,3600);
@@ -639,6 +659,22 @@ workspace.addEventListener("click",async e=>{
   if(error){say("Görsel kaydı silinemedi: "+error.message,true);return;}
   await audit("delete_member_visual","member_visual_submissions",id,{visual_type:item.visual_type});
   say("Görsel ve dosyası silindi.");await refresh();return;
+ }
+ if(b.dataset.submissionChange){
+  e.preventDefault();
+  if(state.role!=="admin"){say("Bu talepleri yalnızca yönetici inceleyebilir.",true);return;}
+  const id=Number(b.dataset.submissionChange),decision=b.dataset.status;
+  if(!["approved","rejected"].includes(decision))return;
+  if(!confirm(decision==="approved"?"Bu talebi onaylamak istiyor musunuz? Onay, yayımlanmış yazıyı güncelleyecek veya silecek.":"Bu talebi reddetmek istiyor musunuz? Mevcut yayımlanmış yazı korunacak."))return;
+  b.disabled=true;b.textContent="İşleniyor…";
+  try{
+   const {data,error}=await supabase.from("reader_submission_change_requests").update({status:decision,reviewed_at:new Date().toISOString(),reviewed_by:state.user.id}).eq("id",id).eq("status","pending").select("id,status").maybeSingle();
+   if(error)throw error;if(!data)throw new Error("Talep güncellenmedi; başka bir yönetici daha önce işlem yapmış olabilir.");
+   await audit("review_submission_change_request","reader_submission_change_requests",id,{status:decision});
+   say(decision==="approved"?"Talep onaylandı. Değişiklik veritabanında uygulandı.":"Talep reddedildi; eski yayımlanmış yazı korundu.");
+   await refresh();
+  }catch(err){say("Talep işlenemedi: "+(err?.message||"Beklenmeyen hata"),true);b.disabled=false;b.textContent=decision==="approved"?"Talebi onayla":"Talebi reddet";}
+  return;
  }
  if(b.dataset.submission){e.preventDefault();b.disabled=true;const originalText=b.textContent;b.textContent="İşleniyor…";try{const id=Number(b.dataset.submission),status=b.dataset.status;const {data,error}=await supabase.from("reader_submissions").update({status}).eq("id",id).select("id,status").maybeSingle();if(error)throw error;if(!data)throw new Error("Başvuru güncellenemedi; kayıt bulunamadı veya yönetici izni uygulanmadı.");const local=state.submissions.find(x=>Number(x.id)===id);if(local)local.status=data.status;renderSubmissions();await audit("review_submission","reader_submissions",id,{status:data.status});say(data.status==="approved"?"Başvuru onaylandı. Gazete sayfası onaylı katkıyı gösterecek şekilde yenileniyor.":"Başvuru reddedildi.");await refresh();}catch(err){say("Başvuru işlemi başarısız: "+(err?.message||"Beklenmeyen hata"),true);}finally{b.disabled=false;b.textContent=originalText;}return;}
 });
