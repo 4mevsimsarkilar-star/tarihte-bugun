@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://4mevsimsarkilar-star.github.io/tarihte-bugun/sitemap.xml
