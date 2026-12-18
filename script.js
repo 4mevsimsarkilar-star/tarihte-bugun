@@ -934,8 +934,13 @@ async function loadPublishedDate(dateValue){
           resume.addEventListener("click",()=>{viewport.scrollLeft=0;viewport.classList.remove("is-manual");resume.hidden=true;lastFrame=0;});
           viewport.addEventListener("click",e=>{
             const img=e.target.closest("img.gallery-photo");if(!img||img.closest('[aria-hidden="true"]'))return;
-            const dialog=document.getElementById("gallery-lightbox"),large=dialog?.querySelector("img");
-            if(dialog&&large){large.src=img.src;large.alt=img.alt;if(typeof dialog.showModal==="function")dialog.showModal();else window.open(img.src,"_blank","noopener");}
+            const dialog=document.getElementById("gallery-lightbox"),large=dialog?.querySelector("img"),captionNode=dialog?.querySelector(".gallery-lightbox-caption");
+            if(dialog&&large){
+              const tile=img.closest(".member-gallery-tile"),caption=tile?.querySelector("figcaption")?.textContent||"";
+              large.src=img.src;large.alt=img.alt;
+              if(captionNode){captionNode.textContent=caption;captionNode.hidden=!caption;}
+              if(typeof dialog.showModal==="function")dialog.showModal();else window.open(img.src,"_blank","noopener");
+            }
           });
           viewport.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("img.gallery-photo")){e.preventDefault();e.target.click();}});
           member.append(authorLine,viewport,resume);gallery.append(member);
