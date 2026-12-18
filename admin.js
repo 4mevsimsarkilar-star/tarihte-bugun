@@ -265,7 +265,7 @@ async function renderSubmissionChanges(){
  workspace.innerHTML='<section class="admin-panel"><h2>Yazı düzenleme ve silme talepleri</h2><p class="admin-note">Onay bekleyen talepler yayımlanmış yazıyı değiştirmez. Düzenleme onaylanırsa yeni metin mevcut yazının yerini alır; silme onaylanırsa yazı kaldırılır. Reddedilen taleplerde mevcut yazı korunur.</p><div class="admin-list">'+(cards||'<div class="admin-empty">Henüz düzenleme veya silme talebi yok.</div>')+'</div></section>';
 }
 
-function renderVisuals(){
+async function renderVisuals(){
  const rows=state.visuals||[];
  const cards=await Promise.all(rows.map(async x=>{
   const {data}=await supabase.storage.from("member-visuals").createSignedUrl(x.image_path,3600);
