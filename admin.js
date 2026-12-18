@@ -71,9 +71,9 @@ async function guard(){
 async function refresh(){
  const jobs=await Promise.all([
   supabase.from("issues").select("*").order("issue_date",{ascending:false}),
-  supabase.from("historical_events").select("*").order("event_date",{ascending:false}),
-  supabase.from("sources").select("*").order("created_at",{ascending:false}),
-  supabase.from("historical_people").select("*").order("event_date",{ascending:false}),
+  supabase.from("historical_events").select("*").order("event_date",{ascending:false}).limit(500),
+  supabase.from("sources").select("*").order("created_at",{ascending:false}).limit(500),
+  supabase.from("historical_people").select("*").order("event_date",{ascending:false}).limit(500),
   supabase.from("reader_submissions").select("*").order("created_at",{ascending:false}),
   supabase.from("member_profiles").select("*").order("created_at",{ascending:false}),
   supabase.from("member_visual_submissions").select("*").order("created_at",{ascending:false}),
