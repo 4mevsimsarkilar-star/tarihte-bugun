@@ -99,7 +99,7 @@ async function guard(){
  }
 }
 async function refresh(){
- const canReadMemberRecords=state.role==="admin",canReadContributions=state.role==="admin"||state.role==="viewer";
+ const canReadMemberRecords=state.role==="admin",canReadContributions=state.role==="admin";
  const jobs=await Promise.all([
   supabase.from("issues").select("*").order("issue_date",{ascending:false}),
   supabase.from("historical_events").select("*").order("event_date",{ascending:false}).limit(500),
@@ -128,7 +128,7 @@ async function refresh(){
 function tabs(){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));}
 function applyRoleTabs(){
  const editorTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","slice"]);
- const viewerTabs=new Set(["issues","sources","people","dailyContent","specialDays","submissions","visuals","archive","editorial","automation","promotion","slice"]);
+ const viewerTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","automation","promotion","slice"]);
  document.querySelectorAll("[data-tab]").forEach(button=>{const key=button.dataset.tab;button.hidden=state.role==="editor"?!editorTabs.has(key):state.role==="viewer"?!viewerTabs.has(key):false;});
  const analyticsLink=document.querySelector(".admin-analytics-link");if(analyticsLink)analyticsLink.hidden=state.role==="editor";
 }
