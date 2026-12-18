@@ -72,7 +72,7 @@ async function refresh(){
  const jobs=await Promise.all([
   supabase.from("issues").select("*").order("issue_date",{ascending:false}),
   supabase.from("historical_events").select("*").order("event_date",{ascending:false}).limit(500),
-  supabase.from("sources").select("*").order("created_at",{ascending:false}).limit(500),
+  supabase.from("sources").select("*").order("created_at",{ascending:false}).limit(1000),
   supabase.from("historical_people").select("*").order("event_date",{ascending:false}).limit(500),
   supabase.from("reader_submissions").select("*").order("created_at",{ascending:false}),
   supabase.from("member_profiles").select("*").order("created_at",{ascending:false}),
@@ -149,8 +149,13 @@ function renderSources(){
  const form='<form class="admin-form" id="record-form" data-kind="sources"><input type="hidden" name="id"><label>Kurum / arşiv adı</label><input name="institution" required maxlength="180"><label>Belge veya sayfa başlığı</label><input name="source_title" maxlength="220"><label>Özgün kaynak bağlantısı</label><input name="source_url" type="url" required placeholder="https://…"><label>Arşiv / katalog numarası</label><input name="archive_identifier"><label>Editör notu</label><textarea name="notes"></textarea><button type="submit">Kaynağı kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button></form>';
  const groups=new Map();
  state.sources.forEach(x=>{const key=String(x.institution||"Diğer kaynaklar").trim();if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);});
- const list=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],"tr")).map(([institution,items])=>'<article class="admin-card"><h3>'+esc(institution)+' <small>('+items.length+' kayıt)</small></h3><details><summary>Bu kuruma ait kaynak kayıtlarını göster</summary>'+items.map(x=>'<div class="admin-card"><p><strong>'+esc(x.source_title||"Başlık belirtilmedi")+'</strong></p><p><a href="'+esc(x.source_url)+'" target="_blank" rel="noopener">Kaynağı aç ↗</a></p><p>'+esc(x.archive_identifier||"Arşiv numarası yok")+'</p><div class="actions"><button data-edit="sources" data-id="'+x.id+'">Düzenle</button><button class="danger" data-delete="sources" data-id="'+x.id+'">Sil</button></div></div>').join("")+'</details></article>').join("");
- shell("Kaynak kaydı ekle / düzenle • Kuruma göre gruplanmış görünüm",form,list);
+ const list=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],"tr")).map(([institution,items])=>'<article class="admin-card"><h3>'+esc(institution)+' <small>('+items.length+' kayıt)</small></h3><details><summary>Bu kuruma ait kaynak kayıtlarını göster</summary>'+items.map(x=>{
+  const linkedEvents=state.eventSourceLinks.filter(link=>String(link.source_id)===String(x.id)).map(link=>state.events.find(event=>String(event.id)===String(link.event_id))).filter(Boolean);
+  const related=linkedEvents.length?'<p><strong>Bağlı haberler:</strong> '+linkedEvents.map(event=>esc(event.headline)).join(' · ')+'</p>':'';
+  const researchOnly=/arama bağlantısı|katalog araması|sorgu formu/i.test(String(x.source_title||"")+" "+String(x.notes||""));
+  return '<div class="admin-card"><p><strong>'+esc(x.source_title||"Başlık belirtilmedi")+'</strong></p><p><a href="'+esc(x.source_url)+'" target="_blank" rel="noopener">Kaynağı aç ↗</a></p><p>'+esc(x.archive_identifier||"Arşiv numarası yok")+(researchOnly?' • Araştırma bağlantısı':' • Kaydedilmiş kaynak kaydı')+'</p>'+related+'<div class="actions"><button data-edit="sources" data-id="'+x.id+'">Düzenle</button><button class="danger" data-delete="sources" data-id="'+x.id+'">Sil</button></div></div>';
+ }).join("")+'</details></article>').join("");
+ shell("Kaynak kaydı ekle / düzenle • Otomatik eklenen kaynaklar ve haber bağlantıları",form,list);
 }
 
 function renderPeople(){
