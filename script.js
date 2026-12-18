@@ -732,7 +732,7 @@ async function loadPublishedDate(dateValue){
             const heading=document.createElement("h3");
             heading.textContent=linkedEvent.headline||"";
             const paragraph=document.createElement("p");
-            paragraph.textContent=(linkedEvent.body||"").split(/\\n\\nBu olay otomatik takvim akışında/)[0];
+            paragraph.textContent=(linkedEvent.body||"").split(/\n\nBu olay otomatik takvim akışında/)[0];
             witnessStory.append(heading,paragraph);
             witnessStory.hidden=false;
           }else{
