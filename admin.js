@@ -43,7 +43,7 @@ const $=s=>document.querySelector(s), statusEl=$("#admin-status"), content=$("#a
 const PRIMARY_ADMIN_ID="9ab70a88-9d8b-401b-a11a-fea65357ce43";
 const PANEL_ROLES=["admin","editor","viewer"];
 const PANEL_ROLE_LABELS={member:"Üye",admin:"Yönetici",editor:"Editör",viewer:"Görüntüleyici"};
-const state={tab:"issues",selectedIssueId:null,issues:[],events:[],sources:[],people:[],submissions:[],profiles:[],visuals:[],userRoles:[],eventSourceLinks:[],automationRuns:[],archiveItems:[],editorialContent:[],dailyContent:[],dailyDateFilter:"",user:null,role:"member",isPrimaryAdmin:false};
+const state={tab:"issues",selectedIssueId:null,issues:[],events:[],sources:[],people:[],submissions:[],profiles:[],visuals:[],userRoles:[],eventSourceLinks:[],automationRuns:[],archiveItems:[],editorialContent:[],dailyContent:[],dailyDateFilter:"",user:null,role:"member",isPrimaryAdmin:false,nickname:"Yetkili"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function attachAdminSearches(){
@@ -73,6 +73,32 @@ adminSearchObserver.observe(workspace,{childList:true,subtree:true});
 const dateTR=v=>v?new Date(v+"T12:00:00").toLocaleDateString("tr-TR"): "Tarih yok";
 const eventYear=x=>{const m=String(x.body||"").match(/(?:MÖ\s*)?(\d{1,4})\s*yılında/i);return m?(String(x.body).match(/MÖ\s*\d{1,4}\s*yılında/i)?.[0]||m[1]):"Yıl ayrıca belirtilmemiş";};
 function say(msg,error=false){statusEl.textContent=msg;statusEl.style.borderLeftColor=error?"#a33225":"#783d2e";}
+let presenceHeartbeat=null,presenceRefresh=null;
+async function sendPresence(){
+ if(!state.user)return;
+ const {error}=await supabase.from("admin_panel_presence").upsert({user_id:state.user.id,nickname:state.nickname||"Yetkili",role:state.role,last_seen:new Date().toISOString()},{onConflict:"user_id"});
+ if(error)console.warn("Panel kullanım durumu güncellenemedi:",error.message);
+}
+async function refreshLivePresence(){
+ if(!state.isPrimaryAdmin)return;
+ const box=$("#admin-live-presence");if(!box)return;
+ const cutoff=new Date(Date.now()-90000).toISOString();
+ const {data,error}=await supabase.from("admin_panel_presence").select("user_id,nickname,role,last_seen").gte("last_seen",cutoff).order("last_seen",{ascending:false});
+ if(error){box.textContent="Anlık kullanım bilgisi alınamadı.";return;}
+ const rows=data||[];
+ box.innerHTML='<strong>Şu anda panelde ('+rows.length+')</strong>'+(rows.length?'<div class="admin-live-list">'+rows.map(x=>'<div><b>'+esc(x.nickname||"Rumuz yok")+'</b><span>'+esc(PANEL_ROLE_LABELS[x.role]||x.role)+'</span><small>'+new Date(x.last_seen).toLocaleTimeString("tr-TR")+'</small></div>').join("")+'</div>':'<p>Şu anda sizden başka panel kullanan yok.</p>');
+}
+function startPresence(){
+ if(presenceHeartbeat)clearInterval(presenceHeartbeat);
+ if(presenceRefresh)clearInterval(presenceRefresh);
+ sendPresence();presenceHeartbeat=setInterval(sendPresence,20000);
+ if(state.isPrimaryAdmin){refreshLivePresence();presenceRefresh=setInterval(refreshLivePresence,10000);}
+}
+async function stopPresence(){
+ if(presenceHeartbeat)clearInterval(presenceHeartbeat);
+ if(presenceRefresh)clearInterval(presenceRefresh);
+ if(state.user)await supabase.from("admin_panel_presence").delete().eq("user_id",state.user.id);
+}
 async function guard(){
  try{
   say("Oturum doğrulanıyor…");
@@ -89,10 +115,14 @@ async function guard(){
   const assignedRole=roleResult.data?.find(x=>PANEL_ROLES.includes(x.role))?.role;
   if(!assignedRole){say("Bu hesapta yönetim paneli yetkisi yok. Erişim reddedildi.",true);return;}
   state.user=user;state.role=assignedRole;state.isPrimaryAdmin=user.id===PRIMARY_ADMIN_ID;
+  const ownProfile=await supabase.from("member_profiles").select("nickname").eq("user_id",user.id).maybeSingle();
+  state.nickname=ownProfile.data?.nickname||user.user_metadata?.nickname||user.email?.split("@")[0]||"Yetkili";
+  const identity=$("#admin-identity");if(identity){identity.hidden=false;identity.textContent="Kullanan: "+state.nickname;}
   applyRoleTabs();
-  say(PANEL_ROLE_LABELS[assignedRole]+" yetkisi doğrulandı: "+(user.email||"Yetkili hesap"));
+  say(PANEL_ROLE_LABELS[assignedRole]+" yetkisi doğrulandı: "+state.nickname);
   content.hidden=false;logout.hidden=false;
   await withTimeout(refresh(),"Yönetim verileri yükleme",20000);
+  startPresence();
  }catch(error){
   console.error("Yönetim paneli başlatılamadı:",error);
   say("Yönetim paneli açılamadı: "+(error?.message||"Beklenmeyen bağlantı hatası"),true);
@@ -237,9 +267,12 @@ function renderMembers(){
    :'<p>Panel yetkisi: '+(p.user_id===PRIMARY_ADMIN_ID?"Ana yönetici • korunuyor":state.role==="admin"?"Yetki yönetimi ana yöneticiye ait":roleLabel)+'</p>';
   return '<article class="admin-card"><h3>'+esc(p.nickname)+'</h3><p><strong>ÜYE</strong> • '+esc(p.email||"E-posta yok")+'</p><p>Gönderi sayısı: '+(counts.get(p.user_id)||0)+' • Fotoğraf kaydı: '+(visualCounts.get(p.user_id)||0)+' • Üyelik: '+new Date(p.created_at).toLocaleDateString("tr-TR")+'</p><label>Yazar rumuzu</label><input data-profile-nickname="'+p.user_id+'" maxlength="40" value="'+esc(p.nickname)+'" disabled style="width:100%;padding:9px;background:#fffaf0;border:1px solid #b5a17a"><div class="actions"><a href="#" data-edit-profile="'+p.user_id+'" style="display:inline-block;padding:7px 10px;background:#78694f;color:#fff4df;text-decoration:none;font-size:12px">Düzenle</a><button type="button" data-save-profile="'+p.user_id+'" disabled>Kaydet</button><button type="button" class="danger" data-delete-member="'+p.user_id+'">Sil</button></div>'+roleControl+'</article>';
  }).join("");
+ const roleCounts={member:0,admin:0,editor:0,viewer:0};
+ state.profiles.forEach(p=>{const role=state.userRoles.find(x=>x.user_id===p.user_id&&PANEL_ROLES.includes(x.role))?.role||"member";roleCounts[role]=(roleCounts[role]||0)+1;});
+ const roleSummary=state.isPrimaryAdmin?'<section class="admin-role-counts">'+[['member','Üye'],['admin','Yönetici'],['editor','Editör'],['viewer','Görüntüleyici']].map(([key,label])=>'<div><strong>'+roleCounts[key]+'</strong><span>'+label+'</span></div>').join("")+'</section>':'';
  const teamRows=state.isPrimaryAdmin?state.userRoles.filter(x=>PANEL_ROLES.includes(x.role)).map(x=>{const profile=state.profiles.find(p=>p.user_id===x.user_id);return {role:x.role,profile,user_id:x.user_id};}).sort((a,b)=>PANEL_ROLES.indexOf(a.role)-PANEL_ROLES.indexOf(b.role)):[];
  const teamPanel=state.isPrimaryAdmin?'<section class="admin-panel" style="margin-bottom:22px"><h2>Yönetim ekibi • Ana yönetici görünümü</h2><p class="admin-note">Yönetim paneline erişim yetkisi bulunan hesaplar. Bu listeyi yalnızca ana yönetici görebilir.</p><p><strong>Yetkili kişi sayısı:</strong> '+teamRows.length+'</p><div class="admin-list">'+(teamRows.map(x=>'<article class="admin-card"><h3>'+esc(x.profile?.nickname||"Rumuz belirtilmemiş")+'</h3><p>'+esc(x.profile?.email||"E-posta bilgisi yok")+'</p><p><strong>'+esc(PANEL_ROLE_LABELS[x.role])+'</strong> • Hesap: '+esc(x.user_id===PRIMARY_ADMIN_ID?"Ana yönetici":"Yetkili üye")+'</p></article>').join("")||'<div class="admin-empty">Yetkili hesap bulunamadı.</div>')+'</div></section>':'';
- workspace.innerHTML=teamPanel+'<section class="admin-panel"><h2>Üye hesapları ve yazar kimlikleri</h2><p class="admin-note">Üye gönderileri kullanıcı kimliğiyle birbirine bağlanır. Rumuz değişse bile eski yazılar aynı üyeye bağlı kalır. Üye olmayanlar Misafir Okur olarak ayrılır; aynı rumuzun aynı kişiye ait olduğu varsayılmaz.</p><p><strong>Üye hesabı:</strong> '+state.profiles.length+' • <strong>Misafir gönderisi:</strong> '+state.submissions.filter(s=>!s.user_id).length+'</p><p class="admin-note">Yönetici: tam yetki · Editör: içerik düzenleme · Görüntüleyici: salt okunur. Üye seçeneği yetkiyi kaldırır. Ana yönetici hesabının yetkisi değiştirilemez.</p><div class="admin-list">'+(cards||'<div class="admin-empty">Henüz üye profili yok.</div>')+'</div></section>';
+ workspace.innerHTML=roleSummary+teamPanel+'<section class="admin-panel"><h2>Üye hesapları ve yazar kimlikleri</h2><p class="admin-note">Üye gönderileri kullanıcı kimliğiyle birbirine bağlanır. Rumuz değişse bile eski yazılar aynı üyeye bağlı kalır. Üye olmayanlar Misafir Okur olarak ayrılır; aynı rumuzun aynı kişiye ait olduğu varsayılmaz.</p><p><strong>Üye hesabı:</strong> '+state.profiles.length+' • <strong>Misafir gönderisi:</strong> '+state.submissions.filter(s=>!s.user_id).length+'</p><p class="admin-note">Yönetici: tam yetki · Editör: içerik düzenleme · Görüntüleyici: salt okunur. Üye seçeneği yetkiyi kaldırır. Ana yönetici hesabının yetkisi değiştirilemez.</p><div class="admin-list">'+(cards||'<div class="admin-empty">Henüz üye profili yok.</div>')+'</div></section>';
 }
 
 
@@ -530,16 +563,20 @@ workspace.addEventListener("click",async e=>{
   b.disabled=true;b.textContent="Kaydediliyor…";
   try{
    const existing=state.userRoles.find(x=>x.user_id===id&&["member","admin","editor","viewer"].includes(x.role));
-   let saved;
-   if(existing){
+   let saved=null;
+   if(role==="member"){
+    const result=await supabase.from("user_roles").delete().eq("user_id",id);
+    if(result.error)throw result.error;
+   }else if(existing){
     const result=await supabase.from("user_roles").update({role,granted_by:state.user.id}).eq("user_id",id).eq("role",existing.role).select("user_id,role,granted_by").maybeSingle();
     if(result.error)throw result.error;saved=result.data;
    }else{
     const result=await supabase.from("user_roles").insert({user_id:id,role,granted_by:state.user.id}).select("user_id,role,granted_by").single();
     if(result.error)throw result.error;saved=result.data;
    }
-   if(!saved)throw new Error("Yetki kaydı güncellenmedi; ana yönetici izni veya kayıt erişimi kontrol edilmeli.");
-   state.userRoles=state.userRoles.filter(x=>!(x.user_id===id&&["member","admin","editor","viewer"].includes(x.role)));state.userRoles.push(saved);
+   if(role!=="member"&&!saved)throw new Error("Yetki kaydı güncellenmedi; ana yönetici izni veya kayıt erişimi kontrol edilmeli.");
+   state.userRoles=state.userRoles.filter(x=>!(x.user_id===id&&["member","admin","editor","viewer"].includes(x.role)));
+   if(saved)state.userRoles.push(saved);
    await audit("change_member_role","user_roles",null,{user_id:id,role});
    say((state.profiles.find(x=>x.user_id===id)?.nickname||"Üye")+" için yetki "+(PANEL_ROLE_LABELS[role]||role)+" olarak güncellendi.");renderMembers();
   }catch(err){say("Üye yetkisi kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);b.disabled=false;b.textContent="Yetkiyi kaydet";}
@@ -606,5 +643,5 @@ workspace.addEventListener("click",async e=>{
  if(b.dataset.submission){e.preventDefault();b.disabled=true;const originalText=b.textContent;b.textContent="İşleniyor…";try{const id=Number(b.dataset.submission),status=b.dataset.status;const {data,error}=await supabase.from("reader_submissions").update({status}).eq("id",id).select("id,status").maybeSingle();if(error)throw error;if(!data)throw new Error("Başvuru güncellenemedi; kayıt bulunamadı veya yönetici izni uygulanmadı.");const local=state.submissions.find(x=>Number(x.id)===id);if(local)local.status=data.status;renderSubmissions();await audit("review_submission","reader_submissions",id,{status:data.status});say(data.status==="approved"?"Başvuru onaylandı. Gazete sayfası onaylı katkıyı gösterecek şekilde yenileniyor.":"Başvuru reddedildi.");await refresh();}catch(err){say("Başvuru işlemi başarısız: "+(err?.message||"Beklenmeyen hata"),true);}finally{b.disabled=false;b.textContent=originalText;}return;}
 });
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{state.tab=b.dataset.tab;render();}));
-logout.addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("index.html");});
+logout.addEventListener("click",async()=>{await stopPresence();await supabase.auth.signOut();location.replace("index.html");});
 guard().catch(error=>{console.error(error);say("Yönetim paneli başlatılamadı: "+(error?.message||"Beklenmeyen hata"),true);});
