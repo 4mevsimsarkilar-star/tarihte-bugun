@@ -24,9 +24,9 @@ form.addEventListener("submit",async event=>{
  });
  if(error){message.textContent=error.message;return;}
  const {data:roles,error:roleError}=await supabase.from("user_roles").select("role").eq("user_id",data.user.id);
- if(roleError||!roles?.some(item=>item.role==="admin")){
+ if(roleError||!roles?.some(item=>["admin","editor","viewer"].includes(item.role))){
   await supabase.auth.signOut();
-  message.textContent="Bu hesapta yönetici yetkisi bulunamadı.";
+  message.textContent="Bu hesapta yönetim paneli yetkisi bulunamadı.";
   return;
  }
  message.textContent="Yetki doğrulandı. Panel açılıyor…";
