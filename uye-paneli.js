@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const signupConfirmation=new URLSearchParams(location.hash.replace(/^#/, "")).get("type")==="signup";
 const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
-const status=document.getElementById("member-status");let currentUser=null,currentProfile=null,currentRole="member";
+const status=document.getElementById("member-status");const adminAccess=document.getElementById("member-admin-access");if(adminAccess){adminAccess.hidden=true;adminAccess.style.display="none";}let currentUser=null,currentProfile=null,currentRole="member";
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const statusLabel=value=>value==="approved"?"Yönetici onayladı":value==="rejected"?"Onaylanmadı": "Yönetici incelemesinde";
 async function loadMyVisuals(){
@@ -76,10 +76,10 @@ async function load(){
  currentRole=(roles||[]).find(x=>["admin","editor","viewer"].includes(x.role))?.role||"member";
  const roleLabels={member:"Okur hesabı",admin:"Yönetici",editor:"Editör",viewer:"Görüntüleyici"};
  document.getElementById("member-role").textContent="Üyelik: "+roleLabels[currentRole];
- if(currentRole!=="member"){
-  const access=document.getElementById("member-admin-access");access.hidden=false;
+ if(currentRole!=="member"&&adminAccess){
+  adminAccess.hidden=false;adminAccess.style.display="block";
   document.getElementById("member-admin-role-label").textContent="Yönetim paneli yetkiniz: "+roleLabels[currentRole]+". Yetkili olduğunuz alanlara buradan erişebilirsiniz.";
- }
+ }else if(adminAccess){adminAccess.hidden=true;adminAccess.style.display="none";}
  const {data:rows,error:rowsError}=await db.from("reader_submissions").select("id,title,category,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
  const box=document.getElementById("my-submissions");
  if(rowsError){box.textContent="Gönderiler yüklenemedi: "+rowsError.message;return;}
