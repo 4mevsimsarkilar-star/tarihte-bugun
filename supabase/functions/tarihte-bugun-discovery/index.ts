@@ -365,7 +365,7 @@ Deno.serve(async (req: Request) => {
       if (stats.queries >= 3) return [];
       const normalize = (value: string) => archiveNormalize(value);
       const terms = [...new Set(normalize(text).split(" ")
-        .filter((word) => word.length >= 4 && !/^\\d+$/.test(word) &&
+        .filter((word) => word.length >= 4 && !/^\d+$/.test(word) &&
           !["tarih","tarihi","yilinda","oldu","olan","icin","bir","the","and","from","with"].includes(word)))].slice(0, 5);
       if (terms.length < 2) return [];
       const siteQuery = domains.map((domain) => "site:" + domain).join(" OR ");
@@ -382,16 +382,16 @@ Deno.serve(async (req: Request) => {
         const decode = (value: string) => value.replace(/<[^>]*>/g," ")
           .replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
           .replace(/&lt;/g,"<").replace(/&gt;/g,">")
-          .replace(/&#(\\d+);/g,(_m,n)=>String.fromCodePoint(Number(n)))
+          .replace(/&#(\d+);/g,(_m,n)=>String.fromCodePoint(Number(n)))
           .replace(/&#x([0-9a-f]+);/gi,(_m,n)=>String.fromCodePoint(parseInt(n,16)))
-          .replace(/\\s+/g," ").trim();
-        const anchors = html.match(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi) || [];
+          .replace(/\s+/g," ").trim();
+        const anchors = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
         const seen = new Set<string>();
         const results:any[] = [];
         for (const anchor of anchors) {
-          if (!/<h3\\b/i.test(anchor)) continue;
+          if (!/<h3\b/i.test(anchor)) continue;
           const href = /href="([^"]+)"/i.exec(anchor)?.[1];
-          const rawTitle = /<h3\\b[^>]*>([\\s\\S]*?)<\\/h3>/i.exec(anchor)?.[1];
+          const rawTitle = /<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(anchor)?.[1];
           if (!href || !rawTitle) continue;
           let target = decode(href);
           try {
@@ -402,7 +402,7 @@ Deno.serve(async (req: Request) => {
             const parsed = new URL(target);
             if (parsed.protocol !== "https:" || !domains.some(domain => parsed.hostname.toLowerCase() === domain || parsed.hostname.toLowerCase().endsWith("." + domain))) continue;
             parsed.hash = "";
-            if (parsed.pathname === "/" || /\\/(arama|search|login|giris|uyelik)(\\/|$)/i.test(parsed.pathname)) continue;
+            if (parsed.pathname === "/" || /\/(arama|search|login|giris|uyelik)(\/|$)/i.test(parsed.pathname)) continue;
             target = parsed.toString();
           } catch { continue; }
           if (seen.has(target)) continue;
@@ -420,7 +420,7 @@ Deno.serve(async (req: Request) => {
               "Arama konusu: " + text + " (" + eventYear + ").",
               "Bu sonuç katalog API'sinden alınmış doğrulanmış belge değildir; başlık eşleşmesi ve sayfa içeriği ayrıca incelenmelidir.",
               "Genel arama/katalog ana sayfası değil, doğrudan sonuç sayfası bağlantısıdır."
-            ].join("\\n")
+            ].join("\n")
           });
           if (results.length >= 3) break;
         }
