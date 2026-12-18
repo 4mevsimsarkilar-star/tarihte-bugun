@@ -442,7 +442,7 @@ async function loadPublishedDate(dateValue){
       issue ? db.from("archive_items").select("id,event_id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null}),
       db.from("reader_submissions").select("id,nickname,title,body,category,created_at,user_id").eq("status","approved").order("created_at",{ascending:false}),
       db.from("member_visual_submissions").select("id,user_id,visual_type,image_path,display_name,caption,created_at").eq("status","approved").order("created_at",{ascending:false}),
-      db.from("newspaper_content").select("id,section_key,title,body,source_url").eq("status","published").order("published_at",{ascending:false}),
+      issue ? db.from("newspaper_content").select("id,issue_id,section_key,title,body,source_url").eq("issue_id",issue.id).eq("status","published").order("published_at",{ascending:false}) : Promise.resolve({data:[],error:null}),
       db.from("period_history_events").select("id,day_month,event_year,event_text,source_url,source_name").eq("day_month",dateValue.slice(5)).order("event_year",{ascending:true}).limit(100),
       db.from("daily_content").select("id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("content_date",dateValue).neq("section_key","special_day").order("sort_order",{ascending:true}),
       db.from("daily_content").select("content_date,title,body,status").eq("section_key","special_day").in("status",["published","archived"]).order("content_date",{ascending:true}).limit(1000)
@@ -850,8 +850,21 @@ async function loadPublishedDate(dateValue){
     const sliceItem=editorialItems.find(x=>x.section_key==="historical_slice");
     const headlineNode=document.getElementById("editorial-headline");
     const sliceNode=document.getElementById("editorial-slice");
-    if(headlineNode&&headlineItem){headlineNode.hidden=false;headlineNode.querySelector("h2").textContent=headlineItem.title;headlineNode.querySelector("p:not(.kicker)").textContent=headlineItem.body;}
-    if(sliceNode&&sliceItem){sliceNode.hidden=false;sliceNode.querySelector("h2").textContent=sliceItem.title;sliceNode.querySelector("p:not(.kicker)").textContent=sliceItem.body;}
+    const renderEditorialItem=(node,item)=>{
+      if(!node)return;
+      const heading=node.querySelector("h2"),body=node.querySelector("p:not(.kicker)");
+      const oldLink=node.querySelector(".editorial-source-link");if(oldLink)oldLink.remove();
+      if(!item){node.hidden=true;return;}
+      node.hidden=false;if(heading)heading.textContent=item.title||"";if(body)body.textContent=item.body||"";
+      const source=String(item.source_url||"").trim();
+      if(source&&/^https?:\\/\\//i.test(source)){
+        const link=document.createElement("a");link.className="editorial-source-link";link.href=source;
+        link.target="_blank";link.rel="noopener noreferrer";link.textContent="Kaynağı incele ↗";
+        node.append(link);
+      }
+    };
+    renderEditorialItem(headlineNode,headlineItem);
+    renderEditorialItem(sliceNode,sliceItem);
     const visualUrlById=new Map();
     await Promise.all(memberVisuals.map(async visual=>{
       const {data,error}=await db.storage.from("member-visuals").createSignedUrl(visual.image_path,3600);
