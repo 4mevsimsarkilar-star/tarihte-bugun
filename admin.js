@@ -229,8 +229,15 @@ async function renderVisuals(){
 function renderMembers(){
  const counts=new Map();state.submissions.forEach(s=>{if(s.user_id)counts.set(s.user_id,(counts.get(s.user_id)||0)+1);});
  const visualCounts=new Map();state.visuals.forEach(v=>visualCounts.set(v.user_id,(visualCounts.get(v.user_id)||0)+1));
- const cards=state.profiles.map(p=>'<article class="admin-card"><h3>'+esc(p.nickname)+'</h3><p><strong>ÜYE</strong> • '+esc(p.email||"E-posta yok")+'</p><p>Gönderi sayısı: '+(counts.get(p.user_id)||0)+' • Fotoğraf kaydı: '+(visualCounts.get(p.user_id)||0)+' • Üyelik: '+new Date(p.created_at).toLocaleDateString("tr-TR")+'</p><label>Yazar rumuzu</label><input data-profile-nickname="'+p.user_id+'" maxlength="40" value="'+esc(p.nickname)+'" disabled style="width:100%;padding:9px;background:#fffaf0;border:1px solid #b5a17a"><div class="actions"><a href="#" data-edit-profile="'+p.user_id+'" style="display:inline-block;padding:7px 10px;background:#78694f;color:#fff4df;text-decoration:none;font-size:12px">Düzenle</a><button type="button" data-save-profile="'+p.user_id+'" disabled>Kaydet</button><button type="button" class="danger" data-delete-member="'+p.user_id+'">Sil</button></div></article>').join("");
- workspace.innerHTML='<section class="admin-panel"><h2>Üye hesapları ve yazar kimlikleri</h2><p class="admin-note">Üye gönderileri kullanıcı kimliğiyle birbirine bağlanır. Rumuz değişse bile eski yazılar aynı üyeye bağlı kalır. Üye olmayanlar Misafir Okur olarak ayrılır; aynı rumuzun aynı kişiye ait olduğu varsayılmaz.</p><p><strong>Üye hesabı:</strong> '+state.profiles.length+' • <strong>Misafir gönderisi:</strong> '+state.submissions.filter(s=>!s.user_id).length+'</p><div class="admin-list">'+(cards||'<div class="admin-empty">Henüz üye profili yok.</div>')+'</div></section>';
+ const cards=state.profiles.map(p=>{
+  const roleRow=state.userRoles.find(x=>x.user_id===p.user_id&&PANEL_ROLES.includes(x.role));
+  const assigned=roleRow?.role||"member",roleLabel=PANEL_ROLE_LABELS[assigned]||"Üye";
+  const roleControl=state.isPrimaryAdmin
+   ?'<label>Yönetim paneli yetkisi</label><select data-role-choice="'+p.user_id+'"><option value="member" '+(assigned==="member"?"selected":"")+'>Üye • erişim yok</option><option value="admin" '+(assigned==="admin"?"selected":"")+'>Yönetici • tam erişim</option><option value="editor" '+(assigned==="editor"?"selected":"")+'>Editör • içerik düzenleme</option><option value="viewer" '+(assigned==="viewer"?"selected":"")+'>Görüntüleyici • sadece okuma</option></select><button type="button" data-save-role="'+p.user_id+'">Yetkiyi kaydet</button>'
+   :'<p>Panel yetkisi: '+(state.role==="admin"?"Ana yönetici tarafından yönetilir":roleLabel)+'</p>';
+  return '<article class="admin-card"><h3>'+esc(p.nickname)+'</h3><p><strong>ÜYE</strong> • '+esc(p.email||"E-posta yok")+'</p><p>Gönderi sayısı: '+(counts.get(p.user_id)||0)+' • Fotoğraf kaydı: '+(visualCounts.get(p.user_id)||0)+' • Üyelik: '+new Date(p.created_at).toLocaleDateString("tr-TR")+'</p><label>Yazar rumuzu</label><input data-profile-nickname="'+p.user_id+'" maxlength="40" value="'+esc(p.nickname)+'" disabled style="width:100%;padding:9px;background:#fffaf0;border:1px solid #b5a17a"><div class="actions"><a href="#" data-edit-profile="'+p.user_id+'" style="display:inline-block;padding:7px 10px;background:#78694f;color:#fff4df;text-decoration:none;font-size:12px">Düzenle</a><button type="button" data-save-profile="'+p.user_id+'" disabled>Kaydet</button><button type="button" class="danger" data-delete-member="'+p.user_id+'">Sil</button></div>'+roleControl+'</article>';
+ }).join("");
+ workspace.innerHTML='<section class="admin-panel"><h2>Üye hesapları ve yazar kimlikleri</h2><p class="admin-note">Üye gönderileri kullanıcı kimliğiyle birbirine bağlanır. Rumuz değişse bile eski yazılar aynı üyeye bağlı kalır. Üye olmayanlar Misafir Okur olarak ayrılır; aynı rumuzun aynı kişiye ait olduğu varsayılmaz.</p><p><strong>Üye hesabı:</strong> '+state.profiles.length+' • <strong>Misafir gönderisi:</strong> '+state.submissions.filter(s=>!s.user_id).length+'</p><p class="admin-note">Yönetici: tam yetki · Editör: içerik düzenleme · Görüntüleyici: salt okunur. Üye seçeneği yetkiyi kaldırır. Ana yönetici hesabının yetkisi değiştirilemez.</p><div class="admin-list">'+(cards||'<div class="admin-empty">Henüz üye profili yok.</div>')+'</div></section>';
 }
 
 
@@ -513,6 +520,29 @@ workspace.addEventListener("click",async e=>{
   return;
  }
  if(b.dataset.toggleEditorial){const {error}=await supabase.from("newspaper_content").update({status:b.dataset.status,published_at:b.dataset.status==="published"?new Date().toISOString():null}).eq("id",Number(b.dataset.toggleEditorial));if(error){say(error.message,true);return;}await audit("publication_change","newspaper_content",Number(b.dataset.toggleEditorial),{status:b.dataset.status});await refresh();return;}
+ if(b.dataset.saveRole){
+  if(!state.isPrimaryAdmin){say("Yetki değiştirme işlemi yalnızca ana yönetici tarafından yapılabilir.",true);return;}
+  const id=b.dataset.saveRole,select=workspace.querySelector('[data-role-choice="'+id+'"]'),role=select?.value;
+  if(!select||!["member","admin","editor","viewer"].includes(role)){say("Geçerli bir yetki seviyesi seçin.",true);return;}
+  if(id===PRIMARY_ADMIN_ID){say("Ana yönetici hesabının yetkisi değiştirilemez.",true);return;}
+  b.disabled=true;b.textContent="Kaydediliyor…";
+  try{
+   const existing=state.userRoles.find(x=>x.user_id===id&&["member","admin","editor","viewer"].includes(x.role));
+   let saved;
+   if(existing){
+    const result=await supabase.from("user_roles").update({role,granted_by:state.user.id}).eq("user_id",id).eq("role",existing.role).select("user_id,role,granted_by").maybeSingle();
+    if(result.error)throw result.error;saved=result.data;
+   }else{
+    const result=await supabase.from("user_roles").insert({user_id:id,role,granted_by:state.user.id}).select("user_id,role,granted_by").single();
+    if(result.error)throw result.error;saved=result.data;
+   }
+   if(!saved)throw new Error("Yetki kaydı güncellenmedi; ana yönetici izni veya kayıt erişimi kontrol edilmeli.");
+   state.userRoles=state.userRoles.filter(x=>!(x.user_id===id&&["member","admin","editor","viewer"].includes(x.role)));state.userRoles.push(saved);
+   await audit("change_member_role","user_roles",null,{user_id:id,role});
+   say((state.profiles.find(x=>x.user_id===id)?.nickname||"Üye")+" için yetki "+(PANEL_ROLE_LABELS[role]||role)+" olarak güncellendi.");renderMembers();
+  }catch(err){say("Üye yetkisi kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);b.disabled=false;b.textContent="Yetkiyi kaydet";}
+  return;
+ }
  if(b.dataset.deleteMember){
   e.preventDefault();
   const id=b.dataset.deleteMember,profile=state.profiles.find(p=>p.user_id===id);
