@@ -711,58 +711,62 @@ async function loadPublishedDate(dateValue){
       holder.append(viewport,resume);
       requestAnimationFrame(ticker);
     }
-    const witness=document.querySelector(".witness-archive");
-    if(witness){
-      const item=archiveItems[0];
-      witness.replaceChildren();
-      if(item && item.media_url && item.origin_url){
-        const image=document.createElement("img");
-        image.className="archive-real-image";
-        image.src=item.media_url;
-        image.alt=item.title || "Tarihî arşiv görseli";
-        image.loading="eager";
-        image.decoding="async";
-        image.onerror=()=>{
-          const fileName=decodeURIComponent((item.origin_url.split("/wiki/File:")[1]||"").split("#")[0]);
-          if(fileName && !image.dataset.fallback){
-            image.dataset.fallback="1";
-            image.src="https://commons.wikimedia.org/wiki/Special:Redirect/file/"+encodeURIComponent(fileName);
-          }else{
-            image.remove();
-            const note=document.createElement("p");
-            note.className="archive-image-note";
-            note.textContent="Bu arşiv görseli kaynağından şu anda yüklenemiyor.";
-            witness.append(note);
-          }
-        };
-        const link=document.createElement("a");
-        link.className="archive-image-note";
-        link.href=item.origin_url;
-        link.target="_blank";
-        link.rel="noopener noreferrer";
-        link.textContent="Arşiv kaydını ve görsel künyesini aç ↗";
-        witness.append(image,link);
-        const record=document.querySelector(".witness-record");
-        if(record){
-          record.replaceChildren();
-          const label=document.createElement("span");label.className="record-label";label.textContent="ARŞİV KÜNYESİ";record.append(label);
-          for(const [name,value] of [["Belge / fotoğraf",item.title],["Eser sahibi / katkı",item.attribution],["Hak bilgisi",item.license]]){
-            const p=document.createElement("p"),strong=document.createElement("strong");
-            strong.textContent=name+": ";p.append(strong,document.createTextNode(value||"Kayıtta belirtilmemiş"));record.append(p);
-          }
-        }
-      }else{
-        const stamp=document.createElement("div");stamp.className="archive-stamp";stamp.textContent="ARŞİVDEN BİR PARÇA";
-        const sheet=document.createElement("div");sheet.className="archive-sheet";
-        const label=document.createElement("span");label.className="sheet-kicker";label.textContent="TARİHÎ TANIKLIK";
-        const rule=document.createElement("span");rule.className="sheet-rule";
-        const caption=document.createElement("span");caption.className="sheet-caption";caption.textContent="GERÇEK BELGE GÖRSELİ BEKLENİYOR";
-        sheet.append(label,rule,caption);
-        const note=document.createElement("p");note.className="archive-image-note";note.textContent="Bu sayı için uygun hak bilgisine sahip görsel henüz bulunamadı.";
-        witness.append(stamp,sheet,note);
-      }
-    }
-    const peopleGrid=document.querySelector(".people-scroll .people-grid");
+    const witnessSection=document.querySelector(".witness");
+     const witness=document.querySelector(".witness-archive");
+     const witnessTitle=document.getElementById("witness-title");
+     const witnessDate=document.getElementById("witness-date");
+     const witnessRecord=document.querySelector(".witness-record");
+     const item=archiveItems[0];
+     if(witnessSection&&witness&&witnessTitle&&witnessDate&&witnessRecord){
+       witness.replaceChildren();
+       witnessRecord.replaceChildren();
+       if(item){
+         witnessSection.hidden=false;
+         witnessTitle.textContent=item.title||"O Günün Tanığı";
+         witnessDate.textContent=fmtDate;
+         if(item.media_url){
+           const image=document.createElement("img");
+           image.className="archive-real-image";
+           image.src=item.media_url;
+           image.alt=item.title||"Tarihî arşiv belgesi";
+           image.loading="eager";
+           image.decoding="async";
+           image.onerror=()=>{
+             const fileName=item.origin_url?.includes("/wiki/File:")?decodeURIComponent((item.origin_url.split("/wiki/File:")[1]||"").split("#")[0]):"";
+             if(fileName&&!image.dataset.fallback){
+               image.dataset.fallback="1";
+               image.src="https://commons.wikimedia.org/wiki/Special:Redirect/file/"+encodeURIComponent(fileName);
+             }else{
+               image.remove();
+               const note=document.createElement("p");
+               note.className="archive-image-note";
+               note.textContent="Belge görseli şu anda kaynağından yüklenemiyor.";
+               witness.append(note);
+             }
+           };
+           witness.append(image);
+         }
+         if(item.origin_url){
+           const link=document.createElement("a");
+           link.className="archive-image-note";
+           link.href=item.origin_url;
+           link.target="_blank";
+           link.rel="noopener noreferrer";
+           link.textContent="Özgün arşiv kaynağını aç ↗";
+           witness.append(link);
+         }
+         const label=document.createElement("span");label.className="record-label";label.textContent="ARŞİV KÜNYESİ";witnessRecord.append(label);
+         for(const [name,value] of [["Gazete tarihi",fmtDate],["Belge / fotoğraf",item.title],["Eser sahibi / katkı",item.attribution],["Hak bilgisi",item.license]]){
+           if(!value)continue;
+           const p=document.createElement("p"),strong=document.createElement("strong");
+           strong.textContent=name+": ";p.append(strong,document.createTextNode(value));witnessRecord.append(p);
+         }
+         witnessRecord.hidden=false;
+       }else{
+         witnessSection.hidden=true;
+       }
+     }
+     const peopleGrid=document.querySelector(".people-scroll .people-grid");
     if(peopleGrid){
       const groups=[{type:"born",label:"BUGÜN DOĞANLAR",fallback:"Bu tarihte dünyaya gelen kişiler henüz eklenmedi."},{type:"died",label:"VEFAT EDENLER",fallback:"Bu tarihte hayatını kaybeden kişiler henüz eklenmedi."}];
       peopleGrid.replaceChildren();
