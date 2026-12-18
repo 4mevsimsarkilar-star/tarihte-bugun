@@ -147,8 +147,10 @@ function renderEvents(){
 }
 function renderSources(){
  const form='<form class="admin-form" id="record-form" data-kind="sources"><input type="hidden" name="id"><label>Kurum / arşiv adı</label><input name="institution" required maxlength="180"><label>Belge veya sayfa başlığı</label><input name="source_title" maxlength="220"><label>Özgün kaynak bağlantısı</label><input name="source_url" type="url" required placeholder="https://…"><label>Arşiv / katalog numarası</label><input name="archive_identifier"><label>Editör notu</label><textarea name="notes"></textarea><button type="submit">Kaynağı kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button></form>';
- const list=state.sources.map(x=>'<article class="admin-card"><h3>'+esc(x.institution)+'</h3><p>'+esc(x.source_title||"Başlık belirtilmedi")+'</p><p><a href="'+esc(x.source_url)+'" target="_blank" rel="noopener">Kaynağı aç ↗</a></p><p>'+esc(x.archive_identifier||"Arşiv numarası yok")+'</p><div class="actions"><button data-edit="sources" data-id="'+x.id+'">Düzenle</button><button class="danger" data-delete="sources" data-id="'+x.id+'">Sil</button></div></article>').join("");
- shell("Kaynak kaydı ekle / düzenle",form,list);
+ const groups=new Map();
+ state.sources.forEach(x=>{const key=String(x.institution||"Diğer kaynaklar").trim();if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);});
+ const list=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],"tr")).map(([institution,items])=>'<article class="admin-card"><h3>'+esc(institution)+' <small>('+items.length+' kayıt)</small></h3><details><summary>Bu kuruma ait kaynak kayıtlarını göster</summary>'+items.map(x=>'<div class="admin-card"><p><strong>'+esc(x.source_title||"Başlık belirtilmedi")+'</strong></p><p><a href="'+esc(x.source_url)+'" target="_blank" rel="noopener">Kaynağı aç ↗</a></p><p>'+esc(x.archive_identifier||"Arşiv numarası yok")+'</p><div class="actions"><button data-edit="sources" data-id="'+x.id+'">Düzenle</button><button class="danger" data-delete="sources" data-id="'+x.id+'">Sil</button></div></div>').join("")+'</details></article>').join("");
+ shell("Kaynak kaydı ekle / düzenle • Kuruma göre gruplanmış görünüm",form,list);
 }
 
 function renderPeople(){
