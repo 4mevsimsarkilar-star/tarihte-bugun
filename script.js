@@ -40,7 +40,8 @@ function makeShareTools(title,description="",anchor=""){
  const wrap=document.createElement("div");wrap.className="share-actions share-dropdown";
  const trigger=document.createElement("button");trigger.type="button";trigger.className="share-link share-trigger";trigger.textContent="↗ Paylaş";trigger.setAttribute("aria-expanded","false");
  const menu=document.createElement("div");menu.className="share-menu";menu.hidden=true;
- const url=pageShareUrl(anchor),textContent=[title,description].filter(Boolean).join(" — ");
+ const cleanDescription=cleanShareText(description);
+ const url=pageShareUrl(anchor),textContent=[title,cleanDescription].filter(Boolean).join(" — ");
  const options=[
   ["WhatsApp","https://wa.me/?text="+encodeURIComponent(textContent+" "+url),"whatsapp"],
   ["Facebook","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url),"facebook"],
@@ -54,7 +55,7 @@ function makeShareTools(title,description="",anchor=""){
   if(kind==="facebook"){
    link.href="https://www.facebook.com/";
    link.addEventListener("click",async()=>{
-    const articleBody=cleanShareText(description);
+    const articleBody=cleanDescription;
     const shareText=[title,articleBody,url].filter(Boolean).join("\n\n");
     const copied=await copyShareText(shareText);
     link.textContent=copied?"Facebook ✓ Haber kopyalandı":"Facebook · Kopyalama izni gerekli";
@@ -65,7 +66,7 @@ function makeShareTools(title,description="",anchor=""){
   menu.append(link);
  });
  const native=document.createElement("button");native.type="button";native.className="share-menu-item";native.textContent="Diğer uygulamalar (NSosyal dahil)";
- native.addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title,text:description||title,url});}else{await navigator.clipboard.writeText(url);native.textContent="Bağlantı kopyalandı";}}catch(e){if(e?.name!=="AbortError"){} }});
+ native.addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title,text:cleanDescription||title,url});}else{await navigator.clipboard.writeText(url);native.textContent="Bağlantı kopyalandı";}}catch(e){if(e?.name!=="AbortError"){} }});
  menu.append(native);
  const copy=document.createElement("button");copy.type="button";copy.className="share-menu-item";copy.textContent="Bağlantıyı kopyala";
  copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);copy.textContent="Kopyalandı ✓";}catch{const input=document.createElement("textarea");input.value=url;document.body.append(input);input.select();try{document.execCommand("copy");copy.textContent="Kopyalandı ✓";}catch{copy.textContent="Kopyalanamadı";}input.remove();}setTimeout(()=>copy.textContent="Bağlantıyı kopyala",1600);});
