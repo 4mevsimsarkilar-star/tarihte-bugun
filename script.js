@@ -715,7 +715,16 @@ async function loadPublishedDate(dateValue){
           card.append(figure);
         }
         const linkedSources=(eventSourceMap.get(ev.id)||[])
-          .filter(sourceRecord=>!/(wikimedia|wikipedia)/i.test(sourceRecord.institution||""))
+          .filter(sourceRecord=>{
+            const institution=String(sourceRecord.institution||"");
+            const title=String(sourceRecord.source_title||"");
+            const notes=String(sourceRecord.notes||"");
+            if(/wikimedia|wikipedia/i.test(institution))return false;
+            // Genel arama formları ve sorgu sayfaları gerçek belge eşleşmesi değildir.
+            if(/katalog araması|katalog arama:|tutanak ve karar araması|gazete ve dergi araması|arama bağlantısıdır|formda aranacak ifade/i.test(title+" "+notes))return false;
+            if(/^(Library of Congress — resmî dijital koleksiyon|Europeana — Avrupa kültürel miras koleksiyonları)$/.test(institution))return false;
+            return true;
+          })
           .sort((a,b)=>{
             const rank=name=>["T.C. Cumhurbaşkanlığı Devlet Arşivleri Başkanlığı","Türk Tarih Kurumu Arşivi — katalog sonucu (otomatik aday)","Türk Tarih Kurumu Arşivi","Türkiye Büyük Millet Meclisi — Tutanak Arşivi","Millî Kütüphane — Süreli Yayınlar","Library of Congress — SRU katalog sonucu (otomatik aday)","Library of Congress — katalog sonucu (otomatik aday)","Library of Congress — resmî dijital koleksiyon","Europeana — Avrupa kültürel miras koleksiyonları"].indexOf(name);
             const ar=rank(a.institution),br=rank(b.institution);
