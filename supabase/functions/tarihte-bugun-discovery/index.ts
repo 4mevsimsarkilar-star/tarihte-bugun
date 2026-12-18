@@ -145,12 +145,15 @@ Deno.serve(async (req: Request) => {
     let openLibraryRecords = 0;
     let gdeltQueries = 0;
     let gdeltArticles = 0;
+    let tdvQueries = 0;
+    let tdvArticles = 0;
 
     const sourceCache = new Map<string, number>();
     const discoveredProviderDomains = new Set<string>();
     let newSourceProviders = 0;
     function classifyProvider(domain: string, institution: string) {
       const text = (domain + " " + institution).toLocaleLowerCase("en-US");
+      if (/islamansiklopedisi\.org\.tr|tdv isl[aâ]m ansiklopedisi/.test(text)) return { type: "reference", status: "observed" };
       if (/wikipedia|wikimedia/.test(text)) return { type: "reference", status: "observed" };
       if (/\.gov(?:\.|$)|\.gov\.tr$|\.mil(?:\.|$)|\.edu(?:\.|$)|\.edu\.tr$|\.int$|tbmm|tubitak|tusas|devlet arsiv|bakanlik|resmî|resmi/.test(text)) return { type: "official", status: "observed" };
       if (/archive|arsiv|library|kutuphane|kütüphane|loc\.gov|europeana|ndl\.go\.jp|archives\.gov/.test(text)) return { type: "archive", status: "observed" };
@@ -345,6 +348,84 @@ Deno.serve(async (req: Request) => {
       return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i")
         .toLocaleLowerCase("en-US").replace(/[^a-z0-9]+/g, " ").trim();
     }
+
+    async function searchTdvEncyclopedia(text: string, eventYear: number) {
+      if (tdvQueries >= 3) return [];
+      const stop = new Set(["tarih", "tarihi", "yilinda", "yilinda", "oldu", "olan", "icin", "bir", "the", "and", "from", "with", "after", "before", "when", "where"]);
+      const normalize = (value: string) => value.normalize("NFD")
+        .replace(/[\\u0300-\\u036f]/g, "").replace(/ı/g, "i")
+        .toLocaleLowerCase("en-US").replace(/[^a-z0-9]+/g, " ").trim();
+      const terms = [...new Set(normalize(text).split(" ").filter(w => w.length >= 4 && !/^\\d+$/.test(w) && !stop.has(w)))].slice(0, 5);
+      if (!terms.length) return [];
+      const query = "site:islamansiklopedisi.org.tr " + terms.join(" ");
+      const endpoint = "https://www.google.com/search?gbv=1&num=8&q=" + encodeURIComponent(query);
+      tdvQueries++;
+      try {
+        const response = await fetch(endpoint, {
+          headers: { accept: "text/html,application/xhtml+xml", "user-agent": "Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)" },
+          signal: AbortSignal.timeout(9000),
+        });
+        if (!response.ok) return [];
+        const html = await response.text();
+        const decode = (value: string) => value
+          .replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+          .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+          .replace(/&#(\\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
+          .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)))
+          .replace(/\\s+/g, " ").trim();
+        const results: any[] = [];
+        const anchors = html.match(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi) || [];
+        const seen = new Set<string>();
+        for (const anchor of anchors) {
+          if (!/<h3\\b/i.test(anchor)) continue;
+          const hrefMatch = /href="([^"]+)"/i.exec(anchor);
+          const titleMatch = /<h3\\b[^>]*>([\\s\\S]*?)<\\/h3>/i.exec(anchor);
+          if (!hrefMatch || !titleMatch) continue;
+          let target = decode(hrefMatch[1]);
+          if (target.startsWith("/url?")) {
+            const wrapped = new URL("https://www.google.com" + target);
+            target = wrapped.searchParams.get("q") || wrapped.searchParams.get("url") || "";
+          }
+          try {
+            const parsed = new URL(target);
+            if (parsed.protocol !== "https:" || parsed.hostname.replace(/^www\\./, "") !== "islamansiklopedisi.org.tr") continue;
+            if (parsed.pathname === "/" || /\\/(duyuru|kategori|arama|search)(\\/|$)/i.test(parsed.pathname)) continue;
+            parsed.hash = "";
+            parsed.search = "";
+            target = parsed.toString().replace(/\\/$/, "");
+          } catch { continue; }
+          if (seen.has(target)) continue;
+          const title = decode(titleMatch[1]).replace(/\\s*[-|–].*TDV.*$/i, "").trim();
+          if (!title) continue;
+          const titleNorm = normalize(title + " " + decode(anchor));
+          const titleMatches = terms.filter(term => normalize(title).split(" ").includes(term));
+          const allMatches = terms.filter(term => titleNorm.split(" ").includes(term));
+          const slugMatches = terms.filter(term => normalize(new URL(target).pathname).split(" ").includes(term));
+          const strongMatch = terms.length === 1
+            ? titleMatches.length === 1 && terms[0].length >= 6
+            : titleMatches.length >= 2 || (titleMatches.length >= 1 && (allMatches.length >= 2 || slugMatches.length >= 2));
+          if (!strongMatch) continue;
+          seen.add(target);
+          results.push({
+            institution: "TDV İslâm Ansiklopedisi — akademik başvuru kaynağı",
+            title: title.slice(0, 240),
+            url: target,
+            notes: [
+              "TDV İslâm Ansiklopedisi'nde konu başlığıyla eşleşen madde bağlantısıdır.",
+              "İlgili tarihî olay/kişi: " + text + (Number.isFinite(eventYear) ? " (" + eventYear + ")" : "") + ".",
+              "Akademik başvuru ve ikincil kaynak niteliğindedir; birincil tarihî belge veya tek başına kesin doğrulama yerine geçmez.",
+              "Madde metni kopyalanmamış, yalnızca başlık ve doğrudan bağlantı kaydedilmiştir."
+            ].join("\\n")
+          });
+          if (results.length >= 2) break;
+        }
+        tdvArticles += results.length;
+        return results;
+      } catch (_) {
+        return [];
+      }
+    }
+
     async function searchGdeltNews(text: string, eventYear: number) {
       const terms = archiveSearchTerms(text).slice(0, 3);
       if (terms.length < 2 || gdeltQueries >= 4) return [];
@@ -579,6 +660,8 @@ Deno.serve(async (req: Request) => {
         // Genel katalog arama sayfaları kanıt gibi eklenmez.
         const sourceRecords: any[] = [];
         const pageTitle = Array.isArray(item.pages) ? String(item.pages[0]?.title || "").replaceAll("_", " ").trim() : "";
+        const tdvRelevant = isTurkishHistoryText(text) || /islam|islâm|muslim|müslüman|osmanli|ottoman|selcuk|selçuk|halife|halifelik|vakif|vakıf|medrese|cami|tekke|tarikat|sultan|padişah|padi\u015fah/i.test(text);
+        if (tdvRelevant && tdvQueries < 3) sourceRecords.push(...await searchTdvEncyclopedia(pageTitle || text, eventYear));
         if (locQueries < 2) sourceRecords.push(...await searchLibraryOfCongress(pageTitle || text, eventYear));
         if (added < 4) {
           const extendedResults = await Promise.all([
@@ -834,6 +917,8 @@ Deno.serve(async (req: Request) => {
         source_providers_added: newSourceProviders,
         gdelt_news_queries: gdeltQueries,
         gdelt_news_articles_added: gdeltArticles,
+        tdv_encyclopedia_queries: tdvQueries,
+        tdv_encyclopedia_articles_added: tdvArticles,
         archive_catalogs: ["Devlet Arşivleri", "Türk Tarih Kurumu", "TBMM", "Millî Kütüphane", "Library of Congress", "Europeana"],
         library_of_congress_queries: locQueries,
         library_of_congress_catalog_records_retrieved: locCatalogRecordsRetrieved,
