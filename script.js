@@ -777,7 +777,7 @@ async function loadPublishedDate(dateValue){
       if(item){
         witnessSection.hidden=false;
         witnessTitle.textContent="O Günün Tanığı";
-        witnessDate.textContent=fmtDate;
+        witnessDate.textContent="GAZETE YAYIN TARİHİ • "+new Date((issue.issue_date||dateValue)+"T12:00:00").toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"});
         if(witnessStory){
           witnessStory.replaceChildren();
           const paragraph=document.createElement("p");
