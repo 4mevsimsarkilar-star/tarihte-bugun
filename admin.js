@@ -42,6 +42,31 @@ const withTimeout=(promise,label,ms=12000)=>Promise.race([
 const $=s=>document.querySelector(s), statusEl=$("#admin-status"), content=$("#admin-content"), workspace=$("#admin-workspace"), logout=$("#logout");
 const state={tab:"issues",selectedIssueId:null,issues:[],events:[],sources:[],people:[],submissions:[],profiles:[],visuals:[],eventSourceLinks:[],automationRuns:[],archiveItems:[],editorialContent:[],dailyContent:[],dailyDateFilter:"",user:null};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function attachAdminSearches(){
+ workspace.querySelectorAll(".admin-list").forEach(list=>{
+  if(list.dataset.searchReady==="1")return;
+  list.dataset.searchReady="1";
+  const wrap=document.createElement("div");wrap.className="admin-search";
+  const input=document.createElement("input");input.type="search";input.placeholder="Bu bölümde ara…";input.setAttribute("aria-label","Bu bölümde kayıt ara");
+  const hint=document.createElement("small");hint.className="admin-search-hint";hint.textContent="Başlık, kurum, tarih veya içerikte ara";
+  wrap.append(input,hint);list.parentNode.insertBefore(wrap,list);
+  const empty=document.createElement("div");empty.className="admin-empty admin-search-empty";empty.textContent="Aramanızla eşleşen kayıt bulunamadı.";empty.hidden=true;list.insertAdjacentElement("afterend",empty);
+  input.addEventListener("input",()=>{
+   const q=input.value.trim().toLocaleLowerCase("tr-TR").split(/\\s+/).filter(Boolean);
+   let shown=0;
+   Array.from(list.children).forEach(card=>{
+    const match=!q.length||q.every(term=>(card.textContent||"").toLocaleLowerCase("tr-TR").includes(term));
+    card.hidden=!match;if(match)shown++;
+    if(q.length&&match)card.querySelectorAll("details").forEach(detail=>{detail.open=true;});
+   });
+   empty.hidden=shown>0||!q.length;
+   hint.textContent=q.length?shown+" kayıt gösteriliyor":"Başlık, kurum, tarih veya içerikte ara";
+  });
+ });
+}
+const adminSearchObserver=new MutationObserver(()=>attachAdminSearches());
+adminSearchObserver.observe(workspace,{childList:true,subtree:true});
 const dateTR=v=>v?new Date(v+"T12:00:00").toLocaleDateString("tr-TR"): "Tarih yok";
 const eventYear=x=>{const m=String(x.body||"").match(/(?:MÖ\s*)?(\d{1,4})\s*yılında/i);return m?(String(x.body).match(/MÖ\s*\d{1,4}\s*yılında/i)?.[0]||m[1]):"Yıl ayrıca belirtilmemiş";};
 function say(msg,error=false){statusEl.textContent=msg;statusEl.style.borderLeftColor=error?"#a33225":"#783d2e";}
