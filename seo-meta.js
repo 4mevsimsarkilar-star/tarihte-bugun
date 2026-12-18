@@ -1,7 +1,7 @@
 (() => {
   const base = "https://4mevsimsarkilar-star.github.io/tarihte-bugun/";
   const date = new URLSearchParams(location.search).get("date");
-  const valid = /^\\d{4}-\\d{2}-\\d{2}$/.test(date || "");
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(date || "");
   let canonical = document.querySelector('link[rel="canonical"]');
   if (!canonical) { canonical = document.createElement("link"); canonical.rel = "canonical"; document.head.append(canonical); }
   canonical.href = valid ? base + "?date=" + date : base;
