@@ -216,7 +216,12 @@ function renderSpecialDays(){
 
 function renderArchive(){
  const form='<form class="admin-form" id="record-form" data-kind="archiveItems"><input type="hidden" name="id"><label>Bağlı günlük sayı</label><select name="issue_id">'+issueOptions()+'</select><label>Belge / görsel başlığı</label><input name="title" required maxlength="240"><label>Görsel adresi</label><input name="media_url" type="url" placeholder="https://…"><label>Özgün arşiv / eser sayfası</label><input name="origin_url" type="url" placeholder="https://…"><label>Lisans bilgisi</label><input name="license" placeholder="Public Domain / CC BY…"><label>Eser sahibi / atıf</label><input name="attribution" placeholder="Fotoğrafçı • Arşiv"><button type="submit">Arşiv kaydını kaydet</button><button type="button" class="light" id="reset-form">Yeni kayıt</button><p class="admin-note">Yalnızca kullanım hakkı ve kaynak sayfası kontrol edilmiş görselleri ekleyin.</p></form>';
- const list=state.archiveItems.map(x=>'<article class="admin-card"><h3>'+esc(x.title)+'</h3><p>'+esc(x.attribution||"Atıf belirtilmemiş")+' • '+esc(x.license||"Lisans belirtilmemiş")+'</p>'+(x.media_url?'<p><a href="'+esc(x.media_url)+'" target="_blank" rel="noopener">Görseli aç ↗</a></p>':'')+(x.origin_url?'<p><a href="'+esc(x.origin_url)+'" target="_blank" rel="noopener">Arşiv kaynağını aç ↗</a></p>':'')+'<div class="actions"><button data-edit="archiveItems" data-id="'+x.id+'">Düzenle</button><button class="danger" data-delete="archiveItems" data-id="'+x.id+'">Sil</button></div></article>').join("");
+ const list=state.archiveItems.map(x=>{
+  const issue=state.issues.find(item=>String(item.id)===String(x.issue_id));
+  const publicationDate=issue?.issue_date?dateTR(issue.issue_date):"Sayıya yayın tarihi bağlanmamış";
+  const publicationStatus=issue?.status==="published"?"Yayında":issue?.status==="archived"?"Arşivlenmiş":"Taslak / yayınlanmamış";
+  return '<article class="admin-card"><h3>'+esc(x.title)+'</h3><p><strong>Gazete yayın tarihi:</strong> '+esc(publicationDate)+' • '+esc(publicationStatus)+'</p><p>'+esc(x.attribution||"Atıf belirtilmemiş")+' • '+esc(x.license||"Lisans belirtilmemiş")+'</p>'+(x.media_url?'<p><a href="'+esc(x.media_url)+'" target="_blank" rel="noopener">Görseli aç ↗</a></p>':'')+(x.origin_url?'<p><a href="'+esc(x.origin_url)+'" target="_blank" rel="noopener">Arşiv kaynağını aç ↗</a></p>':'')+'<div class="actions"><button data-edit="archiveItems" data-id="'+x.id+'">Düzenle</button><button class="danger" data-delete="archiveItems" data-id="'+x.id+'">Sil</button></div></article>';
+ }).join("");
  shell("O Günün Tanığı • Arşiv belgeleri",form,list);
 }
 function renderEditorial(){
