@@ -552,7 +552,7 @@ async function loadPublishedDate(dateValue){
             id:"tr-onthisday-"+dateValue.slice(5)+"-"+year+"-"+index,
             event_date:dateValue,
             country_scope:isTurkishEvent(text+" "+pageTitle)?"turkiye":"world",
-            headline:text.length>180?text.slice(0,177)+"…":text,
+            headline:text,
             body:year+" yılında: "+text+"\n\nTürkçe tarih kaynağından alınan kayıttır.",
             category:"Türkçe tarih arşivi",
             verification_status:"source_pending",
