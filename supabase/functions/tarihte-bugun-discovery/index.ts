@@ -575,7 +575,9 @@ Deno.serve(async (req: Request) => {
 
         const scopeText = text.toLocaleLowerCase("tr-TR");
         const countryScope = isTurkishHistoryText(text) ? "turkiye" : "world";
-        const sourceRecords = discoveryLinks(text, eventYear, countryScope === "turkiye");
+        // Yalnızca API'den gerçek katalog/haber kaydı dönen kaynakları ilişkilendir.
+        // Genel katalog arama sayfaları kanıt gibi eklenmez.
+        const sourceRecords: any[] = [];
         const pageTitle = Array.isArray(item.pages) ? String(item.pages[0]?.title || "").replaceAll("_", " ").trim() : "";
         if (locQueries < 2) sourceRecords.push(...await searchLibraryOfCongress(pageTitle || text, eventYear));
         if (added < 4) {
