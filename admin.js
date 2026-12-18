@@ -117,7 +117,7 @@ async function guard(){
   state.user=user;state.role=assignedRole;state.isPrimaryAdmin=user.id===PRIMARY_ADMIN_ID;
   const ownProfile=await supabase.from("member_profiles").select("nickname").eq("user_id",user.id).maybeSingle();
   state.nickname=ownProfile.data?.nickname||user.user_metadata?.nickname||user.email?.split("@")[0]||"Yetkili";
-  const identity=$("#admin-identity");if(identity){identity.hidden=false;identity.textContent="Kullanan: "+state.nickname;}
+  const identity=$("#admin-identity");if(identity){identity.hidden=false;identity.textContent="Kullanan: "+state.nickname;}const liveBox=$("#admin-live-presence");if(liveBox)liveBox.hidden=!state.isPrimaryAdmin;
   applyRoleTabs();
   say(PANEL_ROLE_LABELS[assignedRole]+" yetkisi doğrulandı: "+state.nickname);
   content.hidden=false;logout.hidden=false;
