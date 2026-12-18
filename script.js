@@ -725,19 +725,14 @@ async function loadPublishedDate(dateValue){
         witnessSection.hidden=false;
         witnessTitle.textContent="O Günün Tanığı";
         witnessDate.textContent=fmtDate;
-        const linkedEvent=events.find(event=>String(event.id)===String(item.event_id));
         if(witnessStory){
           witnessStory.replaceChildren();
-          if(linkedEvent){
-            const heading=document.createElement("h3");
-            heading.textContent=linkedEvent.headline||"";
-            const paragraph=document.createElement("p");
-            paragraph.textContent=(linkedEvent.body||"").split(/\n\nBu olay otomatik takvim akışında/)[0];
-            witnessStory.append(heading,paragraph);
-            witnessStory.hidden=false;
-          }else{
-            witnessStory.hidden=true;
-          }
+          const paragraph=document.createElement("p");
+          paragraph.textContent=String(item.title||"").toLowerCase().includes("turkey cia map")
+            ?"Türkiye'nin coğrafi konumunu ve sınırlarını gösteren tarihî harita."
+            :"Bu tarihî görsel, ait olduğu arşiv belgesini göstermektedir.";
+          witnessStory.append(paragraph);
+          witnessStory.hidden=false;
         }
         if(item.media_url){
           const image=document.createElement("img");
