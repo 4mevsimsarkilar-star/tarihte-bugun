@@ -439,7 +439,7 @@ async function loadPublishedDate(dateValue){
     const [eventResult,peopleResult,archiveResult,readerResult,memberVisualResult,editorialResult,periodHistoryResult,dailyContentResult,specialDayResult]=await Promise.all([
       db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).eq("is_published",true).order("created_at",{ascending:true}),
       db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name"),
-      issue ? db.from("archive_items").select("id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null}),
+      issue ? db.from("archive_items").select("id,event_id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null}),
       db.from("reader_submissions").select("id,nickname,title,body,category,created_at,user_id").eq("status","approved").order("created_at",{ascending:false}),
       db.from("member_visual_submissions").select("id,user_id,visual_type,image_path,display_name,caption,created_at").eq("status","approved").order("created_at",{ascending:false}),
       db.from("newspaper_content").select("id,section_key,title,body,source_url").eq("status","published").order("published_at",{ascending:false}),
@@ -712,60 +712,80 @@ async function loadPublishedDate(dateValue){
       requestAnimationFrame(ticker);
     }
     const witnessSection=document.querySelector(".witness");
-     const witness=document.querySelector(".witness-archive");
-     const witnessTitle=document.getElementById("witness-title");
-     const witnessDate=document.getElementById("witness-date");
-     const witnessRecord=document.querySelector(".witness-record");
-     const item=archiveItems[0];
-     if(witnessSection&&witness&&witnessTitle&&witnessDate&&witnessRecord){
-       witness.replaceChildren();
-       witnessRecord.replaceChildren();
-       if(item){
-         witnessSection.hidden=false;
-         witnessTitle.textContent=item.title||"O Günün Tanığı";
-         witnessDate.textContent=fmtDate;
-         if(item.media_url){
-           const image=document.createElement("img");
-           image.className="archive-real-image";
-           image.src=item.media_url;
-           image.alt=item.title||"Tarihî arşiv belgesi";
-           image.loading="eager";
-           image.decoding="async";
-           image.onerror=()=>{
-             const fileName=item.origin_url?.includes("/wiki/File:")?decodeURIComponent((item.origin_url.split("/wiki/File:")[1]||"").split("#")[0]):"";
-             if(fileName&&!image.dataset.fallback){
-               image.dataset.fallback="1";
-               image.src="https://commons.wikimedia.org/wiki/Special:Redirect/file/"+encodeURIComponent(fileName);
-             }else{
-               image.remove();
-               const note=document.createElement("p");
-               note.className="archive-image-note";
-               note.textContent="Belge görseli şu anda kaynağından yüklenemiyor.";
-               witness.append(note);
-             }
-           };
-           witness.append(image);
-         }
-         if(item.origin_url){
-           const link=document.createElement("a");
-           link.className="archive-image-note";
-           link.href=item.origin_url;
-           link.target="_blank";
-           link.rel="noopener noreferrer";
-           link.textContent="Özgün arşiv kaynağını aç ↗";
-           witness.append(link);
-         }
-         const label=document.createElement("span");label.className="record-label";label.textContent="ARŞİV KÜNYESİ";witnessRecord.append(label);
-         for(const [name,value] of [["Gazete tarihi",fmtDate],["Belge / fotoğraf",item.title],["Eser sahibi / katkı",item.attribution],["Hak bilgisi",item.license]]){
-           if(!value)continue;
-           const p=document.createElement("p"),strong=document.createElement("strong");
-           strong.textContent=name+": ";p.append(strong,document.createTextNode(value));witnessRecord.append(p);
-         }
-         witnessRecord.hidden=false;
-       }else{
-         witnessSection.hidden=true;
-       }
-     }
+    const witness=document.querySelector(".witness-archive");
+    const witnessTitle=document.getElementById("witness-title");
+    const witnessDate=document.getElementById("witness-date");
+    const witnessRecord=document.querySelector(".witness-record");
+    const witnessStory=document.querySelector(".witness-story");
+    const item=archiveItems[0];
+    if(witnessSection&&witness&&witnessTitle&&witnessDate&&witnessRecord){
+      witness.replaceChildren();
+      witnessRecord.replaceChildren();
+      if(item){
+        witnessSection.hidden=false;
+        witnessTitle.textContent="O Günün Tanığı";
+        witnessDate.textContent=fmtDate;
+        const linkedEvent=events.find(event=>String(event.id)===String(item.event_id));
+        if(witnessStory){
+          witnessStory.replaceChildren();
+          if(linkedEvent){
+            const heading=document.createElement("h3");
+            heading.textContent=linkedEvent.headline||"";
+            const paragraph=document.createElement("p");
+            paragraph.textContent=(linkedEvent.body||"").split(/\\n\\nBu olay otomatik takvim akışında/)[0];
+            witnessStory.append(heading,paragraph);
+            witnessStory.hidden=false;
+          }else{
+            witnessStory.hidden=true;
+          }
+        }
+        if(item.media_url){
+          const image=document.createElement("img");
+          image.className="archive-real-image";
+          image.src=item.media_url;
+          image.alt=item.title||"Tarihî arşiv belgesi";
+          image.loading="eager";
+          image.decoding="async";
+          image.onerror=()=>{
+            const fileName=item.origin_url?.includes("/wiki/File:")?decodeURIComponent((item.origin_url.split("/wiki/File:")[1]||"").split("#")[0]):"";
+            if(fileName&&!image.dataset.fallback){
+              image.dataset.fallback="1";
+              image.src="https://commons.wikimedia.org/wiki/Special:Redirect/file/"+encodeURIComponent(fileName);
+            }else{
+              image.remove();
+              const note=document.createElement("p");
+              note.className="archive-image-note";
+              note.textContent="Belge görseli şu anda kaynağından yüklenemiyor.";
+              witness.append(note);
+            }
+          };
+          witness.append(image);
+        }
+        if(item.origin_url){
+          const link=document.createElement("a");
+          link.className="archive-image-note";
+          link.href=item.origin_url;
+          link.target="_blank";
+          link.rel="noopener noreferrer";
+          link.textContent="Özgün arşiv kaynağını aç ↗";
+          witness.append(link);
+        }
+        const label=document.createElement("span");
+        label.className="record-label";
+        label.textContent="ARŞİV KÜNYESİ";
+        witnessRecord.append(label);
+        for(const [name,value] of [["Belge / fotoğraf",item.title],["Eser sahibi / katkı",item.attribution],["Hak bilgisi",item.license]]){
+          if(!value)continue;
+          const p=document.createElement("p"),strong=document.createElement("strong");
+          strong.textContent=name+": ";
+          p.append(strong,document.createTextNode(value));
+          witnessRecord.append(p);
+        }
+        witnessRecord.hidden=false;
+      }else{
+        witnessSection.hidden=true;
+      }
+    }
      const peopleGrid=document.querySelector(".people-scroll .people-grid");
     if(peopleGrid){
       const groups=[{type:"born",label:"BUGÜN DOĞANLAR",fallback:"Bu tarihte dünyaya gelen kişiler henüz eklenmedi."},{type:"died",label:"VEFAT EDENLER",fallback:"Bu tarihte hayatını kaybeden kişiler henüz eklenmedi."}];
