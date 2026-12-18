@@ -99,15 +99,15 @@ async function guard(){
  }
 }
 async function refresh(){
- const canReadMemberRecords=state.role==="admin";
+ const canReadMemberRecords=state.role==="admin",canReadContributions=state.role==="admin"||state.role==="viewer";
  const jobs=await Promise.all([
   supabase.from("issues").select("*").order("issue_date",{ascending:false}),
   supabase.from("historical_events").select("*").order("event_date",{ascending:false}).limit(500),
   supabase.from("sources").select("*").order("created_at",{ascending:false}).limit(1000),
   supabase.from("historical_people").select("*").order("event_date",{ascending:false}).limit(500),
-  canReadMemberRecords?supabase.from("reader_submissions").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
+  canReadContributions?supabase.from("reader_submissions").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
   canReadMemberRecords?supabase.from("member_profiles").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
-  canReadMemberRecords?supabase.from("member_visual_submissions").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
+  canReadContributions?supabase.from("member_visual_submissions").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
   supabase.from("event_sources").select("*"),
   state.role==="editor"?Promise.resolve({data:[],error:null}):supabase.from("automation_runs").select("*").order("started_at",{ascending:false}).limit(10),
   supabase.from("archive_items").select("*").order("created_at",{ascending:false}),
@@ -128,7 +128,7 @@ async function refresh(){
 function tabs(){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));}
 function applyRoleTabs(){
  const editorTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","slice"]);
- const viewerTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","automation","promotion","slice"]);
+ const viewerTabs=new Set(["issues","sources","people","dailyContent","specialDays","submissions","visuals","archive","editorial","automation","promotion","slice"]);
  document.querySelectorAll("[data-tab]").forEach(button=>{const key=button.dataset.tab;button.hidden=state.role==="editor"?!editorTabs.has(key):state.role==="viewer"?!viewerTabs.has(key):false;});
  const analyticsLink=document.querySelector(".admin-analytics-link");if(analyticsLink)analyticsLink.hidden=state.role==="editor";
 }
