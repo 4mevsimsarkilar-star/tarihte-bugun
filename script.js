@@ -501,7 +501,7 @@ async function loadPublishedDate(dateValue){
       });
       if(worldResponse.ok){
         const worldFeed=await worldResponse.json();
-        const worldItems=[]; // İngilizce ham kayıtlar Türkçe gazete akışına alınmaz.
+        const worldItems=Array.isArray(worldFeed.events)?worldFeed.events.slice(0,30):[];
         worldItems.forEach((item,index)=>{
           const text=String(item.text||"").trim();
           const year=Number(item.year);
