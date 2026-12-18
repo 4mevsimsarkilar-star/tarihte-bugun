@@ -350,7 +350,7 @@ Deno.serve(async (req: Request) => {
     }
 
     async function searchTdvEncyclopedia(text: string, eventYear: number) {
-      if (tdvQueries >= 3) return [];
+      if (tdvQueries >= 5) return [];
       const stop = new Set(["tarih", "tarihi", "yilinda", "yilinda", "oldu", "olan", "icin", "bir", "the", "and", "from", "with", "after", "before", "when", "where"]);
       const normalize = (value: string) => value.normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i")
@@ -661,7 +661,7 @@ Deno.serve(async (req: Request) => {
         const sourceRecords: any[] = [];
         const pageTitle = Array.isArray(item.pages) ? String(item.pages[0]?.title || "").replaceAll("_", " ").trim() : "";
         const tdvRelevant = isTurkishHistoryText(text) || /islam|islâm|muslim|müslüman|osmanli|ottoman|selcuk|selçuk|halife|halifelik|vakif|vakıf|medrese|cami|tekke|tarikat|sultan|padişah|padi\u015fah/i.test(text);
-        if (tdvRelevant && tdvQueries < 3) sourceRecords.push(...await searchTdvEncyclopedia(pageTitle || text, eventYear));
+        if (tdvRelevant && tdvQueries < 5) sourceRecords.push(...await searchTdvEncyclopedia(pageTitle || text, eventYear));
         if (locQueries < 2) sourceRecords.push(...await searchLibraryOfCongress(pageTitle || text, eventYear));
         if (added < 4) {
           const extendedResults = await Promise.all([
@@ -738,7 +738,9 @@ Deno.serve(async (req: Request) => {
           const description = year + (recordType === "born" ? " yılında doğdu. " : " yılında vefat etti. ") + detail;
           const isTurkishPerson = /(türkiye|türk|osmanlı|atatürk|ankara|istanbul)/i.test(personName + " " + detail);
           const links = discoveryLinks(personName + " " + detail, year, isTurkishPerson);
-          const primarySource = (isTurkishPerson ? links.find(x => x.institution === "Türk Tarih Kurumu Arşivi") : null)
+          const tdvPersonRecords = await searchTdvEncyclopedia(personName, year);
+          const primarySource = tdvPersonRecords[0]
+            || (isTurkishPerson ? links.find(x => x.institution === "Türk Tarih Kurumu Arşivi") : null)
             || links.find(x => x.institution === "Library of Congress — resmî dijital koleksiyon")
             || links[0];
           const sourceId = await getSource(
