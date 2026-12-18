@@ -145,9 +145,52 @@ Deno.serve(async (req: Request) => {
     let openLibraryRecords = 0;
 
     const sourceCache = new Map<string, number>();
+    const discoveredProviderDomains = new Set<string>();
+    let newSourceProviders = 0;
+    function classifyProvider(domain: string, institution: string) {
+      const text = (domain + " " + institution).toLocaleLowerCase("en-US");
+      if (/wikipedia|wikimedia/.test(text)) return { type: "reference", status: "observed" };
+      if (/\.gov(?:\.|$)|\.gov\.tr$|\.mil(?:\.|$)|\.edu(?:\.|$)|\.edu\.tr$|\.int$|tbmm|tubitak|tusas|devlet arsiv|bakanlik|resmî|resmi/.test(text)) return { type: "official", status: "observed" };
+      if (/archive|arsiv|library|kutuphane|kütüphane|loc\.gov|europeana|ndl\.go\.jp|archives\.gov/.test(text)) return { type: "archive", status: "observed" };
+      if (/aa\.com\.tr|reuters|apnews|bbc\.|dawn\.com|guardian|nytimes|hurriyet|milliyet|sabah\.com|trthaber/.test(text)) return { type: "news", status: "observed" };
+      if (/openlibrary|google\.com|books\.googleapis|catalog|katalog/.test(text)) return { type: "catalog", status: "observed" };
+      return { type: "unknown", status: "candidate" };
+    }
+    async function registerSourceProvider(sourceUrl: string, institution: string) {
+      let parsed: URL;
+      try { parsed = new URL(sourceUrl); } catch { return; }
+      if (parsed.protocol !== "https:" || !parsed.hostname) return;
+      const domain = parsed.hostname.toLowerCase().replace(/^www\./, "");
+      if (!/^(?=.{4,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(domain) ||
+          domain.includes("..") || /(^|\.)(bit\.ly|tinyurl\.com|t\.co|goo\.gl|facebook\.com|instagram\.com|x\.com|twitter\.com)$/.test(domain)) return;
+      const classification = classifyProvider(domain, institution);
+      const { data: existing, error: lookupError } = await db.from("source_providers")
+        .select("id,discovery_count,discovery_status").eq("domain", domain).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (existing) {
+        const { error } = await db.from("source_providers").update({
+          institution,
+          last_seen_at: new Date().toISOString(),
+          discovery_count: Number(existing.discovery_count || 0) + 1,
+          provider_type: classification.type,
+          discovery_status: existing.discovery_status === "seeded" ? "seeded" : classification.status,
+        }).eq("id", existing.id);
+        if (error) throw error;
+      } else {
+        const { error } = await db.from("source_providers").insert({
+          domain, institution, provider_type: classification.type,
+          discovery_status: classification.status,
+          discovered_from: "automatic_source_url",
+        });
+        if (error && error.code !== "23505") throw error;
+        if (!error) newSourceProviders++;
+      }
+      discoveredProviderDomains.add(domain);
+    }
     async function getSource(institution: string, title: string, sourceUrl: string, notes: string, archiveIdentifier?: string | null) {
       const cached = sourceCache.get(sourceUrl);
       if (cached) return cached;
+      await registerSourceProvider(sourceUrl, institution);
       const sourceRow: Record<string, unknown> = { institution, source_title: title, source_url: sourceUrl, notes, accessed_at: new Date().toISOString() };
       if (archiveIdentifier) sourceRow.archive_identifier = archiveIdentifier;
       const { data: saved, error } = await db.from("sources")
@@ -710,7 +753,7 @@ Deno.serve(async (req: Request) => {
         events_found: found,
         events_added: added,
         people_found: peopleFound,
-        message: "Otomatik takvim keşfinden " + added + " yeni olay ve " + peopleAdded + " kişi kaydı. Resmî arşiv/kütüphane katalog bağlantıları iliştirildi; " + locQueries + " Library of Congress SRU katalog sorgusu çalıştırıldı; " + locCatalogRecordsRetrieved + " gerçek katalog kaydı ve katalog üstverisi alındı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " katalog kaydı; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kitap künyesi; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " katalog kaydı. LOC boş sonuç: " + locEmptyResults + ", HTTP/erişim hatası: " + locHttpFailures + ", geçersiz URL: " + locInvalidUrls + (locLastError ? ", son hata: " + locLastError : "") + ". Arşiv görseli: " + archiveAdded + ". Kaynak bağlantıları haber kartlarına eklendi; " + publicationEventIds.length + " keşif haberi otomatik yayımlandı. Doğrulama durumu ayrıca korunur.",
+        message: "Otomatik takvim keşfinden " + added + " yeni olay ve " + peopleAdded + " kişi kaydı. Resmî arşiv/kütüphane katalog bağlantıları iliştirildi; " + locQueries + " Library of Congress SRU katalog sorgusu çalıştırıldı; " + locCatalogRecordsRetrieved + " gerçek katalog kaydı ve katalog üstverisi alındı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " katalog kaydı; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kitap künyesi; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " katalog kaydı. LOC boş sonuç: " + locEmptyResults + ", HTTP/erişim hatası: " + locHttpFailures + ", geçersiz URL: " + locInvalidUrls + (locLastError ? ", son hata: " + locLastError : "") + ". Arşiv görseli: " + archiveAdded + ". Kaynak bağlantıları haber kartlarına eklendi; " + publicationEventIds.length + " keşif haberi otomatik yayımlandı. Kaynak sağlayıcı havuzu: " + discoveredProviderDomains.size + " alan adı görüldü, " + newSourceProviders + " yeni sağlayıcı kaydedildi. Yeni sağlayıcılar otomatik olarak aday/kurum türüyle sınıflandırılır; Wikipedia/Wikimedia yalnızca referans keşfi olarak işaretlenir. Doğrulama durumu ayrıca korunur.",
         finished_at: new Date().toISOString(),
       }).eq("id", run.id);
 
@@ -732,6 +775,8 @@ Deno.serve(async (req: Request) => {
         issue_id: issueId,
         publication: "auto_published",
         published_events: publicationEventIds.length,
+        source_provider_domains_seen: discoveredProviderDomains.size,
+        source_providers_added: newSourceProviders,
         archive_catalogs: ["Devlet Arşivleri", "Türk Tarih Kurumu", "TBMM", "Millî Kütüphane", "Library of Congress", "Europeana"],
         library_of_congress_queries: locQueries,
         library_of_congress_catalog_records_retrieved: locCatalogRecordsRetrieved,
