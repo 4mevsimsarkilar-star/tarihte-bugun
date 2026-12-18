@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const signupConfirmation=new URLSearchParams(location.hash.replace(/^#/, "")).get("type")==="signup";
 const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
-const status=document.getElementById("member-status");const adminAccess=document.getElementById("member-admin-access");if(adminAccess){adminAccess.hidden=true;adminAccess.style.display="none";}let currentUser=null,currentProfile=null,currentRole="member";
+const status=document.getElementById("member-status");const adminAccess=document.getElementById("member-admin-access");if(adminAccess){adminAccess.hidden=true;adminAccess.style.display="none";}let currentUser=null,currentProfile=null,currentRole="member",mySubmissionRows=[],myChangeRequests=[];
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const statusLabel=value=>value==="approved"?"Onaylandı":value==="rejected"?"Reddedildi":"İletildi";
 async function loadMyVisuals(){
@@ -57,6 +57,94 @@ async function sendVisual(type,file,caption,statusNode,button){
   await loadMyVisuals();
  }finally{button.disabled=false;}
 }
+function requestStateFor(submissionId){
+ return myChangeRequests.find(x=>x.submission_id===submissionId&&x.status==="pending")
+  ||myChangeRequests.find(x=>x.submission_id===submissionId)
+  ||null;
+}
+function requestStateText(request){
+ if(!request)return "";
+ const type=request.request_type==="delete"?"Silme":"Düzenleme";
+ const state=request.status==="approved"?"Onaylandı":request.status==="rejected"?"Reddedildi":"İletildi";
+ return type+" talebi: "+state;
+}
+function renderMySubmissions(){
+ const box=document.getElementById("my-submissions");
+ if(!box)return;
+ if(!mySubmissionRows.length){box.textContent="Henüz hesabınızla ilişkilendirilmiş bir gönderiniz yok.";return;}
+ box.innerHTML=mySubmissionRows.map(x=>{
+  const req=requestStateFor(x.id),pending=req?.status==="pending";
+  return '<article class="member-submission"><button type="button" class="member-post-open" data-open-submission="'+x.id+'" style="border:0;background:transparent;color:#783d2e;text-align:left;padding:0;font:700 20px Georgia;cursor:pointer">'+esc(x.title)+'</button><p>'+esc(x.category||"Okur katkısı")+' • '+new Date(x.created_at).toLocaleDateString("tr-TR")+' • '+statusLabel(x.status)+'</p>'+(req?'<p class="member-status">'+esc(requestStateText(req))+'</p>':'')+(pending?'<p class="member-status">Yeni bir talep göndermek için önce mevcut talebin sonuçlanmasını bekleyin.</p>':'')+'</article>';
+ }).join("");
+}
+let activeSubmission=null;
+function openMemberSubmission(id){
+ const item=mySubmissionRows.find(x=>Number(x.id)===Number(id));if(!item)return;
+ activeSubmission=item;
+ const dialog=document.getElementById("member-post-dialog"),req=requestStateFor(item.id),pending=req?.status==="pending";
+ document.getElementById("member-post-title").textContent=item.title;
+ document.getElementById("member-post-meta").textContent=(item.category||"Okur katkısı")+" • "+new Date(item.created_at).toLocaleDateString("tr-TR")+" • "+statusLabel(item.status);
+ document.getElementById("member-post-full").textContent=item.body||"";
+ document.getElementById("member-post-request-state").textContent=req?requestStateText(req):"";
+ document.getElementById("member-post-actions").hidden=item.status!=="approved"||pending;
+ document.getElementById("member-post-edit").hidden=true;
+ document.getElementById("member-post-full").hidden=false;
+ dialog.showModal();
+}
+document.getElementById("my-submissions").addEventListener("click",e=>{
+ const button=e.target.closest("[data-open-submission]");if(button)openMemberSubmission(button.dataset.openSubmission);
+});
+document.getElementById("member-post-close").addEventListener("click",()=>document.getElementById("member-post-dialog").close());
+document.getElementById("member-post-edit-button").addEventListener("click",()=>{
+ if(!activeSubmission)return;
+ if(!confirm("Düzenleme ekranını açmak istediğinizden emin misiniz? Yayımlanmış yazınız, yönetici onaylamadan değişmeyecek."))return;
+ document.getElementById("member-post-edit-title").value=activeSubmission.title||"";
+ document.getElementById("member-post-edit-category").value=activeSubmission.category||"";
+ document.getElementById("member-post-edit-body").value=activeSubmission.body||"";
+ document.getElementById("member-post-full").hidden=true;
+ document.getElementById("member-post-edit").hidden=false;
+ document.getElementById("member-post-actions").hidden=true;
+ document.getElementById("member-post-edit-count").textContent=(activeSubmission.body||"").length.toLocaleString("tr-TR")+" karakter";
+});
+document.getElementById("member-post-edit-body").addEventListener("input",e=>{
+ document.getElementById("member-post-edit-count").textContent=e.target.value.length.toLocaleString("tr-TR")+" karakter";
+});
+document.getElementById("member-post-cancel-edit").addEventListener("click",()=>{
+ document.getElementById("member-post-edit").hidden=true;
+ document.getElementById("member-post-full").hidden=false;
+ document.getElementById("member-post-actions").hidden=false;
+});
+document.getElementById("member-post-save-edit").addEventListener("click",async()=>{
+ if(!activeSubmission||!currentUser)return;
+ const title=document.getElementById("member-post-edit-title").value.trim();
+ const category=document.getElementById("member-post-edit-category").value.trim();
+ const body=document.getElementById("member-post-edit-body").value.trim();
+ const out=document.getElementById("member-post-request-state"),button=document.getElementById("member-post-save-edit");
+ if(title.length<3||title.length>160||body.length<20){out.textContent="Başlık 3–160, yazı en az 20 karakter olmalı.";return;}
+ if(!confirm("Düzenleme talebinizi yönetici onayına göndermek istediğinizden emin misiniz? Onay verilene kadar gazetede mevcut yazınız yayımlanmaya devam edecek."))return;
+ button.disabled=true;button.textContent="Gönderiliyor…";
+ try{
+  const {data,error}=await db.from("reader_submission_change_requests").insert({submission_id:activeSubmission.id,user_id:currentUser.id,request_type:"edit",proposed_title:title,proposed_body:body,proposed_category:category||null,status:"pending"}).select("*").single();
+  if(error)throw error;
+  myChangeRequests.unshift(data);out.textContent="Düzenleme talebi iletildi. Yönetici onaylayana kadar eski yazınız gazetede kalacak.";
+  document.getElementById("member-post-edit").hidden=true;document.getElementById("member-post-full").hidden=false;
+  document.getElementById("member-post-actions").hidden=true;renderMySubmissions();
+ }catch(err){out.textContent="Düzenleme talebi gönderilemedi: "+(err?.message||"Beklenmeyen hata");}
+ finally{button.disabled=false;button.textContent="Düzenleme talebini gönder";}
+});
+document.getElementById("member-post-delete-button").addEventListener("click",async()=>{
+ if(!activeSubmission||!currentUser)return;
+ if(!confirm("Bu yazıyı silmek istediğinizden emin misiniz? Silme talebiniz yönetici onayına gönderilecek; onay verilene kadar yazınız gazetede kalacak."))return;
+ const button=document.getElementById("member-post-delete-button"),out=document.getElementById("member-post-request-state");
+ button.disabled=true;button.textContent="Gönderiliyor…";
+ try{
+  const {data,error}=await db.from("reader_submission_change_requests").insert({submission_id:activeSubmission.id,user_id:currentUser.id,request_type:"delete",status:"pending"}).select("*").single();
+  if(error)throw error;
+  myChangeRequests.unshift(data);out.textContent="Silme talebi iletildi. Yönetici onaylayana kadar yazınız gazetede kalacak.";
+  document.getElementById("member-post-actions").hidden=true;renderMySubmissions();
+ }catch(err){out.textContent="Silme talebi gönderilemedi: "+(err?.message||"Beklenmeyen hata");}
+ finally{button.disabled=false;button.textContent="Silme talebi gönder";}
+});
 async function load(){
  if(new URLSearchParams(location.search).get("after_confirmation")==="login"||signupConfirmation){await db.auth.signOut();location.replace("auth.html?confirmed=1");return;}
  const {data:{user},error}=await db.auth.getUser();
@@ -81,11 +169,14 @@ async function load(){
   const adminButton=document.getElementById("member-admin-button");if(adminButton){adminButton.hidden=false;adminButton.style.display="inline-block";}
   document.getElementById("member-admin-role-label").textContent="Yönetim paneli yetkiniz: "+roleLabels[currentRole]+". Yetkili olduğunuz alanlara buradan erişebilirsiniz.";
  }else if(adminAccess){adminAccess.hidden=true;adminAccess.style.display="none";const adminButton=document.getElementById("member-admin-button");if(adminButton){adminButton.hidden=true;adminButton.style.display="none";}}
- const {data:rows,error:rowsError}=await db.from("reader_submissions").select("id,title,category,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
+ const {data:rows,error:rowsError}=await db.from("reader_submissions").select("*").eq("user_id",user.id).order("created_at",{ascending:false});
  const box=document.getElementById("my-submissions");
  if(rowsError){box.textContent="Gönderiler yüklenemedi: "+rowsError.message;return;}
- if(!rows?.length){box.textContent="Henüz hesabınızla ilişkilendirilmiş bir gönderiniz yok.";}
- else box.innerHTML=rows.map(x=>'<article class="member-submission"><h3>'+esc(x.title)+'</h3><p>'+esc(x.category||"Okur katkısı")+' • '+new Date(x.created_at).toLocaleDateString("tr-TR")+' • '+(x.status==="approved"?"Onaylandı":x.status==="rejected"?"Reddedildi":"İletildi")+'</p></article>').join("");
+ mySubmissionRows=rows||[];
+ const {data:changeRows,error:changeError}=await db.from("reader_submission_change_requests").select("*").eq("user_id",user.id).order("created_at",{ascending:false});
+ myChangeRequests=changeError?[]:(changeRows||[]);
+ if(changeError)console.warn("Yazı değişiklik talepleri okunamadı:",changeError.message);
+ renderMySubmissions();
  await loadMyVisuals();
  status.textContent="Hoş geldiniz. Üye hesabınız açık.";
 }
