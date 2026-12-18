@@ -696,7 +696,6 @@ async function loadPublishedDate(dateValue){
         const p=document.createElement("p");p.textContent="Doğrulanmış olaylar yayımlandığında burada görünecek.";
         holder.append(title,p);continue;
       }
-      if(scope==="turkiye"&&records.some(ev=>ev.chronology_only)){const note=document.createElement("p");note.className="chronology-note";note.textContent="Osmanlı kronolojisi yıl bilgisine dayalıdır; seçilen günün yıl dönümü olduğu anlamına gelmez.";holder.append(note);}
       const viewport=document.createElement("div");viewport.className="news-viewport";
       const track=document.createElement("div");track.className="news-track";
       const makeCard=(ev,withShare=true,isLoopCopy=false)=>{
