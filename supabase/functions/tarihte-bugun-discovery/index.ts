@@ -147,6 +147,11 @@ Deno.serve(async (req: Request) => {
     let gdeltArticles = 0;
     let tdvQueries = 0;
     let tdvArticles = 0;
+    const officialIndexStats: Record<string, {queries:number; records:number; failures:number}> = {
+      ttk: {queries:0,records:0,failures:0},
+      devlet_arsivleri: {queries:0,records:0,failures:0},
+      tbmm: {queries:0,records:0,failures:0},
+    };
 
     const sourceCache = new Map<string, number>();
     const discoveredProviderDomains = new Set<string>();
@@ -347,6 +352,81 @@ Deno.serve(async (req: Request) => {
     function archiveNormalize(value: string) {
       return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i")
         .toLocaleLowerCase("en-US").replace(/[^a-z0-9]+/g, " ").trim();
+    }
+
+    async function searchOfficialInstitutionIndex(
+      key: "ttk" | "devlet_arsivleri" | "tbmm",
+      domains: string[],
+      institution: string,
+      text: string,
+      eventYear: number,
+    ) {
+      const stats = officialIndexStats[key];
+      if (stats.queries >= 3) return [];
+      const normalize = (value: string) => archiveNormalize(value);
+      const terms = [...new Set(normalize(text).split(" ")
+        .filter((word) => word.length >= 4 && !/^\\d+$/.test(word) &&
+          !["tarih","tarihi","yilinda","oldu","olan","icin","bir","the","and","from","with"].includes(word)))].slice(0, 5);
+      if (terms.length < 2) return [];
+      const siteQuery = domains.map((domain) => "site:" + domain).join(" OR ");
+      const query = siteQuery + " " + terms.join(" ") + " " + eventYear;
+      const endpoint = "https://www.google.com/search?gbv=1&num=10&q=" + encodeURIComponent(query);
+      stats.queries++;
+      try {
+        const response = await fetch(endpoint, {
+          headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)"},
+          signal: AbortSignal.timeout(9000),
+        });
+        if (!response.ok) { stats.failures++; return []; }
+        const html = await response.text();
+        const decode = (value: string) => value.replace(/<[^>]*>/g," ")
+          .replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
+          .replace(/&lt;/g,"<").replace(/&gt;/g,">")
+          .replace(/&#(\\d+);/g,(_m,n)=>String.fromCodePoint(Number(n)))
+          .replace(/&#x([0-9a-f]+);/gi,(_m,n)=>String.fromCodePoint(parseInt(n,16)))
+          .replace(/\\s+/g," ").trim();
+        const anchors = html.match(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi) || [];
+        const seen = new Set<string>();
+        const results:any[] = [];
+        for (const anchor of anchors) {
+          if (!/<h3\\b/i.test(anchor)) continue;
+          const href = /href="([^"]+)"/i.exec(anchor)?.[1];
+          const rawTitle = /<h3\\b[^>]*>([\\s\\S]*?)<\\/h3>/i.exec(anchor)?.[1];
+          if (!href || !rawTitle) continue;
+          let target = decode(href);
+          try {
+            if (target.startsWith("/url?")) {
+              const wrapped = new URL("https://www.google.com" + target);
+              target = wrapped.searchParams.get("q") || wrapped.searchParams.get("url") || "";
+            }
+            const parsed = new URL(target);
+            if (parsed.protocol !== "https:" || !domains.some(domain => parsed.hostname.toLowerCase() === domain || parsed.hostname.toLowerCase().endsWith("." + domain))) continue;
+            parsed.hash = "";
+            if (parsed.pathname === "/" || /\\/(arama|search|login|giris|uyelik)(\\/|$)/i.test(parsed.pathname)) continue;
+            target = parsed.toString();
+          } catch { continue; }
+          if (seen.has(target)) continue;
+          const title = decode(rawTitle).slice(0,240);
+          const normalizedTitle = normalize(title);
+          const titleMatches = terms.filter(term => normalizedTitle.split(" ").includes(term));
+          if (titleMatches.length < 2 && !(titleMatches.length === 1 && titleMatches[0].length >= 9)) continue;
+          seen.add(target);
+          results.push({
+            institution,
+            title,
+            url: target,
+            notes: [
+              "Kurumun kendi alan adındaki doğrudan kayıt/sayfa bağlantısı, alan adıyla sınırlandırılmış indeks aramasında bulundu.",
+              "Arama konusu: " + text + " (" + eventYear + ").",
+              "Bu sonuç katalog API'sinden alınmış doğrulanmış belge değildir; başlık eşleşmesi ve sayfa içeriği ayrıca incelenmelidir.",
+              "Genel arama/katalog ana sayfası değil, doğrudan sonuç sayfası bağlantısıdır."
+            ].join("\\n")
+          });
+          if (results.length >= 3) break;
+        }
+        stats.records += results.length;
+        return results;
+      } catch (_) { stats.failures++; return []; }
     }
 
     async function searchTdvEncyclopedia(text: string, eventYear: number) {
@@ -662,6 +742,15 @@ Deno.serve(async (req: Request) => {
         const pageTitle = Array.isArray(item.pages) ? String(item.pages[0]?.title || "").replaceAll("_", " ").trim() : "";
         const tdvRelevant = isTurkishHistoryText(text) || /islam|islâm|muslim|müslüman|osmanli|ottoman|selcuk|selçuk|halife|halifelik|vakif|vakıf|medrese|cami|tekke|tarikat|sultan|padişah|padi\u015fah/i.test(text);
         if (tdvRelevant && tdvQueries < 5) sourceRecords.push(...await searchTdvEncyclopedia(pageTitle || text, eventYear));
+        if (isTurkishHistoryText(text)) {
+          const queryText = pageTitle || text;
+          const officialResults = await Promise.all([
+            searchOfficialInstitutionIndex("ttk", ["arsiv.ttk.gov.tr","ttk.gov.tr"], "Türk Tarih Kurumu Arşivi", queryText, eventYear),
+            searchOfficialInstitutionIndex("devlet_arsivleri", ["devletarsivleri.gov.tr","katalog.devletarsivleri.gov.tr"], "T.C. Cumhurbaşkanlığı Devlet Arşivleri Başkanlığı", queryText, eventYear),
+            searchOfficialInstitutionIndex("tbmm", ["tbmm.gov.tr","www5.tbmm.gov.tr"], "Türkiye Büyük Millet Meclisi — Tutanak Arşivi", queryText, eventYear),
+          ]);
+          sourceRecords.push(...officialResults.flat());
+        }
         if (locQueries < 2) sourceRecords.push(...await searchLibraryOfCongress(pageTitle || text, eventYear));
         if (added < 4) {
           const extendedResults = await Promise.all([
@@ -921,7 +1010,7 @@ Deno.serve(async (req: Request) => {
         gdelt_news_articles_added: gdeltArticles,
         tdv_encyclopedia_queries: tdvQueries,
         tdv_encyclopedia_articles_added: tdvArticles,
-        archive_catalogs: ["Devlet Arşivleri", "Türk Tarih Kurumu", "TBMM", "Millî Kütüphane", "Library of Congress", "Europeana"],
+        archive_catalogs: ["Devlet Arşivleri (alan adıyla sınırlandırılmış doğrudan sayfa taraması)", "Türk Tarih Kurumu Arşivi (alan adıyla sınırlandırılmış doğrudan sayfa taraması)", "TBMM (alan adıyla sınırlandırılmış doğrudan sayfa taraması)", "Library of Congress", "Europeana"],\n        official_institution_index: officialIndexStats,
         library_of_congress_queries: locQueries,
         library_of_congress_catalog_records_retrieved: locCatalogRecordsRetrieved,
         library_of_congress_empty_results: locEmptyResults,
