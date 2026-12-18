@@ -53,7 +53,7 @@ function attachAdminSearches(){
   wrap.append(input,hint);list.parentNode.insertBefore(wrap,list);
   const empty=document.createElement("div");empty.className="admin-empty admin-search-empty";empty.textContent="Aramanızla eşleşen kayıt bulunamadı.";empty.hidden=true;list.insertAdjacentElement("afterend",empty);
   input.addEventListener("input",()=>{
-   const q=input.value.trim().toLocaleLowerCase("tr-TR").split(/\\s+/).filter(Boolean);
+   const q=input.value.trim().toLocaleLowerCase("tr-TR").split(/\s+/).filter(Boolean);
    let shown=0;
    Array.from(list.children).forEach(card=>{
     const match=!q.length||q.every(term=>(card.textContent||"").toLocaleLowerCase("tr-TR").includes(term));
