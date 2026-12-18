@@ -31,7 +31,8 @@
 <label for="member-gallery-file">Fotoğraf (JPG, PNG veya WEBP; en fazla 5 MB)</label>
 <input id="member-gallery-file" type="file" accept="image/jpeg,image/png,image/webp" required>
 <label for="member-gallery-caption">Fotoğraf açıklaması</label>
-<textarea id="member-gallery-caption" rows="4" maxlength="600" minlength="3" required placeholder="Fotoğrafın hikâyesini veya açıklamasını yazın…"></textarea>
+<textarea id="member-gallery-caption" rows="4" maxlength="280" minlength="3" required placeholder="Fotoğrafın hikâyesini veya açıklamasını yazın…"></textarea>
+<p id="member-gallery-caption-count" class="member-caption-count" aria-live="polite">0 / 280 karakter</p>
 <button type="submit">Fotoğrafı ve açıklamayı onaya gönder</button>
 <p id="member-gallery-status" class="member-status" role="status"></p>
 </form>
