@@ -3,7 +3,7 @@ const signupConfirmation=new URLSearchParams(location.hash.replace(/^#/, "")).ge
 const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
 const status=document.getElementById("member-status");const adminAccess=document.getElementById("member-admin-access");if(adminAccess){adminAccess.hidden=true;adminAccess.style.display="none";}let currentUser=null,currentProfile=null,currentRole="member";
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const statusLabel=value=>value==="approved"?"Yönetici onayladı":value==="rejected"?"Onaylanmadı": "Yönetici incelemesinde";
+const statusLabel=value=>value==="approved"?"Onaylandı":value==="rejected"?"Reddedildi":"İletildi";
 async function loadMyVisuals(){
  const box=document.getElementById("my-visual-submissions");
  const {data:rows,error}=await db.from("member_visual_submissions").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
@@ -85,7 +85,7 @@ async function load(){
  const box=document.getElementById("my-submissions");
  if(rowsError){box.textContent="Gönderiler yüklenemedi: "+rowsError.message;return;}
  if(!rows?.length){box.textContent="Henüz hesabınızla ilişkilendirilmiş bir gönderiniz yok.";}
- else box.innerHTML=rows.map(x=>'<article class="member-submission"><h3>'+esc(x.title)+'</h3><p>'+esc(x.category||"Okur katkısı")+' • '+new Date(x.created_at).toLocaleDateString("tr-TR")+' • '+(x.status==="approved"?"Yayımlandı":x.status==="rejected"?"Uygun bulunmadı":"Editör incelemesinde")+'</p></article>').join("");
+ else box.innerHTML=rows.map(x=>'<article class="member-submission"><h3>'+esc(x.title)+'</h3><p>'+esc(x.category||"Okur katkısı")+' • '+new Date(x.created_at).toLocaleDateString("tr-TR")+' • '+(x.status==="approved"?"Onaylandı":x.status==="rejected"?"Reddedildi":"İletildi")+'</p></article>').join("");
  await loadMyVisuals();
  status.textContent="Hoş geldiniz. Üye hesabınız açık.";
 }
