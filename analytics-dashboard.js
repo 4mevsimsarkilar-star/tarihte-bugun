@@ -46,8 +46,8 @@ async function guard(){
  const {data:{user},error}=await supabase.auth.getUser();
  if(error||!user){say("Yönetici oturumu bulunamadı. Giriş sayfasına yönlendiriliyorsunuz.",true);setTimeout(()=>location.replace("admin-login.html"),700);return false;}
  const {data:roles,error:roleError}=await supabase.from("user_roles").select("role").eq("user_id",user.id);
- if(roleError||!roles?.some(item=>item.role==="admin")){say("Bu hesapta yönetici yetkisi bulunamadı. Erişim reddedildi.",true);return false;}
- say("Yönetici yetkisi doğrulandı.");dashboard.hidden=false;return true;
+ if(roleError||!roles?.some(item=>["admin","viewer"].includes(item.role))){say("Bu hesapta analiz görüntüleme yetkisi bulunamadı. Erişim reddedildi.",true);return false;}
+ say(roles.some(item=>item.role==="admin")?"Yönetici yetkisi doğrulandı.":"Görüntüleyici yetkisi doğrulandı.");dashboard.hidden=false;return true;
 }
 function empty(el,message){el.innerHTML='<div class="analytics-empty">'+message+'</div>';}
 function renderBars(el,items,labelKey,valueKey){
