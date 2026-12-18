@@ -109,9 +109,12 @@ document.getElementById("member-avatar-form").addEventListener("submit",async e=
  e.preventDefault();const form=e.currentTarget,button=form.querySelector("button"),file=document.getElementById("member-avatar-file").files[0],out=document.getElementById("member-avatar-status");
  try{await sendVisual("avatar",file,"",out,button);form.reset();}catch(err){out.textContent="Profil fotoğrafı gönderilemedi: "+(err.message||"Bir hata oluştu.");}
 });
+const galleryCaptionInput=document.getElementById("member-gallery-caption"),galleryCaptionCount=document.getElementById("member-gallery-caption-count");
+function updateGalleryCaptionCount(){if(galleryCaptionCount&&galleryCaptionInput)galleryCaptionCount.textContent=galleryCaptionInput.value.length+" / 280 karakter";}
+galleryCaptionInput?.addEventListener("input",updateGalleryCaptionCount);updateGalleryCaptionCount();
 document.getElementById("member-gallery-form").addEventListener("submit",async e=>{
  e.preventDefault();const form=e.currentTarget,button=form.querySelector("button"),file=document.getElementById("member-gallery-file").files[0],caption=document.getElementById("member-gallery-caption").value.trim(),out=document.getElementById("member-gallery-status");
- if(caption.length<3){out.textContent="Lütfen fotoğraf için en az 3 karakterlik bir açıklama yazın.";return;}
+ if(caption.length<3||caption.length>280){out.textContent="Fotoğraf açıklaması 3–280 karakter arasında olmalı.";return;}
  try{await sendVisual("gallery",file,caption,out,button);form.reset();}catch(err){out.textContent="Fotoğraf gönderilemedi: "+(err.message||"Bir hata oluştu.");}
 });
 
