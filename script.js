@@ -501,7 +501,7 @@ async function loadPublishedDate(dateValue){
       });
       if(worldResponse.ok){
         const worldFeed=await worldResponse.json();
-        const worldItems=Array.isArray(worldFeed.events)?worldFeed.events.slice(0,30):[];
+        const worldItems=[]; // İngilizce ham kayıtlar Türkçe gazete akışına alınmaz.
         worldItems.forEach((item,index)=>{
           const text=String(item.text||"").trim();
           const year=Number(item.year);
@@ -517,7 +517,7 @@ async function loadPublishedDate(dateValue){
             id:"world-onthisday-"+dateValue.slice(5)+"-"+year+"-"+index,
             event_date:dateValue,
             country_scope:"world",
-            headline:text.length>180?text.slice(0,177)+"…":text,
+            headline:text,
             body:year+" yılında: "+text+"\n\nUluslararası tarih akışından alınan keşif kaydıdır. Ayrıntılar bağlantılı ansiklopedi sayfasından incelenebilir.",
             category:"Dünya tarihi",
             verification_status:"source_pending",
@@ -610,7 +610,7 @@ async function loadPublishedDate(dateValue){
             events.push({
               id,event_date:dateValue,country_scope:"turkiye",
               headline:item.year+" — "+item.name,
-              body:"Osmanlı tarihinden kronolojik seçki. Dönem: "+item.year+"; olay türü: "+(item.type||"tarihî olay")+(item.sultan?" • Hükümdar: "+item.sultan:"")+". Bu kayıt yıl bilgisine dayalıdır; seçilen takvim gününün yıl dönümü olduğu iddia edilmez.",
+              body:"Osmanlı tarihinden kronolojik seçki. Dönem: "+item.year+"; olay türü: "+(item.type||"tarihî olay")+(item.sultan?" • Hükümdar: "+item.sultan:"")+".",
               category:"Osmanlı tarihi",verification_status:"source_pending",
               source_url:item.source||"https://padisahlaratlasi.com/acik-veri/",
               source_name:"Osmanlı kronolojisi • Padişahlar Atlası",chronology_only:true,event_year:item.year
@@ -634,7 +634,7 @@ async function loadPublishedDate(dateValue){
           if(getEventYear(existing)!==year)return false;
           const other=eventTokens((existing.headline||"")+" "+(existing.body||""));
           let overlap=0;for(const token of tokens)if(other.has(token))overlap++;
-          return overlap/Math.max(1,Math.min(tokens.size,other.size))>=0.68;
+          return overlap/Math.max(1,Math.min(tokens.size,other.size))>=0.82 && Math.min(tokens.size,other.size)>=3;
         })||null;
       }
       if(!duplicate){dedupedEvents.push(ev);continue;}
@@ -696,6 +696,7 @@ async function loadPublishedDate(dateValue){
         const p=document.createElement("p");p.textContent="Doğrulanmış olaylar yayımlandığında burada görünecek.";
         holder.append(title,p);continue;
       }
+      if(scope==="turkiye"&&records.some(ev=>ev.chronology_only)){const note=document.createElement("p");note.className="chronology-note";note.textContent="Osmanlı kronolojisi yıl bilgisine dayalıdır; seçilen günün yıl dönümü olduğu anlamına gelmez.";holder.append(note);}
       const viewport=document.createElement("div");viewport.className="news-viewport";
       const track=document.createElement("div");track.className="news-track";
       const makeCard=(ev,withShare=true,isLoopCopy=false)=>{
