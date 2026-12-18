@@ -410,9 +410,9 @@ async function removeRecord(kind,id){
 }
 workspace.addEventListener("submit",async e=>{if(state.role==="viewer"){e.preventDefault();say("Görüntüleyici yetkisi yalnızca inceleme ve görüntüleme içindir.",true);return;}if(e.target.id!=="record-form")return;e.preventDefault();try{await saveRecord(e.target);}catch(err){say("Haber kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}});
 workspace.addEventListener("click",async e=>{
- if(state.role==="viewer"){say("Görüntüleyici yetkisi yalnızca inceleme ve görüntüleme içindir.",true);return;}
  const clearDailyDate=e.target.closest("[data-clear-daily-date]");if(clearDailyDate){state.dailyDateFilter="";renderDailyContent();return;}
  const b=e.target.closest("button, a[data-edit-profile]");if(!b)return;
+ if(state.role==="viewer"){say("Görüntüleyici yetkisi yalnızca inceleme ve görüntüleme içindir.",true);return;}
 
  if(b.dataset.social){
   const node=$("#promotion-caption"),caption=node?.textContent||"",url="https://4mevsimsarkilar-star.github.io/tarihte-bugun/",encoded=encodeURIComponent(caption),encodedUrl=encodeURIComponent(url),feedback=$("#promotion-feedback");
