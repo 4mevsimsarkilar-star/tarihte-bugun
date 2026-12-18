@@ -143,6 +143,8 @@ Deno.serve(async (req: Request) => {
     let googleBooksRecords = 0;
     let openLibraryQueries = 0;
     let openLibraryRecords = 0;
+    let gdeltQueries = 0;
+    let gdeltArticles = 0;
 
     const sourceCache = new Map<string, number>();
     const discoveredProviderDomains = new Set<string>();
@@ -343,6 +345,53 @@ Deno.serve(async (req: Request) => {
       return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i")
         .toLocaleLowerCase("en-US").replace(/[^a-z0-9]+/g, " ").trim();
     }
+    async function searchGdeltNews(text: string, eventYear: number) {
+      const terms = archiveSearchTerms(text).slice(0, 3);
+      if (terms.length < 2 || gdeltQueries >= 4) return [];
+      const query = terms.map(term => '"' + term.replace(/["\\]/g, "") + '"').join(" ");
+      const endpoint = "https://api.gdeltproject.org/api/v2/doc/doc?query=" +
+        encodeURIComponent(query) + "&mode=ArtList&format=json&maxrecords=8&sort=HybridRel&timespan=3m";
+      gdeltQueries++;
+      try {
+        const response = await fetch(endpoint, {
+          headers: { accept: "application/json", "user-agent": "TarihteBugunArchive/7.0 (source discovery)" },
+          signal: AbortSignal.timeout(9000),
+        });
+        if (!response.ok) return [];
+        const data = await response.json();
+        const articles = Array.isArray(data.articles) ? data.articles : [];
+        const normalize = (value: string) => archiveNormalize(value);
+        const candidates = articles.map((article: any) => {
+          const title = String(article.title || "").replace(/<[^>]*>/g, " ").trim();
+          const url = String(article.url || "").trim();
+          const domain = String(article.domain || "").toLowerCase();
+          const matched = terms.filter(term => normalize(title).includes(normalize(term)));
+          return { article, title, url, domain, matched };
+        }).filter((x: any) => {
+          try {
+            const parsed = new URL(x.url);
+            return parsed.protocol === "https:" && Boolean(parsed.hostname) &&
+              x.matched.length >= 2 &&
+              !/wikipedia|wikimedia|facebook|instagram|tiktok|youtube|x\\.com|twitter|pinterest|reddit|t\\.co|bit\\.ly/i.test(parsed.hostname);
+          } catch { return false; }
+        }).slice(0, 3);
+        gdeltArticles += candidates.length;
+        return candidates.map((item: any) => ({
+          institution: item.domain || new URL(item.url).hostname,
+          title: item.title.slice(0, 240) || "Haber arşivi sonucu",
+          url: item.url,
+          notes: [
+            "GDELT DOC 2.0 açık haber indeksinde bulunan haber bağlantısıdır.",
+            "İlgili tarihî olay: " + text + " (" + eventYear + ").",
+            "GDELT yayıncının haber içeriğini doğrulamaz; bu bağlantı okuyucunun kaynağı doğrudan incelemesi için eklenmiştir.",
+            item.article.seendate ? "GDELT indeks tarihi: " + String(item.article.seendate) : "",
+            item.article.language ? "Dil: " + String(item.article.language) : "",
+            "Yayıncı alan adı otomatik kaynak sağlayıcı havuzuna kaydedilir; yeni sağlayıcılar aday olarak işaretlenir."
+          ].filter(Boolean).join("\\n")
+        }));
+      } catch (_) { return []; }
+    }
+
     async function searchInternetArchive(text: string, eventYear: number) {
       const terms = archiveSearchTerms(text);
       if (terms.length < 2 || internetArchiveQueries >= 4) return [];
@@ -537,6 +586,10 @@ Deno.serve(async (req: Request) => {
           ]);
           sourceRecords.push(...extendedResults.flat());
         }
+        if (gdeltQueries < 4) {
+          sourceRecords.push(...await searchGdeltNews(text, eventYear));
+        }
+
         const sourceIds: number[] = [];
         for (const src of sourceRecords) {
           sourceIds.push(await getSource(src.institution, src.title, src.url, src.notes, src.archiveIdentifier || null));
@@ -777,6 +830,8 @@ Deno.serve(async (req: Request) => {
         published_events: publicationEventIds.length,
         source_provider_domains_seen: discoveredProviderDomains.size,
         source_providers_added: newSourceProviders,
+        gdelt_news_queries: gdeltQueries,
+        gdelt_news_articles_added: gdeltArticles,
         archive_catalogs: ["Devlet Arşivleri", "Türk Tarih Kurumu", "TBMM", "Millî Kütüphane", "Library of Congress", "Europeana"],
         library_of_congress_queries: locQueries,
         library_of_congress_catalog_records_retrieved: locCatalogRecordsRetrieved,
