@@ -57,6 +57,13 @@ async function sendVisual(type,file,caption,statusNode,button){
   await loadMyVisuals();
  }finally{button.disabled=false;}
 }
+async function loadRoleCounts(){
+ const box=document.getElementById("member-role-counts");if(!box)return;
+ const {data,error}=await db.from("member_role_counts").select("*").single();
+ if(error||!data){box.textContent="Üye sayıları şu anda yüklenemedi.";return;}
+ const items=[["total_accounts","Toplam hesap"],["members","Üye"],["administrators","Yönetici"],["editors","Editör"],["viewers","Görüntüleyici"]];
+ box.innerHTML=items.map(([key,label])=>'<div class="member-count-item"><strong>'+Number(data[key]||0)+'</strong><span>'+label+'</span></div>').join("");
+}
 async function load(){
  if(new URLSearchParams(location.search).get("after_confirmation")==="login"||signupConfirmation){await db.auth.signOut();location.replace("auth.html?confirmed=1");return;}
  const {data:{user},error}=await db.auth.getUser();
@@ -70,6 +77,7 @@ async function load(){
   profile=created.data;
  }
  currentProfile=profile;
+ await loadRoleCounts();
  const nicknameInput=document.getElementById("member-nickname"),nicknameSave=document.getElementById("save-nickname");nicknameInput.value=profile?.nickname||"";nicknameInput.disabled=true;nicknameSave.disabled=true;nicknameSave.textContent="Kaydet";
  const {data:roles,error:rolesError}=await db.from("user_roles").select("role").eq("user_id",user.id);
  if(rolesError){status.textContent="Yetki bilgisi okunamadı: "+rolesError.message;return;}
