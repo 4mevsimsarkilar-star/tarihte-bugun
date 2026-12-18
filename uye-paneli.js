@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const signupConfirmation=new URLSearchParams(location.hash.replace(/^#/, "")).get("type")==="signup";
 const db=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
-const status=document.getElementById("member-status");let currentUser=null,currentProfile=null;
+const status=document.getElementById("member-status");let currentUser=null,currentProfile=null,currentRole="member";
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const statusLabel=value=>value==="approved"?"Yönetici onayladı":value==="rejected"?"Onaylanmadı": "Yönetici incelemesinde";
 async function loadMyVisuals(){
@@ -71,8 +71,15 @@ async function load(){
  }
  currentProfile=profile;
  const nicknameInput=document.getElementById("member-nickname"),nicknameSave=document.getElementById("save-nickname");nicknameInput.value=profile?.nickname||"";nicknameInput.disabled=true;nicknameSave.disabled=true;nicknameSave.textContent="Kaydet";
- const {data:roles}=await db.from("user_roles").select("role").eq("user_id",user.id);
- if(roles?.some(x=>x.role==="admin")){document.getElementById("member-role").textContent="Üyelik: Yönetici hesabı";}
+ const {data:roles,error:rolesError}=await db.from("user_roles").select("role").eq("user_id",user.id);
+ if(rolesError){status.textContent="Yetki bilgisi okunamadı: "+rolesError.message;return;}
+ currentRole=(roles||[]).find(x=>["admin","editor","viewer"].includes(x.role))?.role||"member";
+ const roleLabels={member:"Okur hesabı",admin:"Yönetici",editor:"Editör",viewer:"Görüntüleyici"};
+ document.getElementById("member-role").textContent="Üyelik: "+roleLabels[currentRole];
+ if(currentRole!=="member"){
+  const access=document.getElementById("member-admin-access");access.hidden=false;
+  document.getElementById("member-admin-role-label").textContent="Yönetim paneli yetkiniz: "+roleLabels[currentRole]+". Yetkili olduğunuz alanlara buradan erişebilirsiniz.";
+ }
  const {data:rows,error:rowsError}=await db.from("reader_submissions").select("id,title,category,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
  const box=document.getElementById("my-submissions");
  if(rowsError){box.textContent="Gönderiler yüklenemedi: "+rowsError.message;return;}
@@ -110,7 +117,7 @@ document.getElementById("member-gallery-form").addEventListener("submit",async e
 document.getElementById("close-member-account").addEventListener("click",async()=>{
  const button=document.getElementById("close-member-account"),out=document.getElementById("close-account-status");
  if(!currentUser){out.textContent="Hesap bilgileri yüklenemedi. Sayfayı yenileyin.";return;}
- if(document.getElementById("member-role").textContent.includes("Yönetici")){out.textContent="Yönetici hesabı bu ekrandan kapatılamaz.";return;}
+ if(currentRole!=="member"){out.textContent="Yönetim yetkisi bulunan hesap bu ekrandan kapatılamaz. Önce ana yöneticiden yetkinizin kaldırılmasını isteyin.";return;}
  if(!confirm("Hesabınız, yazar rumuzunuz, gazeteye gönderdiğiniz tüm yazılar ve fotoğraf paylaşımlarınız kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam etmek istiyor musunuz?"))return;
  const phrase=prompt('Onaylamak için KAPAT yazın:');
  if(phrase!=="KAPAT"){out.textContent="Hesap kapatma işlemi iptal edildi.";return;}
