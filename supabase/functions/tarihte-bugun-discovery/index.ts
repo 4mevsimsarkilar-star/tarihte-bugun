@@ -353,9 +353,9 @@ Deno.serve(async (req: Request) => {
       if (tdvQueries >= 3) return [];
       const stop = new Set(["tarih", "tarihi", "yilinda", "yilinda", "oldu", "olan", "icin", "bir", "the", "and", "from", "with", "after", "before", "when", "where"]);
       const normalize = (value: string) => value.normalize("NFD")
-        .replace(/[\\u0300-\\u036f]/g, "").replace(/ı/g, "i")
+        .replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i")
         .toLocaleLowerCase("en-US").replace(/[^a-z0-9]+/g, " ").trim();
-      const terms = [...new Set(normalize(text).split(" ").filter(w => w.length >= 4 && !/^\\d+$/.test(w) && !stop.has(w)))].slice(0, 5);
+      const terms = [...new Set(normalize(text).split(" ").filter(w => w.length >= 4 && !/^\d+$/.test(w) && !stop.has(w)))].slice(0, 5);
       if (!terms.length) return [];
       const query = "site:islamansiklopedisi.org.tr " + terms.join(" ");
       const endpoint = "https://www.google.com/search?gbv=1&num=8&q=" + encodeURIComponent(query);
@@ -370,16 +370,16 @@ Deno.serve(async (req: Request) => {
         const decode = (value: string) => value
           .replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"')
           .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-          .replace(/&#(\\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
+          .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
           .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)))
-          .replace(/\\s+/g, " ").trim();
+          .replace(/\s+/g, " ").trim();
         const results: any[] = [];
-        const anchors = html.match(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi) || [];
+        const anchors = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
         const seen = new Set<string>();
         for (const anchor of anchors) {
-          if (!/<h3\\b/i.test(anchor)) continue;
+          if (!/<h3\b/i.test(anchor)) continue;
           const hrefMatch = /href="([^"]+)"/i.exec(anchor);
-          const titleMatch = /<h3\\b[^>]*>([\\s\\S]*?)<\\/h3>/i.exec(anchor);
+          const titleMatch = /<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(anchor);
           if (!hrefMatch || !titleMatch) continue;
           let target = decode(hrefMatch[1]);
           if (target.startsWith("/url?")) {
@@ -388,14 +388,14 @@ Deno.serve(async (req: Request) => {
           }
           try {
             const parsed = new URL(target);
-            if (parsed.protocol !== "https:" || parsed.hostname.replace(/^www\\./, "") !== "islamansiklopedisi.org.tr") continue;
-            if (parsed.pathname === "/" || /\\/(duyuru|kategori|arama|search)(\\/|$)/i.test(parsed.pathname)) continue;
+            if (parsed.protocol !== "https:" || parsed.hostname.replace(/^www\./, "") !== "islamansiklopedisi.org.tr") continue;
+            if (parsed.pathname === "/" || /\/(duyuru|kategori|arama|search)(\/|$)/i.test(parsed.pathname)) continue;
             parsed.hash = "";
             parsed.search = "";
-            target = parsed.toString().replace(/\\/$/, "");
+            target = parsed.toString().replace(/\/$/, "");
           } catch { continue; }
           if (seen.has(target)) continue;
-          const title = decode(titleMatch[1]).replace(/\\s*[-|–].*TDV.*$/i, "").trim();
+          const title = decode(titleMatch[1]).replace(/\s*[-|–].*TDV.*$/i, "").trim();
           if (!title) continue;
           const titleNorm = normalize(title + " " + decode(anchor));
           const titleMatches = terms.filter(term => normalize(title).split(" ").includes(term));
@@ -415,7 +415,7 @@ Deno.serve(async (req: Request) => {
               "İlgili tarihî olay/kişi: " + text + (Number.isFinite(eventYear) ? " (" + eventYear + ")" : "") + ".",
               "Akademik başvuru ve ikincil kaynak niteliğindedir; birincil tarihî belge veya tek başına kesin doğrulama yerine geçmez.",
               "Madde metni kopyalanmamış, yalnızca başlık ve doğrudan bağlantı kaydedilmiştir."
-            ].join("\\n")
+            ].join("\n")
           });
           if (results.length >= 2) break;
         }
