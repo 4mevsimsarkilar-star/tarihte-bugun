@@ -15,8 +15,8 @@ async function openMember(data){
  const {error}=await supabase.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
  if(error)throw error;
  const {data:roles}=await supabase.from("user_roles").select("role").eq("user_id",data.user.id);
- const isAdmin=(roles||[]).some(x=>x.role==="admin"),adminFlow=new URLSearchParams(location.search).get("next")==="admin";
- if(adminFlow&&isAdmin){location.replace("admin.html");return;}
+ const hasPanelAccess=(roles||[]).some(x=>["admin","editor","viewer"].includes(x.role)),adminFlow=new URLSearchParams(location.search).get("next")==="admin";
+ if(adminFlow&&hasPanelAccess){location.replace("admin.html");return;}
  location.replace("uye-paneli.html");
 }
 $("login-form").addEventListener("submit",async e=>{
