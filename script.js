@@ -526,6 +526,44 @@ async function loadPublishedDate(dateValue){
         });
       }
     }catch(error){console.warn("Uluslararası dünya tarih akışı yüklenemedi:",error);}
+    // Türkçe tarih akışını da yükle; Türkçe kaynaklı kayıtlar ve varsa makale görselleri kullanılır.
+    try{
+      const month=String(Number(dateValue.slice(5,7))).padStart(2,"0");
+      const day=String(Number(dateValue.slice(8,10))).padStart(2,"0");
+      const turkishResponse=await fetch("https://api.wikimedia.org/feed/v1/wikipedia/tr/onthisday/events/"+month+"/"+day,{
+        headers:{"accept":"application/json"},
+        signal:AbortSignal.timeout(12000)
+      });
+      if(turkishResponse.ok){
+        const turkishFeed=await turkishResponse.json();
+        const turkishItems=Array.isArray(turkishFeed.events)?turkishFeed.events.slice(0,40):[];
+        turkishItems.forEach((item,index)=>{
+          const text=String(item.text||"").trim();
+          const year=Number(item.year);
+          const page=Array.isArray(item.pages)?item.pages.find(x=>x&&x.title):null;
+          const pageTitle=String(page?.title||"").replaceAll("_"," ").trim();
+          if(!text||!Number.isFinite(year))return;
+          const articleUrl=String(page?.content_urls?.desktop?.page||(
+            pageTitle?"https://tr.wikipedia.org/wiki/"+encodeURIComponent(pageTitle.replace(/ /g,"_")):""
+          ));
+          const imageUrl=String(page?.thumbnail?.source||page?.originalimage?.source||"");
+          events.push({
+            id:"tr-onthisday-"+dateValue.slice(5)+"-"+year+"-"+index,
+            event_date:dateValue,
+            country_scope:isTurkishEvent(text+" "+pageTitle)?"turkiye":"world",
+            headline:text.length>180?text.slice(0,177)+"…":text,
+            body:year+" yılında: "+text+"\n\nTürkçe tarih kaynağından alınan kayıttır.",
+            category:"Türkçe tarih arşivi",
+            verification_status:"source_pending",
+            source_url:articleUrl,
+            source_name:"Türkçe tarih akışı • Türkçe Wikipedia",
+            image_url:imageUrl,
+            image_source_url:articleUrl,
+            image_alt:pageTitle||text
+          });
+        });
+      }
+    }catch(error){console.warn("Türkçe tarih akışı yüklenemedi:",error);}
     const existingEventKeys=new Set(events.map(e=>(e.headline||"").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu," ").trim()));
     periodHistoryEvents.forEach(record=>{
       const headline=String(record.event_year)+" — "+record.event_text;
@@ -602,6 +640,11 @@ async function loadPublishedDate(dateValue){
       const merged=eventSourceMap.get(duplicate.id)||[];
       const incoming=eventSourceMap.get(ev.id)||[];
       eventSourceMap.set(duplicate.id,[...merged,...incoming]);
+      if(ev.image_url&&!duplicate.image_url){
+        duplicate.image_url=ev.image_url;
+        duplicate.image_source_url=ev.image_source_url||ev.source_url;
+        duplicate.image_alt=ev.image_alt||ev.headline;
+      }
       if(ev.source_url){
         duplicate._mergedSources=duplicate._mergedSources||[];
         duplicate._mergedSources.push({institution:ev.source_name||"İlişkili kaynak",source_title:ev.headline,source_url:ev.source_url,notes:"Aynı olayın eşleşen ikinci kaydı; ayrı haber olarak gösterilmedi."});
@@ -660,6 +703,16 @@ async function loadPublishedDate(dateValue){
         const h=document.createElement("h3");h.textContent=ev.headline;
          const p=document.createElement("p");p.textContent=cleanShareText(ev.body||"");
         card.append(chip,h,p);
+        if(ev.image_url){
+          const figure=document.createElement("figure");figure.className="event-image";
+          const image=document.createElement("img");image.src=ev.image_url;image.alt=ev.image_alt||ev.headline;image.loading="lazy";image.decoding="async";
+          image.onerror=()=>figure.remove();
+          figure.append(image);
+          if(ev.image_source_url){
+            const credit=document.createElement("a");credit.href=ev.image_source_url;credit.target="_blank";credit.rel="noopener noreferrer";credit.textContent="Görsel kaynağı: Türkçe Wikipedia";figure.append(credit);
+          }
+          card.append(figure);
+        }
         const linkedSources=(eventSourceMap.get(ev.id)||[])
           .filter(sourceRecord=>!/(wikimedia|wikipedia)/i.test(sourceRecord.institution||""))
           .sort((a,b)=>{
