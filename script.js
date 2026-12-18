@@ -747,14 +747,7 @@ async function loadPublishedDate(dateValue){
       // Haber kartlarını yalnızca bir kez göster; ikinci kopya gerçek tekrar izlenimi veriyordu.
       records.forEach(ev=>track.append(makeCard(ev)));
       viewport.append(track);
-      viewport.addEventListener("wheel",()=>{viewport.classList.add("is-manual");resume.hidden=false;},{passive:true});
-      viewport.addEventListener("touchstart",()=>{viewport.classList.add("is-manual");resume.hidden=false;},{passive:true});
-      viewport.addEventListener("pointerdown",()=>{viewport.classList.add("is-manual");resume.hidden=false;});
-      resume.addEventListener("click",()=>{
-        viewport.scrollTop=0;viewport.classList.remove("is-manual");resume.hidden=true;lastFrame=0;
-      });
-      holder.append(viewport,resume);
-      requestAnimationFrame(ticker);
+      holder.append(viewport);
     }
     const witnessSection=document.querySelector(".witness");
     const witness=document.querySelector(".witness-archive");
