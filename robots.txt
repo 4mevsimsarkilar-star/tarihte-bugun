@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://4mevsimsarkilar-star.github.io/tarihte-bugun/sitemap.xml
+Sitemap: https://4mevsimsarkilar-star.github.io/tarihte-bugun/sitemap.txt
