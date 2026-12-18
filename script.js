@@ -673,7 +673,7 @@ async function loadPublishedDate(dateValue){
       engravingStory.replaceChildren();
       if(chosen){
         const label=document.createElement("span");
-        label.textContent=chosen.verification_status==="verified"?"TARİHÎ KAYIT • DOĞRULANDI":"TARİHÎ KAYIT • KAYNAK KONTROLÜ BEKLİYOR";
+        label.textContent=chosen.verification_status==="verified"?"TARİHÎ KAYIT • DOĞRULANDI":"TARİHÎ KAYIT • KAYNAKLAR AŞAĞIDA";
         const heading=document.createElement("strong");heading.textContent=chosen.headline;
          const detail=document.createElement("small");detail.textContent=cleanShareText(chosen.body||"");
         engravingStory.append(label,heading,detail);
