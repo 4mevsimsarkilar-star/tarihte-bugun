@@ -109,7 +109,7 @@ async function refresh(){
   canReadMemberRecords?supabase.from("member_profiles").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
   canReadMemberRecords?supabase.from("member_visual_submissions").select("*").order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
   supabase.from("event_sources").select("*"),
-  supabase.from("automation_runs").select("*").order("started_at",{ascending:false}).limit(10),
+  state.role==="editor"?Promise.resolve({data:[],error:null}):supabase.from("automation_runs").select("*").order("started_at",{ascending:false}).limit(10),
   supabase.from("archive_items").select("*").order("created_at",{ascending:false}),
   supabase.from("newspaper_content").select("*").order("updated_at",{ascending:false}),
   supabase.from("daily_content").select("*").order("content_date",{ascending:false}).order("sort_order",{ascending:true}),
