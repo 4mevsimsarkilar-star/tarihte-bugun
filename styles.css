@@ -844,3 +844,25 @@ body{position:relative;background:#756b58}
 .gallery-lightbox-caption{flex:0 0 auto;width:min(100%,1000px);max-height:18vh;overflow:auto;box-sizing:border-box;margin:0;padding:12px 16px;background:#f3ead8;color:#30291f;border:1px solid #b9a783;font:14px/1.6 "Source Serif 4",Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;}
 .member-caption-count{margin:0;color:#78694f;font-size:12px;text-align:right;}
 @media(max-width:760px){.gallery-lightbox{width:94vw;max-width:94vw;max-height:94vh;padding:38px 10px 10px;}.gallery-lightbox img{max-height:54vh;}.gallery-lightbox-caption{max-height:25vh;font-size:13px;padding:10px 12px;}}
+
+
+/* Kadrajın İzinde: kart içinde fotoğraf, iki satırlık açıklama ve tarih birlikte görünür. */
+.member-gallery-tile{min-height:0!important;overflow:hidden!important}
+.member-gallery-tile img.gallery-photo{height:205px!important;flex:0 0 205px!important;min-height:0!important}
+.member-gallery-tile figcaption{
+  display:-webkit-box!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  flex:0 0 auto!important;
+  max-height:2.8em!important;
+  min-height:0!important;
+  margin:0!important;
+  overflow:hidden!important;
+  overflow-wrap:anywhere!important;
+  text-overflow:ellipsis!important;
+}
+.member-gallery-tile time{flex:0 0 auto!important}
+@media(max-width:760px){
+  .member-gallery-tile img.gallery-photo{height:145px!important;flex-basis:145px!important}
+  .member-gallery-tile figcaption{max-height:2.8em!important}
+}
