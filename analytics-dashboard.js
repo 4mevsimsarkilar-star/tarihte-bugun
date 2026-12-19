@@ -140,19 +140,24 @@ function set(id,value){const el=$(id);if(el)el.textContent=value;}
 
 async function loadLiveStream(){
  const chart=$("live-stream-chart"),updated=$("live-stream-updated");if(!chart)return;
- const now=new Date(),from=new Date(now.getTime()-30*60*1000),activeFrom=new Date(now.getTime()-60*1000);
+ const now=new Date(),from=new Date(now.getTime()-60*60*1000),activeFrom=new Date(now.getTime()-2*60*1000);
  try{
   const {data,error}=await supabase.from("site_analytics_events").select("visitor_id,page_path,event_type,created_at,site_host").gte("created_at",from.toISOString()).in("site_host",["4mevsimsarkilar-star.github.io","tarihtebugun.online","www.tarihtebugun.online"]).in("event_type",["pageview","heartbeat","engagement"]);
   if(error)throw error;
   const rows=(data||[]).filter(x=>x.created_at&&x.visitor_id);
-  const active=new Set(rows.filter(x=>new Date(x.created_at)>=activeFrom).map(x=>x.visitor_id));set("current-visitors",fmt(active.size));
-  const buckets=Array.from({length:30},(_,i)=>({minute:new Date(now.getTime()-(29-i)*60000),visitors:new Set()}));
-  for(const row of rows){const age=Math.floor((now.getTime()-new Date(row.created_at).getTime())/60000);if(age>=0&&age<30)buckets[29-age].visitors.add(row.visitor_id);}
-  const values=buckets.map(x=>x.visitors.size),max=Math.max(1,...values),W=720,H=170,left=34,right=708,top=12,bottom=128,plotH=bottom-top,slot=(right-left)/30,barW=Math.max(7,slot*.62);
-  const bars=values.map((v,i)=>{const height=v/max*plotH,x=left+i*slot+(slot-barW)/2,y=bottom-height;return '<rect class="live-stream-bar'+(i===29?' latest':'')+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+Math.max(1,height).toFixed(1)+'" rx="2"><title>'+buckets[i].minute.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})+": "+fmt(v)+" tekil ziyaretçi"+'</title></rect>';}).join("");
-  const labels=[0,5,10,15,20,25,29].map(i=>'<text x="'+(left+i*slot+slot/2).toFixed(1)+'" y="151" text-anchor="middle" class="chart-axis">'+buckets[i].minute.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})+'</text>').join("");
-  chart.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" aria-label="Son 30 dakikada dakika başına tekil ziyaretçiler"><line class="chart-grid" x1="'+left+'" y1="'+top+'" x2="'+right+'" y2="'+top+'"/><line class="chart-grid" x1="'+left+'" y1="'+bottom+'" x2="'+right+'" y2="'+bottom+'"/>'+bars+labels+'</svg>';
-  updated.textContent="Son güncelleme: "+now.toLocaleTimeString("tr-TR")+" · Şu anda "+fmt(active.size)+" aktif tarayıcı";
+  const active=new Set(rows.filter(x=>new Date(x.created_at)>=activeFrom).map(x=>x.visitor_id));
+  set("current-visitors",fmt(active.size));set("last-30m",fmt(new Set(rows.filter(x=>new Date(x.created_at)>=new Date(now.getTime()-60*60*1000)).map(x=>x.visitor_id)).size));
+  const buckets=Array.from({length:60},(_,i)=>({minute:new Date(now.getTime()-(59-i)*60000),visitors:new Set()}));
+  for(const row of rows){const age=Math.floor((now.getTime()-new Date(row.created_at).getTime())/60000);if(age>=0&&age<60)buckets[59-age].visitors.add(row.visitor_id);}
+  const values=buckets.map(x=>x.visitors.size),max=Math.max(1,...values),W=900,H=210,left=8,right=892,top=18,bottom=174,plotH=bottom-top;
+  const pts=values.map((v,i)=>({x:left+i*(right-left)/59,y:bottom-(v/max)*(plotH*.88)}));
+  const line=pts.map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
+  const area=line+" L "+right+" "+bottom+" L "+left+" "+bottom+" Z";
+  const grid=[0,.5,1].map(f=>{const y=bottom-f*plotH;return '<line class="live-grid" x1="'+left+'" y1="'+y+'" x2="'+right+'" y2="'+y+'"/>';}).join("");
+  const last=pts[pts.length-1],dot='<circle class="live-point" cx="'+last.x+'" cy="'+last.y+'" r="5"><title>En son dakika: '+fmt(values[59])+' tekil ziyaretçi</title></circle>';
+  const svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Son 60 dakikada dakika başına tekil ziyaretçi sayısı">'+grid+'<path class="live-area" d="'+area+'"/><path class="live-line" d="'+line+'"/>'+dot+'</svg>';
+  chart.innerHTML=svg;
+  updated.textContent="Son güncelleme "+now.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
  }catch(error){updated.textContent="Canlı veri alınamadı";if(!chart.dataset.errorShown){chart.innerHTML='<div class="analytics-empty">Canlı grafik verisi alınamadı: '+String(error.message||error).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</div>';chart.dataset.errorShown="1";}}
 }
 
