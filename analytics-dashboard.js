@@ -55,13 +55,66 @@ function renderBars(el,items,labelKey,valueKey){
  const max=Math.max(1,...items.map(x=>Number(x[valueKey]||0)));
  el.innerHTML=items.map(item=>{const label=String(item[labelKey]||"Bilinmiyor"),safe=label.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));return '<div class="analytics-bar-row"><span title="'+safe+'">'+safe+'</span><div class="analytics-bar-track"><div class="analytics-bar-fill" style="width:'+Math.max(0,Math.min(100,Number(item[valueKey]||0)/max*100))+'%"></div></div><strong>'+fmt(item[valueKey])+'</strong></div>';}).join("");
 }
-function renderChart(rows){
- const svg=$("trend-chart");if(!rows?.length){svg.innerHTML='<text x="360" y="115" text-anchor="middle" fill="#695a43" font-size="14">Henüz ölçüm verisi yok.</text>';return;}
- const values=rows.map(x=>Number(x.visitors||0)),max=Math.max(1,...values),left=42,right=700,top=18,bottom=188;
- const points=values.map((v,i)=>({x:left+(rows.length===1?0:i*(right-left)/(rows.length-1)),y:bottom-v/max*(bottom-top)}));
- const grid=[0,.5,1].map(r=>{const y=bottom-r*(bottom-top);return '<line x1="'+left+'" y1="'+y+'" x2="'+right+'" y2="'+y+'" stroke="#c8b894"/><text x="34" y="'+(y+4)+'" text-anchor="end" fill="#78694f" font-size="10">'+Math.round(max*r)+'</text>';}).join("");
- const ticks=rows.filter((_,i)=>rows.length<=15||i===0||i===rows.length-1||i%Math.ceil(rows.length/6)===0).map(row=>{const i=rows.indexOf(row);return '<text x="'+points[i].x+'" y="211" text-anchor="middle" fill="#78694f" font-size="10">'+new Date(row.day+"T12:00:00").toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"})+'</text>';}).join("");
- svg.innerHTML=grid+'<polyline points="'+points.map(p=>p.x+","+p.y).join(" ")+'" fill="none" stroke="#783d2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+points.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="3.5" fill="#783d2e"/>').join("")+ticks;
+function dateKey(date){
+ return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+}
+function parseLocalDate(key){
+ const [y,m,d]=String(key).split("-").map(Number);
+ return new Date(y,m-1,d,12,0,0,0);
+}
+function renderChart(rows,days){
+ const svg=$("trend-chart"),title=$("trend-title");
+ const map=new Map((rows||[]).map(row=>[String(row.local_day||row.day||""),Number(row.visitors||0)]));
+ const today=new Date();today.setHours(12,0,0,0);
+ const start=new Date(today);start.setDate(start.getDate()-Math.max(1,days)+1);
+ const full=[];
+ for(let d=new Date(start);d<=today;d.setDate(d.getDate()+1)){
+  const key=dateKey(d);full.push({key,date:new Date(d),visitors:map.get(key)||0});
+ }
+ let buckets;
+ if(days>90){
+  buckets=[];
+  for(let month=0;month<12;month++){
+   const d=new Date(start);d.setDate(1);d.setMonth(d.getMonth()+month);
+   const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+   const group=full.filter(x=>x.date.getFullYear()===d.getFullYear()&&x.date.getMonth()===d.getMonth());
+   if(group.length)buckets.push({key,label:d.toLocaleDateString("tr-TR",{month:"short"}),visitors:group.reduce((sum,x)=>sum+x.visitors,0),detail:d.toLocaleDateString("tr-TR",{month:"long",year:"numeric"})});
+  }
+  title.textContent="Aylık tekil ziyaretçiler";
+ }else{
+  buckets=full.map(x=>({...x,label:days<=7?x.date.toLocaleDateString("tr-TR",{weekday:"short"}):x.date.toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"}),detail:x.date.toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}));
+  title.textContent="Günlük tekil ziyaretçiler";
+ }
+ if(!buckets.length){svg.innerHTML='<text x="360" y="120" text-anchor="middle" fill="#695a43" font-size="14">Bu dönemde ölçüm verisi bulunamadı.</text>';return;}
+ const W=720,H=270,left=48,right=704,top=24,bottom=218,plotH=bottom-top,plotW=right-left;
+ const max=Math.max(1,...buckets.map(x=>x.visitors));
+ const rawStep=max/4,power=Math.pow(10,Math.floor(Math.log10(rawStep||1)));
+ const choices=[1,2,2.5,5,10];const step=choices.find(v=>v*power>=rawStep)*power;
+ const axisMax=Math.max(step,Math.ceil(max/step)*step);
+ const ticks=[];
+ for(let v=0;v<=axisMax;v+=step){
+  const y=bottom-(v/axisMax)*plotH;
+  ticks.push('<line class="chart-grid" x1="'+left+'" y1="'+y+'" x2="'+right+'" y2="'+y+'"/><text class="chart-axis" x="'+(left-9)+'" y="'+(y+4)+'" text-anchor="end">'+fmt(v)+'</text>');
+ }
+ const slot=plotW/buckets.length,barW=Math.max(2,Math.min(days>90?28:34,slot*.66));
+ const bars=buckets.map((x,i)=>{
+  const height=x.visitors/axisMax*plotH,xPos=left+i*slot+(slot-barW)/2,y=bottom-height;
+  const peak=x.visitors===max&&x.visitors>0;
+  const tip=x.detail+": "+fmt(x.visitors)+" tekil ziyaretçi";
+  return '<rect class="chart-bar'+(peak?' is-peak':'')+'" x="'+xPos.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+Math.max(0,height).toFixed(1)+'" rx="2"><title>'+tip+'</title></rect>';
+ }).join("");
+ const interval=buckets.length<=7?1:buckets.length<=31?Math.ceil(buckets.length/7):Math.ceil(buckets.length/6);
+ const labels=buckets.map((x,i)=>{
+  if(i%interval!==0&&i!==buckets.length-1)return "";
+  const xPos=left+i*slot+slot/2;
+  return '<text class="chart-axis" x="'+xPos.toFixed(1)+'" y="240" text-anchor="middle">'+x.label+'</text>';
+ }).join("");
+ const peak=buckets.reduce((best,x)=>x.visitors>best.visitors?x:best,buckets[0]);
+ const total=buckets.reduce((sum,x)=>sum+x.visitors,0);
+ svg.setAttribute("viewBox","0 0 "+W+" "+H);
+ svg.setAttribute("aria-label",title.textContent+". Toplam günlük tekil ziyaretçi kayıtlarının toplamı "+fmt(total)+". En yüksek değer "+peak.detail+": "+fmt(peak.visitors)+".");
+ svg.innerHTML=ticks.join("")+'<line class="chart-zero" x1="'+left+'" y1="'+bottom+'" x2="'+right+'" y2="'+bottom+'"/>'+bars+labels+
+ '<text class="chart-caption" x="'+left+'" y="262">En yüksek: '+fmt(peak.visitors)+' · Sütun üzerine gelerek günü inceleyin</text>';
 }
 function set(id,value){const el=$(id);if(el)el.textContent=value;}
 async function load(){
@@ -78,7 +131,7 @@ async function load(){
   set("reading-time",Number(d.avg_reading_seconds||0).toLocaleString("tr-TR")+" sn");set("scroll-depth",Number(d.avg_scroll_percent||0).toLocaleString("tr-TR")+"%");
   set("growth-pageviews",d.growth_pageviews===null?"Önceki dönemde veri yok":(d.growth_pageviews>0?"+":"")+d.growth_pageviews+"%");
   set("growth-visitors",d.growth_visitors===null?"Önceki dönemde veri yok":(d.growth_visitors>0?"+":"")+d.growth_visitors+"%");
-  renderChart((d.daily_views||[]).map(x=>({...x,day:x.local_day||x.day})));
+  renderChart(d.daily_views||[],days);
   const pageTotals=new Map();for(const item of (d.top_pages||[])){const path=item.page_path==="/index.html"?"/":item.page_path;pageTotals.set(path,(pageTotals.get(path)||0)+Number(item.views||0));}
   renderBars($("top-pages"),[...pageTotals].map(([page_path,views])=>({page_path,views})),"page_path","views");
   renderBars($("sources"),d.top_sources||[],"source","visitors");
@@ -107,7 +160,7 @@ $("customer-report").addEventListener("click",event=>{
  topPages:(latestAnalytics.top_pages||[]).slice(0,5).map(x=>({page:String(x.page_path||""),views:Number(x.views||0)})),
  devices:(latestAnalytics.devices||[]).slice(0,4).map(x=>({name:String(x.device_type||"Diğer"),visits:Number(x.visitors||0)})),
  sources:(latestAnalytics.top_sources||[]).slice(0,5).map(x=>({name:String(x.source||"Bilinmiyor"),visits:Number(x.visitors||0)})),
- daily:(latestAnalytics.daily_views||[]).slice(-30).map(x=>({day:String(x.day||""),visitors:Number(x.visitors||0)}))
+ daily:(latestAnalytics.daily_views||[]).slice(-30).map(x=>({day:String(x.local_day||x.day||""),visitors:Number(x.visitors||0)}))
  }};
  const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(snapshot)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
  const url=new URL("customer-report.html",location.href);url.hash=encoded;const opened=window.open(url.toString(),"_blank");
