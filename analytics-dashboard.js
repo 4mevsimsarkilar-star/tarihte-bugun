@@ -16,11 +16,11 @@ function ensureInfoButtons(){
   "Tekil ziyaretçi":"GitHub Pages ve tarihtebugun.online ziyaretleri birlikte gösterilir. Aynı kişi iki alan adını da kullanırsa farklı tarayıcı kimlikleri nedeniyle iki kez sayılabilir.",
   "Şu anda sitede":"Son 60 saniyede gazetemizde etkin olan farklı tarayıcıları gösterir. Yaklaşık 10 saniyede bir yenilenir.",
   "Son 30 dakikada":"Son yarım saat içinde en az bir sayfa açan farklı tarayıcıların sayısıdır.",
-  "Yeni ziyaretçiler":"İlk kez gelen tarayıcıları gösterir. Tarayıcı verileri silinirse aynı kişi yeniden yeni ziyaretçi sayılabilir.",
-  "Geri dönen ziyaretçiler":"Daha önceki bir oturumdan sonra yeniden gelen tarayıcıları gösterir.",
+  "Ölçümde ilk kez görülen tarayıcılar":"Bu ölçüm sisteminde seçilen dönem içinde ilk kez kaydedilen tarayıcıları gösterir. Ölçüm kurulmadan önceki ziyaret geçmişi bilinemez.",
+  "Daha önce kaydı bulunan tarayıcılar":"Bu ölçüm sisteminde seçilen dönemden önce de kaydı bulunan tarayıcıları gösterir.",
   "Oturum sayısı":"Bir tarayıcı sekmesinde başlayan ziyaret oturumlarının sayısıdır.",
-  "Ortalama okuma süresi":"Görünür sayfada geçirilen ölçülmüş sürenin oturum başına ortalamasıdır; yaklaşık bir ölçüdür.",
-  "Ortalama okuma derinliği":"Okurların sayfada ortalama ne kadar aşağı kaydırdığını gösterir.",
+  "Oturum başına ölçülen etkileşim süresi":"Görünür sayfada ölçülen etkileşim sürelerinin oturum başına ortalamasıdır; kesin okuma süresi değildir.",
+  "Oturum başına en yüksek kaydırma":"Her oturumda ulaşılan en yüksek kaydırma yüzdelerinin ortalamasıdır.",
   "Sayfa görüntülenme artışı":"Seçilen dönemi, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
   "Şu anda okunan sayfalar":"Son 60 saniyede etkin ziyaretçilerin bulunduğu sayfaları gösterir.",
   "En çok okunan saatler":"Ziyaretlerin Türkiye saatine göre günün hangi saatlerinde yoğunlaştığını gösterir.",
@@ -78,16 +78,17 @@ async function load(){
   set("reading-time",Number(d.avg_reading_seconds||0).toLocaleString("tr-TR")+" sn");set("scroll-depth",Number(d.avg_scroll_percent||0).toLocaleString("tr-TR")+"%");
   set("growth-pageviews",d.growth_pageviews===null?"Önceki dönemde veri yok":(d.growth_pageviews>0?"+":"")+d.growth_pageviews+"%");
   set("growth-visitors",d.growth_visitors===null?"Önceki dönemde veri yok":(d.growth_visitors>0?"+":"")+d.growth_visitors+"%");
-  renderChart(d.daily_views||[]);
-  renderBars($("top-pages"),d.top_pages||[],"page_path","views");
-  renderBars($("sources"),d.top_sources||[],"source","visits");
-  renderBars($("devices"),d.devices||[],"device_type","visits");
+  renderChart((d.daily_views||[]).map(x=>({...x,day:x.local_day||x.day})));
+  const pageTotals=new Map();for(const item of (d.top_pages||[])){const path=item.page_path==="/index.html"?"/":item.page_path;pageTotals.set(path,(pageTotals.get(path)||0)+Number(item.views||0));}
+  renderBars($("top-pages"),[...pageTotals].map(([page_path,views])=>({page_path,views})),"page_path","views");
+  renderBars($("sources"),d.top_sources||[],"source","visitors");
+  renderBars($("devices"),d.devices||[],"device_type","visitors");
   renderBars($("live-pages"),d.live_pages||[],"page_path","visitors");
   renderBars($("live-sources"),d.live_sources||[],"source","visitors");
-  renderBars($("languages"),d.languages||[],"language","visits");
-  renderBars($("hourly"),(d.hourly_visitors||[]).map(x=>({...x,hour:String(x.hour).padStart(2,"0")+":00"})),"hour","visitors");
+  renderBars($("languages"),d.languages||[],"language","visitors");
+  renderBars($("hourly"),(d.hourly_visitors||[]).map(x=>({...x,hour:String(x.local_hour??x.hour).padStart(2,"0")+":00"})),"hour","visitors");
   const daysTR=["","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
-  renderBars($("weekdays"),(d.weekday_visitors||[]).map(x=>({...x,day:daysTR[x.weekday]||"Bilinmiyor"})),"day","visitors");
+  renderBars($("weekdays"),(d.weekday_visitors||[]).map(x=>({...x,day:daysTR[x.local_weekday??x.weekday]||"Bilinmiyor"})),"day","visitors");
   renderBars($("downloads"),d.downloads||[],"file","downloads");
   say("Otomatik güncellendi: "+new Date().toLocaleTimeString("tr-TR")+" · Canlı sayılar 10 saniyede bir yenilenir.");
  }catch(error){say("Analiz verileri alınamadı: "+error.message,true);}
