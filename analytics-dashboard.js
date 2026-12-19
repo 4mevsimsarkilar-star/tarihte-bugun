@@ -105,8 +105,8 @@ $("customer-report").addEventListener("click",event=>{
  avgReadingSeconds:Number(latestAnalytics.avg_reading_seconds||0),avgScrollPercent:Number(latestAnalytics.avg_scroll_percent||0),
  growthVisitors:latestAnalytics.growth_visitors??null,growthPageviews:latestAnalytics.growth_pageviews??null,
  topPages:(latestAnalytics.top_pages||[]).slice(0,5).map(x=>({page:String(x.page_path||""),views:Number(x.views||0)})),
- devices:(latestAnalytics.devices||[]).slice(0,4).map(x=>({name:String(x.device_type||"Diğer"),visits:Number(x.visits||0)})),
- sources:(latestAnalytics.top_sources||[]).slice(0,5).map(x=>({name:String(x.source||"Bilinmiyor"),visits:Number(x.visits||0)})),
+ devices:(latestAnalytics.devices||[]).slice(0,4).map(x=>({name:String(x.device_type||"Diğer"),visits:Number(x.visitors||0)})),
+ sources:(latestAnalytics.top_sources||[]).slice(0,5).map(x=>({name:String(x.source||"Bilinmiyor"),visits:Number(x.visitors||0)})),
  daily:(latestAnalytics.daily_views||[]).slice(-30).map(x=>({day:String(x.day||""),visitors:Number(x.visitors||0)}))
  }};
  const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(snapshot)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
