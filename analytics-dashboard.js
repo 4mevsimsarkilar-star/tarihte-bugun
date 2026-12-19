@@ -13,6 +13,7 @@ document.addEventListener("click",event=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".analytics-info[aria-expanded='true']").forEach(b=>{b.setAttribute("aria-expanded","false");const t=$(b.getAttribute("aria-controls"));if(t)t.hidden=true;});});
 function ensureInfoButtons(){
  const descriptions={
+  "Tekil ziyaretçi":"GitHub Pages ve tarihtebugun.online ziyaretleri birlikte gösterilir. Aynı kişi iki alan adını da kullanırsa farklı tarayıcı kimlikleri nedeniyle iki kez sayılabilir.",
   "Şu anda sitede":"Son 60 saniyede gazetemizde etkin olan farklı tarayıcıları gösterir. Yaklaşık 10 saniyede bir yenilenir.",
   "Son 30 dakikada":"Son yarım saat içinde en az bir sayfa açan farklı tarayıcıların sayısıdır.",
   "Yeni ziyaretçiler":"İlk kez gelen tarayıcıları gösterir. Tarayıcı verileri silinirse aynı kişi yeniden yeni ziyaretçi sayılabilir.",
