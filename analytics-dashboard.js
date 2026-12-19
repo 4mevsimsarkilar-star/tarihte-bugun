@@ -23,7 +23,7 @@ function ensureInfoButtons(){
   "Oturum başına en yüksek kaydırma":"Her oturumda ulaşılan en yüksek kaydırma yüzdelerinin ortalamasıdır.",
   "Sayfa görüntülenme artışı":"Seçilen dönemi, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
   "Şu anda okunan sayfalar":"Son 60 saniyede etkin ziyaretçilerin bulunduğu sayfaları gösterir.",
-  "Canlı ziyaretçi hareketi · Son 30 dakika":"Her dakikada etkinlik kaydı bulunan farklı tarayıcıları gösterir. Son 30 dakikanın grafiği yeni kayıtlarla 10 saniyede bir güncellenir.",
+  "Canlı ziyaretçi hareketi · Son 30 dakika":"Çizgi üzerindeki herhangi bir noktaya gelerek o dakikadaki tekil ziyaretçi sayısını görebilirsiniz. Grafik 10 saniyede bir yenilenir.",
   "En çok okunan saatler":"Ziyaretlerin Türkiye saatine göre günün hangi saatlerinde yoğunlaştığını gösterir.",
   "Haftanın günlerine göre ziyaret":"Ziyaretlerin haftanın hangi günlerinde yoğunlaştığını gösterir.",
   "Önceki dönemle ziyaretçi değişimi":"Seçilen dönemdeki tekil ziyaretçileri, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
@@ -155,8 +155,27 @@ async function loadLiveStream(){
   const area=line+" L "+right+" "+bottom+" L "+left+" "+bottom+" Z";
   const grid=[0,.5,1].map(f=>{const y=bottom-f*plotH;return '<line class="live-grid" x1="'+left+'" y1="'+y+'" x2="'+right+'" y2="'+y+'"/>';}).join("");
   const last=pts[pts.length-1],dot='<circle class="live-point" cx="'+last.x+'" cy="'+last.y+'" r="5"><title>En son dakika: '+fmt(values[59])+' tekil ziyaretçi</title></circle>';
-  const svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Son 60 dakikada dakika başına tekil ziyaretçi sayısı">'+grid+'<path class="live-area" d="'+area+'"/><path class="live-line" d="'+line+'"/>'+dot+'</svg>';
-  chart.innerHTML=svg;
+  const hitTargets=pts.map((p,i)=>{
+   const time=buckets[i].minute.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+   return '<circle class="live-hit" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="9" tabindex="0" role="img" aria-label="'+time+': '+fmt(values[i])+' tekil ziyaretçi" data-count="'+values[i]+'" data-time="'+time+'"><title>'+time+' · '+fmt(values[i])+' tekil ziyaretçi</title></circle>';
+  }).join("");
+  const svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Son 60 dakikada dakika başına tekil ziyaretçi sayısı">'+grid+'<path class="live-area" d="'+area+'"/><path class="live-line" d="'+line+'"/>'+hitTargets+dot+'</svg>';
+  chart.innerHTML=svg+'<div class="live-chart-tooltip" hidden></div>';
+  const tooltip=chart.querySelector(".live-chart-tooltip");
+  const showPoint=target=>{
+   tooltip.textContent=target.dataset.time+" · "+fmt(target.dataset.count)+" tekil ziyaretçi";
+   tooltip.hidden=false;
+   const r=target.getBoundingClientRect(),cr=chart.getBoundingClientRect();
+   tooltip.style.left=Math.max(4,Math.min(cr.width-190,r.left-cr.left+r.width/2-90))+"px";
+   tooltip.style.top=Math.max(0,r.top-cr.top-34)+"px";
+  };
+  chart.querySelectorAll(".live-hit").forEach(point=>{
+   point.addEventListener("pointerenter",()=>showPoint(point));
+   point.addEventListener("pointermove",()=>showPoint(point));
+   point.addEventListener("pointerleave",()=>{tooltip.hidden=true;});
+   point.addEventListener("focus",()=>showPoint(point));
+   point.addEventListener("blur",()=>{tooltip.hidden=true;});
+  });
   updated.textContent="Son güncelleme "+now.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
  }catch(error){updated.textContent="Canlı veri alınamadı";if(!chart.dataset.errorShown){chart.innerHTML='<div class="analytics-empty">Canlı grafik verisi alınamadı: '+String(error.message||error).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</div>';chart.dataset.errorShown="1";}}
 }
