@@ -13,6 +13,7 @@ document.addEventListener("click",event=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".analytics-info[aria-expanded='true']").forEach(b=>{b.setAttribute("aria-expanded","false");const t=$(b.getAttribute("aria-controls"));if(t)t.hidden=true;});});
 function ensureInfoButtons(){
  const descriptions={
+  "Tekil ziyaretçi":"GitHub Pages ve tarihtebugun.online ziyaretleri birlikte gösterilir. Aynı kişi iki alan adını da kullanırsa farklı tarayıcı kimlikleri nedeniyle iki kez sayılabilir.",
   "Şu anda sitede":"Son 60 saniyede gazetemizde etkin olan farklı tarayıcıları gösterir. Yaklaşık 10 saniyede bir yenilenir.",
   "Son 30 dakikada":"Son yarım saat içinde en az bir sayfa açan farklı tarayıcıların sayısıdır.",
   "Yeni ziyaretçiler":"İlk kez gelen tarayıcıları gösterir. Tarayıcı verileri silinirse aynı kişi yeniden yeni ziyaretçi sayılabilir.",
@@ -27,7 +28,7 @@ function ensureInfoButtons(){
   "En çok terk edilen sayfalar":"Ziyaretçinin ayrıldığı son ölçülen sayfaları listeler. Tarayıcı kapanışında her zaman kayıt alınamayabilir.",
   "Önceki dönemle ziyaretçi değişimi":"Seçilen dönemdeki tekil ziyaretçileri, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
   "İndirilen dosyalar":"Gazete sayfalarındaki PDF ve görsel dosyalarına yapılan bağlantı tıklamalarını sayar.",
-  "Google arama raporları":"Arama sorguları, gösterimler ve tıklanma oranı için Google Search Console bağlantısı gerekir. Henüz bağlı değil.",
+  "Google arama raporları":"Google Search Console bağlantısı kuruldu; ancak arama sorguları, gösterimler ve tıklanma oranı henüz bu panele aktarılmıyor.",
   "Ülke ve şehir dağılımı":"Konum verisi şu anda toplanmıyor. IP adresi kaydetmediğimiz için şehir ve ülke bilgisi gösterilmiyor."
  };
  document.querySelectorAll(".analytics-card small,.analytics-panel h2").forEach((heading,index)=>{
