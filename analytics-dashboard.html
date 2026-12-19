@@ -79,6 +79,12 @@
 .live-stream-bottom strong{color:#29251f}
 .live-stream-note{font:11px/1.5 'Source Serif 4';color:#82745c;margin:10px 0 0}
 @media(max-width:600px){.live-stream-panel{padding:15px}.live-stream-current strong{font-size:40px}.live-stream-top h2{font-size:19px}.live-stream-bottom{gap:10px 18px}}
+
+/* Canlı grafik dakika noktası bilgi balonu */
+#live-stream-chart{position:relative}
+#live-stream-chart .live-hit{fill:transparent;stroke:transparent;stroke-width:1;pointer-events:all;cursor:crosshair}
+#live-stream-chart .live-hit:focus{outline:none;fill:#fff8;stroke:#783d2e;stroke-width:2}
+#live-stream-chart .live-chart-tooltip{position:absolute;z-index:5;pointer-events:none;padding:7px 10px;background:#49382b;color:#fff8e9;border:1px solid #c6ad80;border-radius:4px;box-shadow:0 3px 10px #30231535;font:600 12px 'Source Serif 4';white-space:nowrap}
 </style>
 </head>
 <body><div class="paper"><main class="analytics-wrap">
