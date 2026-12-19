@@ -74,8 +74,9 @@ function renderChart(rows,days){
  let buckets;
  if(days>90){
   buckets=[];
-  for(let month=0;month<12;month++){
-   const d=new Date(start);d.setDate(1);d.setMonth(d.getMonth()+month);
+  const monthCursor=new Date(start);monthCursor.setDate(1);
+  while(monthCursor<=today){
+   const d=new Date(monthCursor);monthCursor.setMonth(monthCursor.getMonth()+1);
    const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
    const group=full.filter(x=>x.date.getFullYear()===d.getFullYear()&&x.date.getMonth()===d.getMonth());
    if(group.length)buckets.push({key,label:d.toLocaleDateString("tr-TR",{month:"short"}),visitors:group.reduce((sum,x)=>sum+x.visitors,0),detail:d.toLocaleDateString("tr-TR",{month:"long",year:"numeric"})});
