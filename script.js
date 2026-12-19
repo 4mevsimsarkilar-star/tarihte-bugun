@@ -32,8 +32,10 @@ function rumiDateParts(date){
  let baseDate=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);
  const reformDate=new Date(1917,2,1,12);
  if(baseDate<reformDate){
-  const gregorianYear=baseDate.getFullYear();
-  const offset=gregorianYear>=1900?13:gregorianYear>=1800?12:gregorianYear>=1700?11:10;
+  let offset=10;
+  if(baseDate>=new Date(1700,2,1,12))offset=11;
+  if(baseDate>=new Date(1800,2,1,12))offset=12;
+  if(baseDate>=new Date(1900,2,1,12))offset=13;
   baseDate=addCalendarDays(baseDate,-offset);
  }
  const month=baseDate.getMonth();
