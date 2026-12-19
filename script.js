@@ -2,9 +2,6 @@ const now = new Date();
 const monthNames = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
 const weekdays = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
 const fmt = new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"});
-document.getElementById("today-label").textContent = `${now.getDate()} ${monthNames[now.getMonth()].toLocaleUpperCase("tr-TR")} ${now.getFullYear()} • ${weekdays[now.getDay()].toLocaleUpperCase("tr-TR")}`;
-document.getElementById("date-long").textContent = fmt.format(now);
-document.getElementById("edition-date").textContent = `${now.getDate()} ${monthNames[now.getMonth()].toLocaleUpperCase("tr-TR")}`;
 document.getElementById("year").textContent = now.getFullYear();
 
 const istanbulToday = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -12,19 +9,92 @@ const dateCounter = document.getElementById("date-counter");
 const calendarPanel = document.getElementById("history-calendar");
 const calendarDays = document.getElementById("calendar-days");
 const calendarMonth = document.getElementById("calendar-month");
-let calendarCursor = new Date(istanbulToday+"T12:00:00");
+const calendarTypeButton = document.getElementById("calendar-type-button");
+const calendarTypeMenu = document.getElementById("calendar-type-menu");
 const requestedDate = new URLSearchParams(window.location.search).get("date");
 let selectedHistoryDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate||"") ? requestedDate : istanbulToday;
+const requestedCalendarType = new URLSearchParams(window.location.search).get("calendar");
+let selectedCalendarType = ["miladi","hicri","rumi"].includes(requestedCalendarType) ? requestedCalendarType : "miladi";
+let calendarCursor = new Date(selectedHistoryDate+"T12:00:00");
+const calendarTypeLabels = {miladi:"Miladi",hicri:"Hicri",rumi:"Rumi"};
+const hijriFormatter = (() => {
+ try { return new Intl.DateTimeFormat("tr-TR-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric"}); }
+ catch { return new Intl.DateTimeFormat("tr-TR-u-ca-islamic",{day:"numeric",month:"long",year:"numeric"}); }
+})();
+const rumiMonthNames = ["Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Teşrin-i Evvel","Teşrin-i Sani","Kanun-ı Evvel","Kanun-ı Sani","Şubat"];
 function isoLocalDate(date){return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");}
+function addCalendarDays(date,days){const result=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);result.setDate(result.getDate()+days);return result;}
+function hijriDateParts(date){
+ const parts={};hijriFormatter.formatToParts(date).forEach(part=>{if(part.type!=="literal"&&part.type!=="era")parts[part.type]=part.value;});
+ return {day:Number(parts.day),month:parts.month,year:Number(parts.year),key:String(parts.year)+"|"+parts.month};
+}
+function rumiDateParts(date){
+ let baseDate=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);
+ const reformDate=new Date(1917,2,1,12);
+ if(baseDate<reformDate){
+  const gregorianYear=baseDate.getFullYear();
+  const offset=gregorianYear>=1900?13:gregorianYear>=1800?12:gregorianYear>=1700?11:10;
+  baseDate=addCalendarDays(baseDate,-offset);
+ }
+ const month=baseDate.getMonth();
+ const monthIndex=(month+10)%12;
+ const year=baseDate.getFullYear()-(month>=2?584:585);
+ return {day:baseDate.getDate(),month:rumiMonthNames[monthIndex],monthIndex,year,key:String(year)+"|"+monthIndex};
+}
+function calendarDateParts(date,type=selectedCalendarType){
+ if(type==="hicri")return hijriDateParts(date);
+ if(type==="rumi")return rumiDateParts(date);
+ return {day:date.getDate(),month:monthNames[date.getMonth()],monthIndex:date.getMonth(),year:date.getFullYear(),key:String(date.getFullYear())+"|"+date.getMonth()};
+}
+function formatCalendarDate(date,type=selectedCalendarType){
+ const parts=calendarDateParts(date,type);
+ return parts.day+" "+parts.month+" "+parts.year;
+}
+function renderDateDisplay(value){
+ const date=new Date(value+"T12:00:00");
+ if(Number.isNaN(date.getTime()))return;
+ const display=formatCalendarDate(date,selectedCalendarType);
+ const weekday=weekdays[date.getDay()];
+ const todayLabel=document.getElementById("today-label");
+ const dateLong=document.getElementById("date-long");
+ const editionDate=document.getElementById("edition-date");
+ if(todayLabel)todayLabel.textContent=display.toLocaleUpperCase("tr-TR")+" • "+weekday.toLocaleUpperCase("tr-TR");
+ if(dateLong)dateLong.textContent=display;
+ if(editionDate)editionDate.textContent=display.toLocaleUpperCase("tr-TR");
+ if(dateCounter){
+  dateCounter.textContent="✦ "+display.toLocaleUpperCase("tr-TR")+" ▾";
+  dateCounter.setAttribute("aria-label",calendarTypeLabels[selectedCalendarType]+": "+display+". Takvimden tarih seç.");
+ }
+}
+function syncCalendarTypeControl(){
+ if(calendarTypeButton)calendarTypeButton.textContent="TAKVİM TÜRLERİ ▾";
+ calendarTypeMenu?.querySelectorAll("[data-calendar-type]").forEach(button=>{
+  const active=button.dataset.calendarType===selectedCalendarType;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-pressed",String(active));
+ });
+}
+function setCalendarType(type){
+ if(!["miladi","hicri","rumi"].includes(type))return;
+ selectedCalendarType=type;
+ const url=new URL(window.location.href);
+ if(type==="miladi")url.searchParams.delete("calendar");
+ else url.searchParams.set("calendar",type);
+ history.replaceState(null,"",url.pathname+url.search+url.hash);
+ syncCalendarTypeControl();
+ renderDateDisplay(selectedHistoryDate);
+ if(calendarPanel&&!calendarPanel.hidden)renderHistoryCalendar();
+}
 function updateDateCounter(value){
  if(!value)return; selectedHistoryDate=value;
- const shareUrl=new URL(window.location.href);shareUrl.searchParams.set("date",value);history.replaceState(null,"",shareUrl.pathname+shareUrl.search+shareUrl.hash);
+ const shareUrl=new URL(window.location.href);shareUrl.searchParams.set("date",value);
+ if(selectedCalendarType==="miladi")shareUrl.searchParams.delete("calendar");
+ else shareUrl.searchParams.set("calendar",selectedCalendarType);
+ history.replaceState(null,"",shareUrl.pathname+shareUrl.search+shareUrl.hash);
  renderEditionShare();
- const selected=new Date(value+"T12:00:00");
- dateCounter.textContent="✦ "+selected.getDate()+" "+monthNames[selected.getMonth()].toLocaleUpperCase("tr-TR")+" "+selected.getFullYear()+" ▾";
- dateCounter.setAttribute("aria-label","Takvimden tarih seç: "+selected.getDate()+" "+monthNames[selected.getMonth()]+" "+selected.getFullYear());
+ renderDateDisplay(value);
 }
-function pageShareUrl(anchor=""){const u=new URL(window.location.href);u.searchParams.set("date",selectedHistoryDate);u.hash=anchor;return u.toString();}
+function pageShareUrl(anchor=""){const u=new URL(window.location.href);u.searchParams.set("date",selectedHistoryDate);if(selectedCalendarType==="miladi")u.searchParams.delete("calendar");else u.searchParams.set("calendar",selectedCalendarType);u.hash=anchor;return u.toString();}
 function cleanShareText(value=""){
  const text=String(value||"");
  const markers=["Bu olay otomatik takvim akışında keşfedilmiştir.","Bu kayıt otomatik tarih akışından keşfedilmiştir."];
@@ -75,14 +145,30 @@ function makeShareTools(title,description="",anchor=""){
 }
 function makeQuickShare(title,description="",anchor=""){return makeShareTools(title,description,anchor);}
 function renderEditionShare(){const host=document.getElementById("nav-edition-share");if(host){host.replaceChildren(makeShareTools("Tarihte Bugün • "+selectedHistoryDate));const trigger=host.querySelector(".share-trigger");if(trigger){trigger.textContent="BU TARİHİ PAYLAŞ";trigger.setAttribute("aria-label","Bu tarihi paylaş");}}}
+function calendarMonthStart(date,type=selectedCalendarType){
+ const key=calendarDateParts(date,type).key;
+ let start=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);
+ for(let i=0;i<35;i++){
+  const previous=addCalendarDays(start,-1);
+  if(calendarDateParts(previous,type).key!==key)break;
+  start=previous;
+ }
+ return start;
+}
 function renderHistoryCalendar(){
- const year=calendarCursor.getFullYear(),month=calendarCursor.getMonth();
- calendarMonth.textContent=monthNames[month]+" "+year;calendarDays.innerHTML="";
- const offset=(new Date(year,month,1).getDay()+6)%7,count=new Date(year,month+1,0).getDate();
+ const start=calendarMonthStart(calendarCursor,selectedCalendarType);
+ const firstParts=calendarDateParts(start,selectedCalendarType);
+ calendarMonth.textContent=firstParts.month+" "+firstParts.year;
+ calendarDays.replaceChildren();
+ const offset=(start.getDay()+6)%7;
  for(let i=0;i<offset;i++){const blank=document.createElement("span");blank.className="empty";calendarDays.append(blank);}
- for(let day=1;day<=count;day++){
-  const value=isoLocalDate(new Date(year,month,day)),button=document.createElement("button");
-  button.type="button";button.textContent=day;button.dataset.date=value;
+ const monthKey=firstParts.key;
+ for(let i=0;i<32;i++){
+  const date=addCalendarDays(start,i);
+  const parts=calendarDateParts(date,selectedCalendarType);
+  if(parts.key!==monthKey)break;
+  const value=isoLocalDate(date),button=document.createElement("button");
+  button.type="button";button.textContent=String(parts.day);button.dataset.date=value;
   if(value===selectedHistoryDate)button.classList.add("selected");
   if(value===istanbulToday)button.classList.add("today");
   calendarDays.append(button);
@@ -92,8 +178,26 @@ dateCounter?.addEventListener("click",()=>{
  const opening=calendarPanel.hidden;calendarPanel.hidden=!opening;
  dateCounter.setAttribute("aria-expanded",String(opening));if(opening)renderHistoryCalendar();
 });
-document.getElementById("calendar-prev")?.addEventListener("click",()=>{calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth()-1,1);renderHistoryCalendar();});
-document.getElementById("calendar-next")?.addEventListener("click",()=>{calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth()+1,1);renderHistoryCalendar();});
+function moveCalendarMonth(direction){
+ const first=calendarMonthStart(calendarCursor,selectedCalendarType);
+ calendarCursor=direction>0?addCalendarDays(first,32):addCalendarDays(first,-1);
+ renderHistoryCalendar();
+}
+document.getElementById("calendar-prev")?.addEventListener("click",()=>moveCalendarMonth(-1));
+document.getElementById("calendar-next")?.addEventListener("click",()=>moveCalendarMonth(1));
+calendarTypeButton?.addEventListener("click",()=>{
+ const opening=calendarTypeMenu.hidden;
+ calendarTypeMenu.hidden=!opening;
+ calendarTypeButton.setAttribute("aria-expanded",String(opening));
+});
+calendarTypeMenu?.addEventListener("click",event=>{
+ const option=event.target.closest("[data-calendar-type]");
+ if(!option)return;
+ setCalendarType(option.dataset.calendarType);
+ calendarTypeMenu.hidden=true;
+ calendarTypeButton.setAttribute("aria-expanded","false");
+});
+syncCalendarTypeControl();
 calendarDays?.addEventListener("click",event=>{
  const button=event.target.closest("button[data-date]");if(!button)return;
  const value=button.dataset.date;calendarPanel.hidden=true;dateCounter.setAttribute("aria-expanded","false");
@@ -101,6 +205,7 @@ calendarDays?.addEventListener("click",event=>{
 });
 document.addEventListener("click",event=>{
  if(calendarPanel&&!calendarPanel.hidden&&!event.target.closest(".nav-date-control")){calendarPanel.hidden=true;dateCounter.setAttribute("aria-expanded","false");}
+ if(calendarTypeMenu&&!calendarTypeMenu.hidden&&!event.target.closest(".nav-calendar-type-control")){calendarTypeMenu.hidden=true;calendarTypeButton.setAttribute("aria-expanded","false");}
 });
 updateDateCounter(selectedHistoryDate);
 
@@ -425,10 +530,6 @@ async function loadPublishedDate(dateValue){
   const statusNode=document.getElementById("data-status");
   if(statusNode)statusNode.textContent="Tarihî kayıtlar yükleniyor…";
   const setText=(node,value)=>{if(node)node.textContent=value||"";};
-  const dateLabel=new Date(dateValue+"T12:00:00");
-  const fmtDate=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(dateLabel);
-  setText(document.getElementById("edition-date"),fmtDate.toLocaleUpperCase("tr-TR"));
-  setText(document.getElementById("date-long"),fmtDate);
   updateDateCounter(dateValue);
   await renderDailyCulture(dateValue);
   try{
