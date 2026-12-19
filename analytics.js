@@ -15,7 +15,7 @@ const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publi
     isNew=isNew==="true";
     if(isNew&&!storage.getItem("tb_first_seen"))storage.setItem("tb_first_seen",new Date().toISOString());
     let pagePath=location.pathname||"/";
-    if(location.hostname==="4mevsimsarkilar-star.github.io"&&pagePath.startsWith("/tarihte-bugun"))pagePath=pagePath.slice(15)||"/";
+    if(location.hostname==="4mevsimsarkilar-star.github.io"&&pagePath.startsWith("/tarihte-bugun"))pagePath=pagePath.slice("/tarihte-bugun".length)||"/";
     if(pagePath==="/index.html")pagePath="/";
     pagePath=pagePath.slice(0,500);
     let referrerHost=null;
