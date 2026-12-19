@@ -28,20 +28,21 @@ function hijriDateParts(date){
  const parts={};hijriFormatter.formatToParts(date).forEach(part=>{if(part.type!=="literal"&&part.type!=="era")parts[part.type]=part.value;});
  return {day:Number(parts.day),month:parts.month,year:Number(parts.year),key:String(parts.year)+"|"+parts.month};
 }
+function gregorianToJulianParts(date){
+ const month=date.getMonth()+1,day=date.getDate();
+ const a=Math.floor((14-month)/12),y=date.getFullYear()+4800-a,m=month+12*a-3;
+ const jdn=day+Math.floor((153*m+2)/5)+365*y+Math.floor(y/4)-Math.floor(y/100)+Math.floor(y/400)-32045;
+ const b=jdn+32082,c=Math.floor((4*b+3)/1461),d=b-Math.floor(1461*c/4),e=Math.floor((5*d+2)/153);
+ return {day:d-Math.floor((153*e+2)/5)+1,month:e+3-12*Math.floor(e/10),year:c-4800+Math.floor(e/10)};
+}
 function rumiDateParts(date){
- let baseDate=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);
  const reformDate=new Date(1917,2,1,12);
- if(baseDate<reformDate){
-  let offset=10;
-  if(baseDate>=new Date(1700,2,12,12))offset=11;
-  if(baseDate>=new Date(1800,2,13,12))offset=12;
-  if(baseDate>=new Date(1900,2,14,12))offset=13;
-  baseDate=addCalendarDays(baseDate,-offset);
- }
- const month=baseDate.getMonth();
- const monthIndex=(month+10)%12;
- const year=baseDate.getFullYear()-(month>=2?584:585);
- return {day:baseDate.getDate(),month:rumiMonthNames[monthIndex],monthIndex,year,key:String(year)+"|"+monthIndex};
+ const base= new Date(date.getFullYear(),date.getMonth(),date.getDate(),12)<reformDate
+  ? gregorianToJulianParts(date)
+  : {day:date.getDate(),month:date.getMonth()+1,year:date.getFullYear()};
+ const monthIndex=(base.month+9)%12;
+ const year=base.year-(base.month>=3?584:585);
+ return {day:base.day,month:rumiMonthNames[monthIndex],monthIndex,year,key:String(year)+"|"+monthIndex};
 }
 function calendarDateParts(date,type=selectedCalendarType){
  if(type==="hicri")return hijriDateParts(date);
