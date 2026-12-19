@@ -120,11 +120,11 @@ with bounds as (
 ),
 scoped as (
   select e.* from public.site_analytics_events e, bounds b
-  where e.site_host='4mevsimsarkilar-star.github.io' and e.created_at>=b.start_at
+  where e.site_host in ('4mevsimsarkilar-star.github.io','tarihtebugun.online','www.tarihtebugun.online') and e.created_at>=b.start_at
 ),
 previous as (
   select e.* from public.site_analytics_events e, bounds b
-  where e.site_host='4mevsimsarkilar-star.github.io' and e.created_at>=b.previous_start and e.created_at<b.start_at
+  where e.site_host in ('4mevsimsarkilar-star.github.io','tarihtebugun.online','www.tarihtebugun.online') and e.created_at>=b.previous_start and e.created_at<b.start_at
 )
 select jsonb_build_object(
   'pageviews',(select count(*) from scoped where event_type='pageview'),
@@ -132,9 +132,9 @@ select jsonb_build_object(
   'new_visitors',(select count(distinct visitor_id) from scoped where event_type='pageview' and is_new_visitor),
   'returning_visitors',(select count(distinct visitor_id) from scoped where event_type='pageview' and not is_new_visitor),
   'sessions',(select count(distinct session_id) from scoped where event_type='pageview' and session_id is not null),
-  'current_visitors',(select count(distinct visitor_id) from public.site_analytics_events where site_host='4mevsimsarkilar-star.github.io' and event_type='heartbeat' and created_at>=now()-interval '60 seconds'),
-  'last_30m_visitors',(select count(distinct visitor_id) from public.site_analytics_events where site_host='4mevsimsarkilar-star.github.io' and event_type='pageview' and created_at>=now()-interval '30 minutes'),
-  'live_pages',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from (select page_path,count(distinct visitor_id) as visitors from public.site_analytics_events where site_host='4mevsimsarkilar-star.github.io' and event_type='heartbeat' and created_at>=now()-interval '60 seconds' group by page_path order by visitors desc limit 8) x),
+  'current_visitors',(select count(distinct visitor_id) from public.site_analytics_events where site_host in ('4mevsimsarkilar-star.github.io','tarihtebugun.online','www.tarihtebugun.online') and event_type='heartbeat' and created_at>=now()-interval '60 seconds'),
+  'last_30m_visitors',(select count(distinct visitor_id) from public.site_analytics_events where site_host in ('4mevsimsarkilar-star.github.io','tarihtebugun.online','www.tarihtebugun.online') and event_type='pageview' and created_at>=now()-interval '30 minutes'),
+  'live_pages',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from (select page_path,count(distinct visitor_id) as visitors from public.site_analytics_events where site_host in ('4mevsimsarkilar-star.github.io','tarihtebugun.online','www.tarihtebugun.online') and event_type='heartbeat' and created_at>=now()-interval '60 seconds' group by page_path order by visitors desc limit 8) x),
   'daily_views',(select coalesce(jsonb_agg(to_jsonb(d) order by d.day),'[]'::jsonb) from (select (created_at at time zone 'Europe/Istanbul')::date as day,count(*) filter(where event_type='pageview') as views,count(distinct visitor_id) filter(where event_type='pageview') as visitors from scoped group by (created_at at time zone 'Europe/Istanbul')::date) d),
   'top_pages',(select coalesce(jsonb_agg(to_jsonb(p)),'[]'::jsonb) from (select page_path,count(*) as views from scoped where event_type='pageview' group by page_path order by views desc limit 10) p),
   'top_sources',(select coalesce(jsonb_agg(to_jsonb(s)),'[]'::jsonb) from (select coalesce(referrer_host,'Doğrudan / bilinmiyor') as source,count(*) as visits from scoped where event_type='pageview' group by coalesce(referrer_host,'Doğrudan / bilinmiyor') order by visits desc limit 10) s),
@@ -176,18 +176,18 @@ with b as (
  now()-make_interval(days=>greatest(1,least(coalesce(days,30),365))) s,
  now()-make_interval(days=>2*greatest(1,least(coalesce(days,30),365))) p
 ),
-a as (select e.* from public.site_analytics_events e,b where e.site_host='4mevsimsarkilar-star.github.io' and e.created_at>=b.s),
-old as (select e.* from public.site_analytics_events e,b where e.site_host='4mevsimsarkilar-star.github.io' and e.created_at>=b.p and e.created_at<b.s)
+a as (select e.* from public.site_analytics_events e,b where e.site_host in ('4mevsimsarkilar-star.github.io','tarihtebugun.online','www.tarihtebugun.online') and e.created_at>=b.s),
+old as (select e.* from public.site_analytics_events e,b where e.site_host in ('4mevsimsarkilar-star.github.io','tarihtebugun.online','www.tarihtebugun.online') and e.created_at>=b.p and e.created_at<b.s)
 select jsonb_build_object(
  'pageviews',(select count(*) from a where event_type='pageview'),
  'visitors',(select count(distinct visitor_id) from a where event_type='pageview'),
  'new_visitors',(select count(distinct visitor_id) from a where event_type='pageview' and is_new_visitor),
  'returning_visitors',(select count(distinct visitor_id) from a where event_type='pageview' and not is_new_visitor),
  'sessions',(select count(distinct session_id) from a where event_type='pageview' and session_id is not null),
- 'current_visitors',(select count(distinct visitor_id) from public.site_analytics_events where site_host='4mevsimsarkilar-star.github.io' and event_type='heartbeat' and created_at>=now()-interval '60 seconds'),
- 'last_30m_visitors',(select count(distinct visitor_id) from public.site_analytics_events where site_host='4mevsimsarkilar-star.github.io' and event_type='pageview' and created_at>=now()-interval '30 minutes'),
- 'live_pages',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from (select page_path,count(distinct visitor_id) visitors from public.site_analytics_events where site_host='4mevsimsarkilar-star.github.io' and event_type='heartbeat' and created_at>=now()-interval '60 seconds' group by page_path order by visitors desc limit 8) x),
- 'live_sources',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from (select coalesce(referrer_host,'Doğrudan / bilinmiyor') source,count(distinct visitor_id) visitors from public.site_analytics_events where site_host='4mevsimsarkilar-star.github.io' and event_type='pageview' and created_at>=now()-interval '30 minutes' group by coalesce(referrer_host,'Doğrudan / bilinmiyor') order by visitors desc limit 8) x),
+ 'current_visitors',(select count(distinct visitor_id) from public.site_analytics_events where site_host in ('4mevsimsarkilar-star.github.io','tarihtebugun.online','www.tarihtebugun.online') and event_type='heartbeat' and created_at>=now()-interval '60 seconds'),
+ 'last_30m_visitors',(select count(distinct visitor_id) from public.site_analytics_events where site_host in ('4mevsimsarkilar-star.github.io','tarihtebugun.online','www.tarihtebugun.online') and event_type='pageview' and created_at>=now()-interval '30 minutes'),
+ 'live_pages',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from (select page_path,count(distinct visitor_id) visitors from public.site_analytics_events where site_host in ('4mevsimsarkilar-star.github.io','tarihtebugun.online','www.tarihtebugun.online') and event_type='heartbeat' and created_at>=now()-interval '60 seconds' group by page_path order by visitors desc limit 8) x),
+ 'live_sources',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from (select coalesce(referrer_host,'Doğrudan / bilinmiyor') source,count(distinct visitor_id) visitors from public.site_analytics_events where site_host in ('4mevsimsarkilar-star.github.io','tarihtebugun.online','www.tarihtebugun.online') and event_type='pageview' and created_at>=now()-interval '30 minutes' group by coalesce(referrer_host,'Doğrudan / bilinmiyor') order by visitors desc limit 8) x),
  'daily_views',(select coalesce(jsonb_agg(to_jsonb(d) order by d.day),'[]'::jsonb) from (select (created_at at time zone 'Europe/Istanbul')::date day,count(*) filter(where event_type='pageview') views,count(distinct visitor_id) filter(where event_type='pageview') visitors from a group by (created_at at time zone 'Europe/Istanbul')::date) d),
  'top_pages',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from (select page_path,count(*) views from a where event_type='pageview' group by page_path order by views desc limit 10) x),
  'top_sources',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from (select coalesce(referrer_host,'Doğrudan / bilinmiyor') source,count(*) visits from a where event_type='pageview' group by coalesce(referrer_host,'Doğrudan / bilinmiyor') order by visits desc limit 10) x),
