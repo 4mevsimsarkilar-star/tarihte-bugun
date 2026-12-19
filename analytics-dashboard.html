@@ -44,7 +44,7 @@
 </style>
 </head>
 <body><div class="paper"><main class="analytics-wrap">
-<header class="analytics-head"><div><p class="analytics-kicker">YALNIZCA YETKİLİ YÖNETİCİLER</p><h1>Ziyaretçi Analizleri</h1><p>Gazetemizin ziyaretçi hareketleri ve okur ilgisi.</p></div><div class="analytics-actions"><select id="period" aria-label="Analiz dönemi"><option value="7">Son 7 gün</option><option value="30" selected>Son 30 gün</option><option value="90">Son 90 gün</option><option value="365">Son 12 ay</option></select><button id="customer-report" type="button">Müşteri raporu hazırla</button><button id="refresh" type="button">Yenile</button><button id="logout" type="button">Güvenli çıkış</button></div></header>
+<header class="analytics-head"><div><p class="analytics-kicker">YALNIZCA YETKİLİ YÖNETİCİLER</p><h1>Ziyaretçi Analizleri</h1><p>Gazetemizin ziyaretçi hareketleri ve okur ilgisi.</p></div><div class="analytics-actions"><select id="period" aria-label="Analiz dönemi"><option value="7">Son 7 gün (kayan)</option><option value="30" selected>Son 30 gün (kayan)</option><option value="90">Son 90 gün (kayan)</option><option value="365">Son 365 gün (kayan)</option></select><button id="customer-report" type="button">Müşteri raporu hazırla</button><button id="refresh" type="button">Yenile</button><button id="logout" type="button">Güvenli çıkış</button></div></header>
 <p id="status" class="analytics-status" role="status">Yönetici yetkisi kontrol ediliyor…</p>
 <section id="dashboard" hidden>
 <div class="analytics-grid">
@@ -59,21 +59,21 @@
 <section class="analytics-panel"><h2 class="analytics-label">En çok görüntülenen sayfalar <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="En çok görüntülenen sayfalar hakkında bilgi" aria-expanded="false" aria-controls="tip-pages">?</button><span class="analytics-tip" id="tip-pages" role="tooltip" hidden>Okurların en çok açtığı gazete sayfalarını ve her birinin görüntülenme sayısını gösterir.</span></span></h2><div id="top-pages"></div></section>
 </div>
 <div>
-<section class="analytics-panel"><h2 class="analytics-label">Ziyaretçi kaynakları <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Ziyaretçi kaynakları hakkında bilgi" aria-expanded="false" aria-controls="tip-sources">?</button><span class="analytics-tip" id="tip-sources" role="tooltip" hidden>Okurların gazetemizi nereden bulup geldiğini gösterir. Örneğin Google, Facebook veya başka bir site.</span></span></h2><div id="sources"></div></section>
-<section class="analytics-panel"><h2>Okur dili dağılımı</h2><div id="languages"></div></section><section class="analytics-panel"><h2 class="analytics-label">Cihaz dağılımı <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Cihaz dağılımı hakkında bilgi" aria-expanded="false" aria-controls="tip-devices">?</button><span class="analytics-tip" id="tip-devices" role="tooltip" hidden>Okurların gazetemize telefon, bilgisayar veya tablet üzerinden ne kadar girdiğini gösterir.</span></span></h2><div id="devices"></div></section>
+<section class="analytics-panel"><h2 class="analytics-label">Yönlendiren siteler / kaynağı belirlenemeyen <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Ziyaretçi kaynakları hakkında bilgi" aria-expanded="false" aria-controls="tip-sources">?</button><span class="analytics-tip" id="tip-sources" role="tooltip" hidden>Okurların gazetemizi nereden bulup geldiğini gösterir. Örneğin Google, Facebook veya başka bir site.</span></span></h2><div id="sources"></div></section>
+<section class="analytics-panel"><h2>Okur dili dağılımı</h2><div id="languages"></div></section><section class="analytics-panel"><h2 class="analytics-label">Cihaz türü (tekil tarayıcı) <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Cihaz dağılımı hakkında bilgi" aria-expanded="false" aria-controls="tip-devices">?</button><span class="analytics-tip" id="tip-devices" role="tooltip" hidden>Okurların gazetemize telefon, bilgisayar veya tablet üzerinden ne kadar girdiğini gösterir.</span></span></h2><div id="devices"></div></section>
 </div>
 </div>
 
 <div class="analytics-grid">
 <div class="analytics-card"><small class="analytics-label">Şu anda sitede</small><strong class="analytics-number" id="current-visitors">—</strong></div>
 <div class="analytics-card"><small class="analytics-label">Son 30 dakikada</small><strong class="analytics-number" id="last-30m">—</strong></div>
-<div class="analytics-card"><small class="analytics-label">Yeni ziyaretçiler</small><strong class="analytics-number" id="new-visitors">—</strong></div>
-<div class="analytics-card"><small class="analytics-label">Geri dönen ziyaretçiler</small><strong class="analytics-number" id="returning-visitors">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Ölçümde ilk kez görülen tarayıcılar</small><strong class="analytics-number" id="new-visitors">—</strong></div>
+<div class="analytics-card"><small class="analytics-label">Daha önce kaydı bulunan tarayıcılar</small><strong class="analytics-number" id="returning-visitors">—</strong></div>
 </div>
 <div class="analytics-grid">
 <div class="analytics-card"><small>Oturum sayısı</small><strong class="analytics-number" id="sessions">—</strong></div><div class="analytics-card"><small>Okur başına oturum</small><strong class="analytics-number" id="sessions-per-visitor">—</strong></div>
-<div class="analytics-card"><small>Ortalama okuma süresi</small><strong class="analytics-number" id="reading-time">—</strong></div>
-<div class="analytics-card"><small>Ortalama okuma derinliği</small><strong class="analytics-number" id="scroll-depth">—</strong></div>
+<div class="analytics-card"><small>Oturum başına ölçülen etkileşim süresi</small><strong class="analytics-number" id="reading-time">—</strong></div>
+<div class="analytics-card"><small>Oturum başına en yüksek kaydırma</small><strong class="analytics-number" id="scroll-depth">—</strong></div>
 <div class="analytics-card"><small>Sayfa görüntülenme artışı</small><strong class="analytics-number" id="growth-pageviews">—</strong></div>
 </div>
 <div class="analytics-columns">
@@ -86,11 +86,11 @@
 <div>
 <section class="analytics-panel"><h2>Önceki dönemle ziyaretçi değişimi</h2><strong class="analytics-number" id="growth-visitors">—</strong></section>
 <section class="analytics-panel"><h2>İndirilen dosyalar</h2><div id="downloads"></div></section>
-<section class="analytics-panel"><h2>Google arama raporları</h2><p>Google Search Console bağlantısı kuruldu. Arama sorguları, gösterimler ve tıklanma oranı bu panele henüz aktarılmıyor.</p></section>
+<section class="analytics-panel"><h2>Google arama raporları</h2><p>Search Console mülkü tanımlı; ancak arama sorguları, gösterimler ve tıklanma oranı bu panele henüz aktarılmıyor. Bu bölümde şu anda Search Console verisi gösterilmez.</p></section>
 <section class="analytics-panel"><h2>Ülke ve şehir dağılımı</h2><p>IP adresi kaydetmediğimiz için bu bilgiler şu anda toplanmıyor. Gizlilik ve veri işleme tercihi belirlenmeden konum takibi açılmayacak.</p></section>
 </div>
 </div>
-<p class="analytics-foot">Bu panel yalnızca anonim ölçüm verilerini gösterir. İsim, e-posta ve IP adresi bu analiz tablosuna kaydedilmez. GitHub Pages ve tarihtebugun.online verileri birlikte gösterilir. Alan adları farklı tarayıcı depoları kullandığı için aynı kişi iki adresi de ziyaret ederse tekil ziyaretçi sayısında iki kez görünebilir. Ölçüm yeni eklendiği için geçmişe dönük veri oluşturmaz; veriler kurulumdan sonra birikmeye başlar.</p>
+<p class="analytics-foot">Bu panel Supabase ölçüm tablosuna gerçekten kaydedilmiş anonim olayları gösterir; Google Analytics verisi değildir. İsim, e-posta ve IP adresi bu analiz tablosuna kaydedilmez. GitHub Pages ve tarihtebugun.online verileri birlikte gösterilir. Alan adları farklı tarayıcı depoları kullandığı için aynı kişi iki adresi de ziyaret ederse tekil ziyaretçi sayısında iki kez görünebilir. Seçilen aralık bugünden geriye doğru kayan süredir; takvim ayı veya tek bir takvim günü değildir. “İlk kez görülen” ayrımı, yalnızca bu ölçüm sisteminde bulunan geçmiş kayıtlara dayanır. Ölçüm öncesi ziyaret geçmişi bilinemez.</p>
 </section>
 <p class="analytics-foot"><a href="admin.html">← Yönetim paneline dön</a> · <a href="index.html">Gazeteye dön</a></p>
-</main></div><script type="module" src="analytics-dashboard.js?v=12"></script></body></html>
+</main></div><script type="module" src="analytics-dashboard.js?v=13"></script></body></html>
