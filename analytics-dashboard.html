@@ -44,6 +44,9 @@
 .analytics-table th{color:#6b563a;font-weight:700}
 .analytics-empty{padding:16px;background:#e5d8bd;color:#695a43;text-align:center;font-size:13px}
 .analytics-bar-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(70px,1.3fr) 42px;gap:8px;align-items:center;margin:10px 0;font:12px 'Source Serif 4'}
+.analytics-page-row{grid-template-columns:minmax(110px,1fr) minmax(60px,1.2fr) 54px 105px}
+.analytics-page-row small{font-size:11px;color:#695a43;text-align:right}
+@media(max-width:520px){.analytics-page-row{grid-template-columns:minmax(90px,1fr) minmax(45px,.8fr) 42px}.analytics-page-row small{grid-column:1/-1;text-align:right;margin-top:-5px}}
 .analytics-bar-track{height:9px;background:#d4c5a5;overflow:hidden}.analytics-bar-fill{height:100%;background:#783d2e}
 .analytics-foot{font-size:12px;color:#716757;line-height:1.6;margin-top:14px}
 @media(max-width:820px){.analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-columns{grid-template-columns:1fr}}
@@ -63,7 +66,7 @@
 <div class="analytics-columns">
 <div>
 <section class="analytics-panel"><h2 id="trend-title" class="analytics-label">Günlük tekil ziyaretçiler <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Günlük tekil ziyaretçiler hakkında bilgi" aria-expanded="false" aria-controls="tip-daily">?</button><span class="analytics-tip" id="tip-daily" role="tooltip" hidden>Her sütun bir günü gösterir. Boş günler sıfır olarak gösterilir; sütunun üzerine gelince o günün kesin sayısını görürsünüz. Son 365 gün seçilirse grafik okunabilirlik için aylık toplamları gösterir.</span></span></h2><svg id="trend-chart" class="analytics-chart" viewBox="0 0 720 230" role="img" aria-label="Günlük tekil ziyaretçi grafiği"></svg></section>
-<section class="analytics-panel"><h2 class="analytics-label">En çok görüntülenen sayfalar <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="En çok görüntülenen sayfalar hakkında bilgi" aria-expanded="false" aria-controls="tip-pages">?</button><span class="analytics-tip" id="tip-pages" role="tooltip" hidden>Ana gazete sayfasının görüntülenmelerini gösterir. Site şu anda tek sayfalı bir gazete yapısında; menüdeki bölümler ayrı URL olarak ölçülmediği için burada ayrı içerik sayfaları gibi gösterilmez. Eski ve yönetim amaçlı adresler listeden çıkarılır.</span></span></h2><div id="top-pages"></div><p class="analytics-foot">Not: Gazetenin Türkiye ve dünya bölümleri aynı ana sayfanın içindedir. Bu bölümlere özel ayrı görüntülenme sayısı şu an toplanmıyor.</p></section>
+<section class="analytics-panel"><h2 class="analytics-label">En çok görüntülenen sayfalar <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="En çok görüntülenen sayfalar hakkında bilgi" aria-expanded="false" aria-controls="tip-pages">?</button><span class="analytics-tip" id="tip-pages" role="tooltip" hidden>Her içerik adresinin toplam görüntülenmesini ve o sayfayı açan tekil tarayıcı sayısını gösterir. Ana sayfanın farklı alan adı ve index.html adresleri tek satırda birleştirilir. Eski ve yönetim amaçlı adresler listelenmez.</span></span></h2><div id="top-pages"></div><p class="analytics-foot">Not: Gazetenin Türkiye ve dünya bölümleri aynı ana sayfanın içindedir. Bu bölümlere özel ayrı görüntülenme sayısı şu an toplanmıyor. Tekil ziyaretçi sayıları aynı tarayıcının ilgili sayfaya yaptığı ziyaretleri ifade eder.</p></section>
 </div>
 <div>
 <section class="analytics-panel"><h2 class="analytics-label">Yönlendiren siteler / kaynağı belirlenemeyen <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Ziyaretçi kaynakları hakkında bilgi" aria-expanded="false" aria-controls="tip-sources">?</button><span class="analytics-tip" id="tip-sources" role="tooltip" hidden>Okurların gazetemizi nereden bulup geldiğini gösterir. Örneğin Google, Facebook veya başka bir site.</span></span></h2><div id="sources"></div></section>
@@ -100,4 +103,4 @@
 <p class="analytics-foot">Bu panel Supabase ölçüm tablosuna gerçekten kaydedilmiş anonim olayları gösterir; Google Analytics verisi değildir. İsim, e-posta ve IP adresi bu analiz tablosuna kaydedilmez. GitHub Pages ve tarihtebugun.online verileri birlikte gösterilir. Alan adları farklı tarayıcı depoları kullandığı için aynı kişi iki adresi de ziyaret ederse tekil ziyaretçi sayısında iki kez görünebilir. Seçilen aralık bugünden geriye doğru kayan süredir; takvim ayı veya tek bir takvim günü değildir. “İlk kez görülen” ayrımı, yalnızca bu ölçüm sisteminde bulunan geçmiş kayıtlara dayanır. Ölçüm öncesi ziyaret geçmişi bilinemez.</p>
 </section>
 <p class="analytics-foot"><a href="admin.html">← Yönetim paneline dön</a> · <a href="index.html">Gazeteye dön</a></p>
-</main></div><script type="module" src="analytics-dashboard.js?v=15"></script></body></html>
+</main></div><script type="module" src="analytics-dashboard.js?v=16"></script></body></html>
