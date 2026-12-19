@@ -65,9 +65,12 @@ function renderTopPages(items){
   path=path.replace(/^\/tarihte-bugun(?=\/|$)/,"")||"/";
   if(path==="/index.html"||path==="index.html"||path==="/")path="/";
   if(["/auth.html","/gonderi.html","/admin.html","/admin-login.html","/analytics-dashboard.html","/customer-report.html","/uye-paneli.html","/logo-onizleme.html"].includes(path))continue;
-  totals.set(path,(totals.get(path)||0)+Number(item.views||0));
+  const current=totals.get(path)||{views:0,visitors:0};
+  current.views+=Number(item.views||0);
+  current.visitors+=Number(item.visitors||0);
+  totals.set(path,current);
  }
- const rows=[...totals].map(([path,views])=>({path,views})).sort((a,b)=>b.views-a.views).slice(0,10);
+ const rows=[...totals].map(([path,counts])=>({path,...counts})).sort((a,b)=>b.views-a.views).slice(0,10);
  if(!rows.length){empty($("top-pages"),"Bu dönemde ölçülmüş gerçek içerik sayfası bulunmuyor.");return;}
  const max=Math.max(1,...rows.map(x=>x.views));
  const names={"/":"Gazetenin ana sayfası"};
@@ -75,7 +78,7 @@ function renderTopPages(items){
   const label=names[item.path]||item.path;
   const safe=label.replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
   const pathSafe=item.path.replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-  return '<div class="analytics-bar-row"><span title="'+pathSafe+'">'+safe+'</span><div class="analytics-bar-track"><div class="analytics-bar-fill" style="width:'+Math.max(0,Math.min(100,item.views/max*100))+'%"></div></div><strong>'+fmt(item.views)+'</strong></div>';
+  return '<div class="analytics-bar-row analytics-page-row"><span title="'+pathSafe+'">'+safe+'</span><div class="analytics-bar-track"><div class="analytics-bar-fill" style="width:'+Math.max(0,Math.min(100,item.views/max*100))+'%"></div></div><strong>'+fmt(item.views)+'</strong><small>'+fmt(item.visitors)+' tekil ziyaretçi</small></div>';
  }).join("");
 }
 function renderChart(rows,days){
@@ -172,7 +175,7 @@ $("customer-report").addEventListener("click",event=>{
  newVisitors:Number(latestAnalytics.new_visitors||0),returningVisitors:Number(latestAnalytics.returning_visitors||0),
  avgReadingSeconds:Number(latestAnalytics.avg_reading_seconds||0),avgScrollPercent:Number(latestAnalytics.avg_scroll_percent||0),
  growthVisitors:latestAnalytics.growth_visitors??null,growthPageviews:latestAnalytics.growth_pageviews??null,
- topPages:(latestAnalytics.top_pages||[]).slice(0,5).map(x=>({page:String(x.page_path||""),views:Number(x.views||0)})),
+ topPages:(latestAnalytics.top_pages||[]).slice(0,5).map(x=>({page:String(x.page_path||""),views:Number(x.views||0),visitors:Number(x.visitors||0)})),
  devices:(latestAnalytics.devices||[]).slice(0,4).map(x=>({name:String(x.device_type||"Diğer"),visits:Number(x.visitors||0)})),
  sources:(latestAnalytics.top_sources||[]).slice(0,5).map(x=>({name:String(x.source||"Bilinmiyor"),visits:Number(x.visitors||0)})),
  daily:(latestAnalytics.daily_views||[]).slice(-30).map(x=>({day:String(x.local_day||x.day||""),visitors:Number(x.visitors||0)}))
