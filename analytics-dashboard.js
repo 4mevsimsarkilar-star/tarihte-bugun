@@ -23,7 +23,7 @@ function ensureInfoButtons(){
   "Oturum başına en yüksek kaydırma":"Her oturumda ulaşılan en yüksek kaydırma yüzdelerinin ortalamasıdır.",
   "Sayfa görüntülenme artışı":"Seçilen dönemi, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
   "Şu anda okunan sayfalar":"Son 60 saniyede etkin ziyaretçilerin bulunduğu sayfaları gösterir.",
-  "Canlı ziyaretçi hareketi · Son 30 dakika":"Her dakikada sayfayı açan farklı tarayıcıları gösterir. Son 30 dakikanın grafiği yeni kayıtlarla 10 saniyede bir güncellenir.",
+  "Canlı ziyaretçi hareketi · Son 30 dakika":"Her dakikada etkinlik kaydı bulunan farklı tarayıcıları gösterir. Son 30 dakikanın grafiği yeni kayıtlarla 10 saniyede bir güncellenir.",
   "En çok okunan saatler":"Ziyaretlerin Türkiye saatine göre günün hangi saatlerinde yoğunlaştığını gösterir.",
   "Haftanın günlerine göre ziyaret":"Ziyaretlerin haftanın hangi günlerinde yoğunlaştığını gösterir.",
   "Önceki dönemle ziyaretçi değişimi":"Seçilen dönemdeki tekil ziyaretçileri, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
