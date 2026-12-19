@@ -16,6 +16,7 @@ function ensureInfoButtons(){
   "Şu anda sitede":"Son 60 saniyede gazetemizde etkin olan farklı tarayıcıları gösterir. Yaklaşık 10 saniyede bir yenilenir.",
   "Son 30 dakikada":"Son yarım saat içinde en az bir sayfa açan farklı tarayıcıların sayısıdır.",
   "Yeni ziyaretçiler":"İlk kez gelen tarayıcıları gösterir. Tarayıcı verileri silinirse aynı kişi yeniden yeni ziyaretçi sayılabilir.",
+  "Tekil ziyaretçi":"GitHub Pages ve tarihtebugun.online adreslerindeki kayıtlar birlikte gösterilir. Aynı kişi iki ayrı alan adını kullanırsa tarayıcı kimlikleri farklı olabileceğinden sayı yaklaşık olabilir.",
   "Geri dönen ziyaretçiler":"Daha önceki bir oturumdan sonra yeniden gelen tarayıcıları gösterir.",
   "Oturum sayısı":"Bir tarayıcı sekmesinde başlayan ziyaret oturumlarının sayısıdır.",
   "Ortalama okuma süresi":"Görünür sayfada geçirilen ölçülmüş sürenin oturum başına ortalamasıdır; yaklaşık bir ölçüdür.",
