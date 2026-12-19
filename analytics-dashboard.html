@@ -52,6 +52,33 @@
 @media(max-width:820px){.analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-columns{grid-template-columns:1fr}}
 @media(max-width:520px){.analytics-wrap{margin:0;padding:15px}.analytics-grid{gap:8px}.analytics-card{padding:11px}.analytics-panel{padding:12px}.analytics-table{font-size:12px}}
 .live-stream-panel{margin:18px 0 22px;padding:16px;background:#eee3c9;border:1px solid #c3b18e}.live-stream-head{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#695a43;font:600 12px 'Source Serif 4';margin:4px 0 10px}.live-stream-head strong{display:flex;align-items:center;gap:7px;color:#783d2e}.live-dot{width:8px;height:8px;border-radius:50%;background:#2f8b57;display:inline-block;box-shadow:0 0 0 0 #2f8b5766;animation:livePulse 1.8s infinite}@keyframes livePulse{70%{box-shadow:0 0 0 7px #2f8b5700}100%{box-shadow:0 0 0 0 #2f8b5700}}#live-stream-chart{min-height:155px;overflow:hidden}#live-stream-chart svg{display:block;width:100%;height:auto;max-height:190px}.live-stream-bar{fill:#9a6348;animation:liveBarRise .45s ease-out both;transform-box:fill-box;transform-origin:bottom}@keyframes liveBarRise{from{transform:scaleY(.08);opacity:.45}to{transform:scaleY(1);opacity:1}}.live-stream-bar.latest{fill:#2f8b57}.live-stream-note{font:12px/1.5 'Source Serif 4';color:#695a43;margin:8px 0 0}@media(max-width:600px){.live-stream-panel{padding:12px}.live-stream-head{align-items:flex-start;flex-direction:column}}
+
+.live-stream-panel{margin:18px 0 22px;padding:22px 24px;background:#f4ecd9;border:1px solid #b7a47f;box-shadow:0 2px 8px #4c3b2410}
+.live-stream-top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding-bottom:16px;border-bottom:1px solid #c8b894}
+.live-stream-eyebrow{display:flex;align-items:center;gap:8px;font:700 11px 'Source Serif 4';letter-spacing:1.5px;color:#2f7650}
+.live-stream-top h2{font:700 21px 'Playfair Display',serif;margin:7px 0 2px}
+.live-stream-current{display:flex;align-items:baseline;gap:12px}
+.live-stream-current strong{font:700 48px 'Playfair Display',serif;color:#29251f;line-height:1.2}
+.live-stream-current span,.live-stream-side span{font:13px 'Source Serif 4';color:#695a43}
+.live-stream-side{text-align:right;padding-top:12px}
+.live-stream-side small{display:block;font:12px 'Source Serif 4';color:#695a43}
+.live-stream-side strong{display:block;font:700 26px 'Playfair Display',serif;color:#29251f;margin:2px 0}
+.live-stream-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:15px 0 4px;font:600 13px 'Source Serif 4';color:#51432f}
+.live-stream-head span{font-size:11px;color:#82745c;font-weight:400}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#29945c;display:inline-block;box-shadow:0 0 0 0 #29945c55;animation:livePulse 1.8s infinite}
+@keyframes livePulse{70%{box-shadow:0 0 0 7px #29945c00}100%{box-shadow:0 0 0 0 #29945c00}}
+#live-stream-chart{width:100%;min-height:190px}
+#live-stream-chart svg{display:block;width:100%;height:auto;overflow:visible}
+#live-stream-chart .live-grid{stroke:#d9ceb7;stroke-width:1;stroke-dasharray:3 5}
+#live-stream-chart .live-area{fill:#b77a55;opacity:.16}
+#live-stream-chart .live-line{fill:none;stroke:#9b6048;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#live-stream-chart .live-point{fill:#783d2e;stroke:#f4ecd9;stroke-width:2;vector-effect:non-scaling-stroke}
+#live-stream-chart .live-axis-label{fill:#82745c;font:11px 'Source Serif 4'}
+.live-stream-axis{display:flex;justify-content:space-between;color:#82745c;font:11px 'Source Serif 4';margin-top:-2px}
+.live-stream-bottom{display:flex;gap:24px;flex-wrap:wrap;border-top:1px solid #d9ceb7;margin-top:12px;padding-top:12px;font:12px 'Source Serif 4';color:#695a43}
+.live-stream-bottom strong{color:#29251f}
+.live-stream-note{font:11px/1.5 'Source Serif 4';color:#82745c;margin:10px 0 0}
+@media(max-width:600px){.live-stream-panel{padding:15px}.live-stream-current strong{font-size:40px}.live-stream-top h2{font-size:19px}.live-stream-bottom{gap:10px 18px}}
 </style>
 </head>
 <body><div class="paper"><main class="analytics-wrap">
@@ -75,13 +102,14 @@
 </div>
 </div>
 
-<div class="analytics-grid">
-<div class="analytics-card"><small class="analytics-label">Şu anda sitede</small><strong class="analytics-number" id="current-visitors">—</strong></div>
-<div class="analytics-card"><small class="analytics-label">Son 30 dakikada</small><strong class="analytics-number" id="last-30m">—</strong></div>
-<div class="analytics-card"><small class="analytics-label">Ölçümde ilk kez görülen tarayıcılar</small><strong class="analytics-number" id="new-visitors">—</strong></div>
-<div class="analytics-card"><small class="analytics-label">Daha önce kaydı bulunan tarayıcılar</small><strong class="analytics-number" id="returning-visitors">—</strong></div>
-</div>
-<section class="analytics-panel live-stream-panel"><h2 class="analytics-label">Canlı ziyaretçi hareketi · Son 30 dakika</h2><div class="live-stream-head"><strong><span class="live-dot"></span> Canlı ölçüm</strong><span id="live-stream-updated">Veri bekleniyor…</span></div><div id="live-stream-chart" role="img" aria-label="Son 30 dakikadaki dakika dakika tekil ziyaretçi grafiği"><div class="analytics-empty">Canlı veriler yükleniyor…</div></div><p class="live-stream-note">Grafik, her dakikada etkinlik kaydı bulunan farklı tarayıcıları gösterir. Yeni kayıtlar geldikçe 10 saniyede bir yenilenir.</p></section>
+<section class="analytics-panel live-stream-panel">
+<div class="live-stream-top"><div><div class="live-stream-eyebrow"><span class="live-dot"></span> GERÇEK ZAMANLI</div><h2>Canlı ziyaretçi</h2><div class="live-stream-current"><strong id="current-visitors">—</strong><span>Şu anda sitede</span></div></div><div class="live-stream-side"><small>Son 60 dakika</small><strong id="last-30m">—</strong><span>tekil ziyaretçi</span></div></div>
+<div class="live-stream-head"><strong>Ziyaretçi hareketi</strong><span id="live-stream-updated">Veri bekleniyor…</span></div>
+<div id="live-stream-chart" role="img" aria-label="Son 60 dakikadaki dakika dakika tekil ziyaretçi çizgi grafiği"><div class="analytics-empty">Canlı veriler yükleniyor…</div></div>
+<div class="live-stream-axis"><span>60 dakika önce</span><span>30 dakika önce</span><span>Şimdi</span></div>
+<div class="live-stream-bottom"><span>Ölçümde ilk kez görülen: <strong id="new-visitors">—</strong></span><span>Daha önce görülen: <strong id="returning-visitors">—</strong></span></div>
+<p class="live-stream-note">Son 60 dakikadaki gerçek etkinlik kayıtları gösterilir. Veriler 10 saniyede bir yenilenir.</p>
+</section>
 <div class="analytics-grid">
 <div class="analytics-card"><small>Oturum sayısı</small><strong class="analytics-number" id="sessions">—</strong></div><div class="analytics-card"><small>Okur başına oturum</small><strong class="analytics-number" id="sessions-per-visitor">—</strong></div>
 <div class="analytics-card"><small>Oturum başına ölçülen etkileşim süresi</small><strong class="analytics-number" id="reading-time">—</strong></div>
@@ -105,4 +133,4 @@
 <p class="analytics-foot">Bu panel Supabase ölçüm tablosuna gerçekten kaydedilmiş anonim olayları gösterir; Google Analytics verisi değildir. İsim, e-posta ve IP adresi bu analiz tablosuna kaydedilmez. GitHub Pages ve tarihtebugun.online verileri birlikte gösterilir. Alan adları farklı tarayıcı depoları kullandığı için aynı kişi iki adresi de ziyaret ederse tekil ziyaretçi sayısında iki kez görünebilir. Seçilen aralık bugünden geriye doğru kayan süredir; takvim ayı veya tek bir takvim günü değildir. “İlk kez görülen” ayrımı, yalnızca bu ölçüm sisteminde bulunan geçmiş kayıtlara dayanır. Ölçüm öncesi ziyaret geçmişi bilinemez.</p>
 </section>
 <p class="analytics-foot"><a href="admin.html">← Yönetim paneline dön</a> · <a href="index.html">Gazeteye dön</a></p>
-</main></div><script type="module" src="analytics-dashboard.js?v=18"></script></body></html>
+</main></div><script type="module" src="analytics-dashboard.js?v=19"></script></body></html>
