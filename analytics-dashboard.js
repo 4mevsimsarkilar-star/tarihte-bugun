@@ -23,6 +23,7 @@ function ensureInfoButtons(){
   "Oturum başına en yüksek kaydırma":"Her oturumda ulaşılan en yüksek kaydırma yüzdelerinin ortalamasıdır.",
   "Sayfa görüntülenme artışı":"Seçilen dönemi, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
   "Şu anda okunan sayfalar":"Son 60 saniyede etkin ziyaretçilerin bulunduğu sayfaları gösterir.",
+  "Canlı ziyaretçi hareketi · Son 30 dakika":"Her dakikada sayfayı açan farklı tarayıcıları gösterir. Son 30 dakikanın grafiği yeni kayıtlarla 10 saniyede bir güncellenir.",
   "En çok okunan saatler":"Ziyaretlerin Türkiye saatine göre günün hangi saatlerinde yoğunlaştığını gösterir.",
   "Haftanın günlerine göre ziyaret":"Ziyaretlerin haftanın hangi günlerinde yoğunlaştığını gösterir.",
   "Önceki dönemle ziyaretçi değişimi":"Seçilen dönemdeki tekil ziyaretçileri, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
@@ -136,6 +137,25 @@ function renderChart(rows,days){
  '<text class="chart-caption" x="'+left+'" y="262">En yüksek: '+fmt(peak.visitors)+' · Sütun üzerine gelerek ayrıntıyı görün</text>';
 }
 function set(id,value){const el=$(id);if(el)el.textContent=value;}
+
+async function loadLiveStream(){
+ const chart=$("live-stream-chart"),updated=$("live-stream-updated");if(!chart)return;
+ const now=new Date(),from=new Date(now.getTime()-30*60*1000),activeFrom=new Date(now.getTime()-60*1000);
+ try{
+  const {data,error}=await supabase.from("site_analytics_events").select("visitor_id,page_path,event_type,created_at,site_host").gte("created_at",from.toISOString()).in("site_host",["4mevsimsarkilar-star.github.io","tarihtebugun.online","www.tarihtebugun.online"]).in("event_type",["pageview","heartbeat","engagement"]);
+  if(error)throw error;
+  const rows=(data||[]).filter(x=>x.created_at&&x.visitor_id);
+  const active=new Set(rows.filter(x=>new Date(x.created_at)>=activeFrom).map(x=>x.visitor_id));set("current-visitors",fmt(active.size));
+  const buckets=Array.from({length:30},(_,i)=>({minute:new Date(now.getTime()-(29-i)*60000),visitors:new Set()}));
+  for(const row of rows){const age=Math.floor((now.getTime()-new Date(row.created_at).getTime())/60000);if(age>=0&&age<30)buckets[29-age].visitors.add(row.visitor_id);}
+  const values=buckets.map(x=>x.visitors.size),max=Math.max(1,...values),W=720,H=170,left=34,right=708,top=12,bottom=128,plotH=bottom-top,slot=(right-left)/30,barW=Math.max(7,slot*.62);
+  const bars=values.map((v,i)=>{const height=v/max*plotH,x=left+i*slot+(slot-barW)/2,y=bottom-height;return '<rect class="live-stream-bar'+(i===29?' latest':'')+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+Math.max(1,height).toFixed(1)+'" rx="2"><title>'+buckets[i].minute.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})+": "+fmt(v)+" tekil ziyaretçi"+'</title></rect>';}).join("");
+  const labels=[0,5,10,15,20,25,29].map(i=>'<text x="'+(left+i*slot+slot/2).toFixed(1)+'" y="151" text-anchor="middle" class="chart-axis">'+buckets[i].minute.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})+'</text>').join("");
+  chart.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" aria-label="Son 30 dakikada dakika başına tekil ziyaretçiler"><line class="chart-grid" x1="'+left+'" y1="'+top+'" x2="'+right+'" y2="'+top+'"/><line class="chart-grid" x1="'+left+'" y1="'+bottom+'" x2="'+right+'" y2="'+bottom+'"/>'+bars+labels+'</svg>';
+  updated.textContent="Son güncelleme: "+now.toLocaleTimeString("tr-TR")+" · Şu anda "+fmt(active.size)+" aktif tarayıcı";
+ }catch(error){updated.textContent="Canlı veri alınamadı";if(!chart.dataset.errorShown){chart.innerHTML='<div class="analytics-empty">Canlı grafik verisi alınamadı: '+String(error.message||error).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</div>';chart.dataset.errorShown="1";}}
+}
+
 async function load(){
  if(loading)return;loading=true;$("refresh").disabled=true;
  const days=Number(period.value)||30;
@@ -187,4 +207,4 @@ $("customer-report").addEventListener("click",event=>{
 period.addEventListener("change",load);
 $("logout").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("admin-login.html");});
 ensureInfoButtons();
-if(await guard()){await load();setInterval(load,10000);}
+if(await guard()){await load();await loadLiveStream();setInterval(load,10000);setInterval(loadLiveStream,10000);}
