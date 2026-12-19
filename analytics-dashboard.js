@@ -25,7 +25,7 @@ function ensureInfoButtons(){
   "Şu anda okunan sayfalar":"Son 60 saniyede etkin ziyaretçilerin bulunduğu sayfaları gösterir.",
   "En çok okunan saatler":"Ziyaretlerin Türkiye saatine göre günün hangi saatlerinde yoğunlaştığını gösterir.",
   "Haftanın günlerine göre ziyaret":"Ziyaretlerin haftanın hangi günlerinde yoğunlaştığını gösterir.",
-  "En çok terk edilen sayfalar":"Ziyaretçinin ayrıldığı son ölçülen sayfaları listeler. Tarayıcı kapanışında her zaman kayıt alınamayabilir.",
+  "Siteden ayrılınan sayfalar":"Yalnızca siteden çıkış olarak ölçülen son sayfaları gösterir. Sekme değiştirmek ve gazete içindeki başka sayfaya geçmek terk sayılmaz; eski hatalı kayıtlar bu listeden çıkarılmıştır.",
   "Önceki dönemle ziyaretçi değişimi":"Seçilen dönemdeki tekil ziyaretçileri, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
   "İndirilen dosyalar":"Gazete sayfalarındaki PDF ve görsel dosyalarına yapılan bağlantı tıklamalarını sayar.",
   "Google arama raporları":"Google Search Console bağlantısı kuruldu; ancak arama sorguları, gösterimler ve tıklanma oranı henüz bu panele aktarılmıyor.",
