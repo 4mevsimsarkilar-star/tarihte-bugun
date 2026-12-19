@@ -752,10 +752,48 @@ async function loadPublishedDate(dateValue){
         }
         if(withShare){card.append(makeQuickShare(ev.headline,ev.body,card.id));}return card;
       };
-      // Haber kartlarını yalnızca bir kez göster; ikinci kopya gerçek tekrar izlenimi veriyordu.
+      // Haber kartları tek kez oluşturulur; otomatik akış aynı kartları sırayla dolaştırır.
       records.forEach(ev=>track.append(makeCard(ev)));
       viewport.append(track);
-      holder.append(viewport);
+      const resume=document.createElement("button");
+      resume.type="button";
+      resume.className="news-resume";
+      resume.textContent="Otomatik akışa dön";
+      resume.hidden=true;
+      let lastFrame=0,pausedByPointer=false;
+      const ticker=now=>{
+        const maxScroll=viewport.scrollHeight-viewport.clientHeight;
+        if(!viewport.classList.contains("is-manual")&&!pausedByPointer&&records.length>1&&maxScroll>4){
+          if(lastFrame){
+            viewport.scrollTop+=(now-lastFrame)*0.022;
+            if(viewport.scrollTop>=maxScroll)viewport.scrollTop=0;
+          }
+        }
+        lastFrame=now;
+        requestAnimationFrame(ticker);
+      };
+      viewport.addEventListener("wheel",()=>{
+        viewport.classList.add("is-manual");
+        resume.hidden=false;
+      },{passive:true});
+      viewport.addEventListener("touchstart",()=>{
+        viewport.classList.add("is-manual");
+        resume.hidden=false;
+      },{passive:true});
+      viewport.addEventListener("pointerdown",()=>{
+        viewport.classList.add("is-manual");
+        resume.hidden=false;
+      });
+      viewport.addEventListener("pointerenter",()=>{pausedByPointer=true;});
+      viewport.addEventListener("pointerleave",()=>{pausedByPointer=false;lastFrame=0;});
+      resume.addEventListener("click",()=>{
+        viewport.scrollTop=0;
+        viewport.classList.remove("is-manual");
+        resume.hidden=true;
+        lastFrame=0;
+      });
+      holder.append(viewport,resume);
+      requestAnimationFrame(ticker);
     }
     const witnessSection=document.querySelector(".witness");
     const witness=document.querySelector(".witness-archive");
