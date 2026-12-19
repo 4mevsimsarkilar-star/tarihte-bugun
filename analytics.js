@@ -14,12 +14,15 @@ const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publi
     if(isNew===null){isNew=storage.getItem("tb_first_seen")?"false":"true";sessionStorageSafe.setItem("tb_session_new_visitor",isNew);}
     isNew=isNew==="true";
     if(isNew&&!storage.getItem("tb_first_seen"))storage.setItem("tb_first_seen",new Date().toISOString());
-    const pagePath=(location.pathname||"/").slice(0,500);
+    let pagePath=location.pathname||"/";
+    if(location.hostname==="4mevsimsarkilar-star.github.io"&&pagePath.startsWith("/tarihte-bugun"))pagePath=pagePath.slice(15)||"/";
+    if(pagePath==="/index.html")pagePath="/";
+    pagePath=pagePath.slice(0,500);
     let referrerHost=null;
     try{if(document.referrer){const host=new URL(document.referrer).hostname;if(host!==location.hostname)referrerHost=host.slice(0,255);}}catch{}
     const ua=navigator.userAgent||"";
     const deviceType=/ipad|tablet/i.test(ua)?"tablet":/mobile|android|iphone/i.test(ua)?"mobile":"desktop";
-    let maxScroll=0, lastSent=Date.now(), lastHeartbeat=0, exitSent=false;
+    let maxScroll=0, lastSent=Date.now(), lastHeartbeat=0, exitSent=false, internalNavigation=false;
     const scrollDepth=()=>{const doc=document.documentElement,body=document.body;const height=Math.max(doc.scrollHeight,body?.scrollHeight||0)-innerHeight;maxScroll=Math.max(maxScroll,height>0?Math.min(100,Math.round(scrollY/height*100)):100);};
     const send=async(eventType,extra={})=>{
       try{await supabase.from("site_analytics_events").insert({
@@ -44,19 +47,19 @@ const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publi
       if(document.visibilityState==="hidden"){
         const elapsed=Math.min(60000,Date.now()-lastSent);
         await send("engagement",{duration_ms:elapsed,scroll_percent:maxScroll});
-        if(!exitSent){exitSent=true;await send("page_exit",{scroll_percent:maxScroll});}
       }else{lastSent=Date.now();await send("heartbeat");}
     });
     document.addEventListener("click",event=>{
       const link=event.target.closest("a[href]");
       if(!link)return;
       const href=link.getAttribute("href")||"";
+      try{const destination=new URL(href,location.href);if(allowedHosts.has(destination.hostname))internalNavigation=true;}catch{}
       if(/\.(pdf|zip|jpe?g|png|webp|gif)(?:[?#]|$)/i.test(href)){
         const label=(link.getAttribute("download")||link.textContent||href.split("/").pop()||"Dosya").trim().slice(0,160);
         send("download",{download_label:label});
       }
     });
-    addEventListener("pagehide",()=>{clearInterval(timer);if(!exitSent){exitSent=true;send("page_exit",{scroll_percent:maxScroll});}});
+    addEventListener("pagehide",()=>{clearInterval(timer);if(!internalNavigation&&!exitSent){exitSent=true;send("page_exit",{scroll_percent:maxScroll});}});
   }catch(error){
     // Ölçüm hataları gazetenin görüntülenmesini veya işlevlerini etkilemez.
   }
