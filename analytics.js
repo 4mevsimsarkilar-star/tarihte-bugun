@@ -2,7 +2,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
 (async()=>{
   // Önizleme ve yerel test trafiği gerçek gazete verilerine karışmaz.
-  if(location.hostname!=="4mevsimsarkilar-star.github.io")return;
+  const allowedHosts=new Set(["4mevsimsarkilar-star.github.io","tarihtebugun.online","www.tarihtebugun.online"]);
+  if(!allowedHosts.has(location.hostname))return;
   try{
     const storage=window.localStorage, sessionStorageSafe=window.sessionStorage;
     let visitorId=storage.getItem("tb_visitor_id");
