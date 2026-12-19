@@ -58,10 +58,6 @@ function renderBars(el,items,labelKey,valueKey){
 function dateKey(date){
  return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
 }
-function parseLocalDate(key){
- const [y,m,d]=String(key).split("-").map(Number);
- return new Date(y,m-1,d,12,0,0,0);
-}
 function renderChart(rows,days){
  const svg=$("trend-chart"),title=$("trend-title");
  const map=new Map((rows||[]).map(row=>[String(row.local_day||row.day||""),Number(row.visitors||0)]));
@@ -111,11 +107,10 @@ function renderChart(rows,days){
   return '<text class="chart-axis" x="'+xPos.toFixed(1)+'" y="240" text-anchor="middle">'+x.label+'</text>';
  }).join("");
  const peak=buckets.reduce((best,x)=>x.visitors>best.visitors?x:best,buckets[0]);
- const total=buckets.reduce((sum,x)=>sum+x.visitors,0);
  svg.setAttribute("viewBox","0 0 "+W+" "+H);
- svg.setAttribute("aria-label",title.textContent+". Toplam günlük tekil ziyaretçi kayıtlarının toplamı "+fmt(total)+". En yüksek değer "+peak.detail+": "+fmt(peak.visitors)+".");
+ svg.setAttribute("aria-label",title.textContent+". En yüksek değer "+peak.detail+": "+fmt(peak.visitors)+" tekil ziyaretçi.");
  svg.innerHTML=ticks.join("")+'<line class="chart-zero" x1="'+left+'" y1="'+bottom+'" x2="'+right+'" y2="'+bottom+'"/>'+bars+labels+
- '<text class="chart-caption" x="'+left+'" y="262">En yüksek: '+fmt(peak.visitors)+' · Sütun üzerine gelerek günü inceleyin</text>';
+ '<text class="chart-caption" x="'+left+'" y="262">En yüksek: '+fmt(peak.visitors)+' · Sütun üzerine gelerek ayrıntıyı görün</text>';
 }
 function set(id,value){const el=$(id);if(el)el.textContent=value;}
 async function load(){
