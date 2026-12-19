@@ -62,7 +62,7 @@ function renderTopPages(items){
  const totals=new Map();
  for(const item of (items||[])){
   let path=String(item.page_path||"/").trim();
-  path=path.replace(/^\\/tarihte-bugun(?=\\/|$)/,"")||"/";
+  path=path.replace(/^\/tarihte-bugun(?=\/|$)/,"")||"/";
   if(path==="/index.html"||path==="index.html"||path==="/")path="/";
   if(["/auth.html","/gonderi.html","/admin.html","/admin-login.html","/analytics-dashboard.html","/customer-report.html","/uye-paneli.html","/logo-onizleme.html"].includes(path))continue;
   totals.set(path,(totals.get(path)||0)+Number(item.views||0));
