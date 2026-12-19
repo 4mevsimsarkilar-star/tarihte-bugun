@@ -58,6 +58,26 @@ function renderBars(el,items,labelKey,valueKey){
 function dateKey(date){
  return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
 }
+function renderTopPages(items){
+ const totals=new Map();
+ for(const item of (items||[])){
+  let path=String(item.page_path||"/").trim();
+  path=path.replace(/^\\/tarihte-bugun(?=\\/|$)/,"")||"/";
+  if(path==="/index.html"||path==="index.html"||path==="/")path="/";
+  if(["/auth.html","/gonderi.html","/admin.html","/admin-login.html","/analytics-dashboard.html","/customer-report.html","/uye-paneli.html","/logo-onizleme.html"].includes(path))continue;
+  totals.set(path,(totals.get(path)||0)+Number(item.views||0));
+ }
+ const rows=[...totals].map(([path,views])=>({path,views})).sort((a,b)=>b.views-a.views).slice(0,10);
+ if(!rows.length){empty($("top-pages"),"Bu dönemde ölçülmüş gerçek içerik sayfası bulunmuyor.");return;}
+ const max=Math.max(1,...rows.map(x=>x.views));
+ const names={"/":"Gazetenin ana sayfası"};
+ $("top-pages").innerHTML=rows.map(item=>{
+  const label=names[item.path]||item.path;
+  const safe=label.replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+  const pathSafe=item.path.replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+  return '<div class="analytics-bar-row"><span title="'+pathSafe+'">'+safe+'</span><div class="analytics-bar-track"><div class="analytics-bar-fill" style="width:'+Math.max(0,Math.min(100,item.views/max*100))+'%"></div></div><strong>'+fmt(item.views)+'</strong></div>';
+ }).join("");
+}
 function renderChart(rows,days){
  const svg=$("trend-chart"),title=$("trend-title");
  const map=new Map((rows||[]).map(row=>[String(row.local_day||row.day||""),Number(row.visitors||0)]));
@@ -128,8 +148,7 @@ async function load(){
   set("growth-pageviews",d.growth_pageviews===null?"Önceki dönemde veri yok":(d.growth_pageviews>0?"+":"")+d.growth_pageviews+"%");
   set("growth-visitors",d.growth_visitors===null?"Önceki dönemde veri yok":(d.growth_visitors>0?"+":"")+d.growth_visitors+"%");
   renderChart(d.daily_views||[],days);
-  const pageTotals=new Map();for(const item of (d.top_pages||[])){const path=item.page_path==="/index.html"?"/":item.page_path;pageTotals.set(path,(pageTotals.get(path)||0)+Number(item.views||0));}
-  renderBars($("top-pages"),[...pageTotals].map(([page_path,views])=>({page_path,views})),"page_path","views");
+  renderTopPages(d.top_pages||[]);
   renderBars($("sources"),d.top_sources||[],"source","visitors");
   renderBars($("devices"),d.devices||[],"device_type","visitors");
   renderBars($("live-pages"),d.live_pages||[],"page_path","visitors");
