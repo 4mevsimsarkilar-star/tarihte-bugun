@@ -28,7 +28,7 @@ function ensureInfoButtons(){
   "En çok terk edilen sayfalar":"Ziyaretçinin ayrıldığı son ölçülen sayfaları listeler. Tarayıcı kapanışında her zaman kayıt alınamayabilir.",
   "Önceki dönemle ziyaretçi değişimi":"Seçilen dönemdeki tekil ziyaretçileri, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
   "İndirilen dosyalar":"Gazete sayfalarındaki PDF ve görsel dosyalarına yapılan bağlantı tıklamalarını sayar.",
-  "Google arama raporları":"Arama sorguları, gösterimler ve tıklanma oranı için Google Search Console bağlantısı gerekir. Henüz bağlı değil.",
+  "Google arama raporları":"Google Search Console bağlantısı kuruldu; ancak arama sorguları, gösterimler ve tıklanma oranı henüz bu panele aktarılmıyor.",
   "Ülke ve şehir dağılımı":"Konum verisi şu anda toplanmıyor. IP adresi kaydetmediğimiz için şehir ve ülke bilgisi gösterilmiyor."
  };
  document.querySelectorAll(".analytics-card small,.analytics-panel h2").forEach((heading,index)=>{
