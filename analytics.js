@@ -24,14 +24,27 @@ const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publi
     const deviceType=/ipad|tablet/i.test(ua)?"tablet":/mobile|android|iphone/i.test(ua)?"mobile":"desktop";
     let maxScroll=0, lastSent=Date.now(), lastHeartbeat=0, exitSent=false, internalNavigation=false;
     const scrollDepth=()=>{const doc=document.documentElement,body=document.body;const height=Math.max(doc.scrollHeight,body?.scrollHeight||0)-innerHeight;maxScroll=Math.max(maxScroll,height>0?Math.min(100,Math.round(scrollY/height*100)):100);};
+    const eventPayload=(eventType,extra={})=>({
+      visitor_id:visitorId,session_id:sessionId,site_host:location.hostname,page_path:pagePath,
+      referrer_host:eventType==="pageview"?referrerHost:null,device_type:deviceType,
+      event_type:eventType,is_new_visitor:isNew,language:(navigator.language||"und").slice(0,35),duration_ms:Math.max(0,Math.min(60000,extra.duration_ms||0)),
+      scroll_percent:Math.max(0,Math.min(100,extra.scroll_percent??maxScroll)),
+      download_label:extra.download_label||null
+    });
     const send=async(eventType,extra={})=>{
-      try{await supabase.from("site_analytics_events").insert({
-        visitor_id:visitorId,session_id:sessionId,site_host:location.hostname,page_path:pagePath,
-        referrer_host:eventType==="pageview"?referrerHost:null,device_type:deviceType,
-        event_type:eventType,is_new_visitor:isNew,language:(navigator.language||"und").slice(0,35),duration_ms:Math.max(0,Math.min(60000,extra.duration_ms||0)),
-        scroll_percent:Math.max(0,Math.min(100,extra.scroll_percent??maxScroll)),
-        download_label:extra.download_label||null
-      });}catch{}
+      try{await supabase.from("site_analytics_events").insert(eventPayload(eventType,extra));}catch{}
+    };
+    const sendExit=()=>{
+      if(exitSent||internalNavigation)return;
+      exitSent=true;
+      const payload=eventPayload("page_exit",{scroll_percent:maxScroll});
+      try{
+        fetch("https://milxvgtcxyfeowhfhvej.supabase.co/rest/v1/site_analytics_events",{
+          method:"POST",keepalive:true,
+          headers:{apikey:"sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG",Authorization:"Bearer sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG","Content-Type":"application/json",Prefer:"return=minimal"},
+          body:JSON.stringify(payload)
+        }).catch(()=>{});
+      }catch{}
     };
     await send("pageview");
     await send("heartbeat");
@@ -53,13 +66,14 @@ const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publi
       const link=event.target.closest("a[href]");
       if(!link)return;
       const href=link.getAttribute("href")||"";
-      try{const destination=new URL(href,location.href);if(allowedHosts.has(destination.hostname))internalNavigation=true;}catch{}
+      const sameTab=event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&(!link.target||link.target==="_self")&&!link.hasAttribute("download");
+      if(sameTab){try{const destination=new URL(href,location.href);if(allowedHosts.has(destination.hostname))internalNavigation=true;}catch{}}
       if(/\.(pdf|zip|jpe?g|png|webp|gif)(?:[?#]|$)/i.test(href)){
         const label=(link.getAttribute("download")||link.textContent||href.split("/").pop()||"Dosya").trim().slice(0,160);
         send("download",{download_label:label});
       }
     });
-    addEventListener("pagehide",()=>{clearInterval(timer);if(!internalNavigation&&!exitSent){exitSent=true;send("page_exit",{scroll_percent:maxScroll});}});
+    addEventListener("pagehide",()=>{clearInterval(timer);sendExit();});
   }catch(error){
     // Ölçüm hataları gazetenin görüntülenmesini veya işlevlerini etkilemez.
   }
