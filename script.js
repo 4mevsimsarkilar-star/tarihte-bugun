@@ -33,9 +33,9 @@ function rumiDateParts(date){
  const reformDate=new Date(1917,2,1,12);
  if(baseDate<reformDate){
   let offset=10;
-  if(baseDate>=new Date(1700,2,1,12))offset=11;
-  if(baseDate>=new Date(1800,2,1,12))offset=12;
-  if(baseDate>=new Date(1900,2,1,12))offset=13;
+  if(baseDate>=new Date(1700,2,12,12))offset=11;
+  if(baseDate>=new Date(1800,2,13,12))offset=12;
+  if(baseDate>=new Date(1900,2,14,12))offset=13;
   baseDate=addCalendarDays(baseDate,-offset);
  }
  const month=baseDate.getMonth();
