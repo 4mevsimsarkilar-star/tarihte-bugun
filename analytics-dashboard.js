@@ -25,7 +25,6 @@ function ensureInfoButtons(){
   "Şu anda okunan sayfalar":"Son 60 saniyede etkin ziyaretçilerin bulunduğu sayfaları gösterir.",
   "En çok okunan saatler":"Ziyaretlerin Türkiye saatine göre günün hangi saatlerinde yoğunlaştığını gösterir.",
   "Haftanın günlerine göre ziyaret":"Ziyaretlerin haftanın hangi günlerinde yoğunlaştığını gösterir.",
-  "Siteden ayrılınan sayfalar":"Yalnızca siteden çıkış olarak ölçülen son sayfaları gösterir. Sekme değiştirmek ve gazete içindeki başka sayfaya geçmek terk sayılmaz; eski hatalı kayıtlar bu listeden çıkarılmıştır.",
   "Önceki dönemle ziyaretçi değişimi":"Seçilen dönemdeki tekil ziyaretçileri, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
   "İndirilen dosyalar":"Gazete sayfalarındaki PDF ve görsel dosyalarına yapılan bağlantı tıklamalarını sayar.",
   "Google arama raporları":"Google Search Console bağlantısı kuruldu; ancak arama sorguları, gösterimler ve tıklanma oranı henüz bu panele aktarılmıyor.",
@@ -89,7 +88,6 @@ async function load(){
   renderBars($("hourly"),(d.hourly_visitors||[]).map(x=>({...x,hour:String(x.hour).padStart(2,"0")+":00"})),"hour","visitors");
   const daysTR=["","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
   renderBars($("weekdays"),(d.weekday_visitors||[]).map(x=>({...x,day:daysTR[x.weekday]||"Bilinmiyor"})),"day","visitors");
-  renderBars($("exit-pages"),d.exit_pages||[],"page_path","exits");
   renderBars($("downloads"),d.downloads||[],"file","downloads");
   say("Otomatik güncellendi: "+new Date().toLocaleTimeString("tr-TR")+" · Canlı sayılar 10 saniyede bir yenilenir.");
  }catch(error){say("Analiz verileri alınamadı: "+error.message,true);}
