@@ -866,3 +866,14 @@ body{position:relative;background:#756b58}
   .member-gallery-tile img.gallery-photo{height:145px!important;flex-basis:145px!important}
   .member-gallery-tile figcaption{max-height:2.8em!important}
 }
+
+
+/* Takvim türleri: aynı gazete paletiyle açılır; mevcut menü ölçülerine uyum sağlar. */
+.nav-calendar-type-control{position:relative;display:inline-flex;align-items:center;vertical-align:middle;z-index:21}
+.nav-calendar-type-control .top-date-button{display:inline-block}
+.nav-calendar-type-menu[hidden]{display:none!important}
+.nav-calendar-type-menu{position:absolute;z-index:1001;right:0;top:calc(100% + 12px);min-width:172px;padding:7px;background:#f5ecd9;border:2px solid #8c795b;box-shadow:0 10px 28px #30291f44;color:#29251f}
+.nav-calendar-type-menu button{display:block;width:100%;border:0;background:transparent;color:#29251f;text-align:left;padding:8px 11px;font:600 13px "Source Serif 4",serif;cursor:pointer}
+.nav-calendar-type-menu button:hover,.nav-calendar-type-menu button.active{background:#e7dbc0;color:#783d2e}
+.nav-calendar-type-menu button.active:after{content:"✓";float:right;font-weight:700}
+@media(max-width:760px){.nav-calendar-type-control{margin:2px 0}.nav-calendar-type-control .top-date-button{padding:6px 9px;font-size:10px}.nav-calendar-type-menu{right:0;min-width:155px}}
