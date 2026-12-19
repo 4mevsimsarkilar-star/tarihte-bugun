@@ -31,7 +31,14 @@
 .analytics-columns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:16px}
 .analytics-panel{background:#eee3c9;border:1px solid #c3b18e;padding:16px;margin-bottom:16px;min-width:0}
 .analytics-panel h2{font:700 21px 'Playfair Display',serif;margin:0 0 12px}
-.analytics-chart{width:100%;height:230px;display:block;overflow:visible}
+.analytics-chart{width:100%;height:auto;min-height:250px;display:block;overflow:visible}
+.analytics-chart .chart-grid{stroke:#c8b894;stroke-width:1}
+.analytics-chart .chart-axis{fill:#78694f;font:11px 'Source Serif 4'}
+.analytics-chart .chart-bar{fill:#9b6048}
+.analytics-chart .chart-bar.is-peak{fill:#783d2e}
+.analytics-chart .chart-bar:hover{fill:#b47a4d}
+.analytics-chart .chart-zero{stroke:#9c8a68;stroke-width:1.2}
+.analytics-chart .chart-caption{fill:#695a43;font:12px 'Source Serif 4'}
 .analytics-table{width:100%;border-collapse:collapse;font:13px 'Source Serif 4'}
 .analytics-table th,.analytics-table td{text-align:left;padding:9px 7px;border-bottom:1px solid #c8b894;overflow-wrap:anywhere}
 .analytics-table th{color:#6b563a;font-weight:700}
@@ -55,12 +62,12 @@
 </div>
 <div class="analytics-columns">
 <div>
-<section class="analytics-panel"><h2 class="analytics-label">Günlük tekil ziyaretçiler <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Günlük tekil ziyaretçiler hakkında bilgi" aria-expanded="false" aria-controls="tip-daily">?</button><span class="analytics-tip" id="tip-daily" role="tooltip" hidden>Her gün gazeteyi ziyaret eden farklı tarayıcıların sayısını gösterir. Günlük değişimi takip edebilirsiniz.</span></span></h2><svg id="trend-chart" class="analytics-chart" viewBox="0 0 720 230" role="img" aria-label="Günlük tekil ziyaretçi grafiği"></svg></section>
+<section class="analytics-panel"><h2 id="trend-title" class="analytics-label">Günlük tekil ziyaretçiler <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Günlük tekil ziyaretçiler hakkında bilgi" aria-expanded="false" aria-controls="tip-daily">?</button><span class="analytics-tip" id="tip-daily" role="tooltip" hidden>Her sütun bir günü gösterir. Boş günler sıfır olarak gösterilir; sütunun üzerine gelince o günün kesin sayısını görürsünüz. Son 365 gün seçilirse grafik okunabilirlik için aylık toplamları gösterir.</span></span></h2><svg id="trend-chart" class="analytics-chart" viewBox="0 0 720 230" role="img" aria-label="Günlük tekil ziyaretçi grafiği"></svg></section>
 <section class="analytics-panel"><h2 class="analytics-label">En çok görüntülenen sayfalar <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="En çok görüntülenen sayfalar hakkında bilgi" aria-expanded="false" aria-controls="tip-pages">?</button><span class="analytics-tip" id="tip-pages" role="tooltip" hidden>Okurların en çok açtığı gazete sayfalarını ve her birinin görüntülenme sayısını gösterir.</span></span></h2><div id="top-pages"></div></section>
 </div>
 <div>
 <section class="analytics-panel"><h2 class="analytics-label">Yönlendiren siteler / kaynağı belirlenemeyen <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Ziyaretçi kaynakları hakkında bilgi" aria-expanded="false" aria-controls="tip-sources">?</button><span class="analytics-tip" id="tip-sources" role="tooltip" hidden>Okurların gazetemizi nereden bulup geldiğini gösterir. Örneğin Google, Facebook veya başka bir site.</span></span></h2><div id="sources"></div></section>
-<section class="analytics-panel"><h2>Okur dili dağılımı</h2><div id="languages"></div></section><section class="analytics-panel"><h2 class="analytics-label">Cihaz türü (tekil tarayıcı) <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Cihaz dağılımı hakkında bilgi" aria-expanded="false" aria-controls="tip-devices">?</button><span class="analytics-tip" id="tip-devices" role="tooltip" hidden>Okurların gazetemize telefon, bilgisayar veya tablet üzerinden ne kadar girdiğini gösterir.</span></span></h2><div id="devices"></div></section>
+<section class="analytics-panel"><h2>Tarayıcı dili dağılımı</h2><div id="languages"></div></section><section class="analytics-panel"><h2 class="analytics-label">Cihaz türü (tekil tarayıcı) <span class="analytics-info-wrap"><button class="analytics-info" type="button" aria-label="Cihaz dağılımı hakkında bilgi" aria-expanded="false" aria-controls="tip-devices">?</button><span class="analytics-tip" id="tip-devices" role="tooltip" hidden>Okurların gazetemize telefon, bilgisayar veya tablet üzerinden ne kadar girdiğini gösterir.</span></span></h2><div id="devices"></div></section>
 </div>
 </div>
 
@@ -93,4 +100,4 @@
 <p class="analytics-foot">Bu panel Supabase ölçüm tablosuna gerçekten kaydedilmiş anonim olayları gösterir; Google Analytics verisi değildir. İsim, e-posta ve IP adresi bu analiz tablosuna kaydedilmez. GitHub Pages ve tarihtebugun.online verileri birlikte gösterilir. Alan adları farklı tarayıcı depoları kullandığı için aynı kişi iki adresi de ziyaret ederse tekil ziyaretçi sayısında iki kez görünebilir. Seçilen aralık bugünden geriye doğru kayan süredir; takvim ayı veya tek bir takvim günü değildir. “İlk kez görülen” ayrımı, yalnızca bu ölçüm sisteminde bulunan geçmiş kayıtlara dayanır. Ölçüm öncesi ziyaret geçmişi bilinemez.</p>
 </section>
 <p class="analytics-foot"><a href="admin.html">← Yönetim paneline dön</a> · <a href="index.html">Gazeteye dön</a></p>
-</main></div><script type="module" src="analytics-dashboard.js?v=13"></script></body></html>
+</main></div><script type="module" src="analytics-dashboard.js?v=14"></script></body></html>
