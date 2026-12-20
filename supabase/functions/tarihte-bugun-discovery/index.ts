@@ -315,7 +315,7 @@ Deno.serve(async (req: Request) => {
       const genericDescription = /arama bağlantısı|katalog araması|genel arama sayfası|search results page|discovery-only|yalnızca keşif/i.test(notes);
       if (searchPage || genericDescription) return 0;
       if (/otomatik indeks eşleşmesidir/.test(notes)) return 0;
-      if (/wikipedia .*dipnotlarından (?:bulundu|seçildi)/i.test(notes) &&
+      if (/wikipedia .*dış kaynak bağlantıları arasından aday olarak seçildi/i.test(notes) &&
           (!/olay yılına ait tarih ifadesi de bulundu/.test(notes) || !/ayırt edici terimler eşleşti/.test(notes))) return 0;
       // Catalog records are useful discovery leads, but not event corroboration.
       const catalogRecord = /internet archive|open library|google books|sru katalog|katalog kaydı|catalog record/i.test(institution) ||
@@ -672,28 +672,19 @@ Deno.serve(async (req: Request) => {
       const lang = ["tr","en","de"].includes(String(candidate?._wikiLang)) ? String(candidate._wikiLang) : "en";
       wikipediaReferenceStats.queries++;
       try {
-        const api = "https://" + lang + ".wikipedia.org/w/api.php?action=parse&page=" +
-          encodeURIComponent(pageTitle) + "&prop=text&redirects=1&format=json&formatversion=2";
+        const api = "https://" + lang + ".wikipedia.org/w/api.php?action=query&prop=extlinks&titles=" +
+          encodeURIComponent(pageTitle) + "&ellimit=max&redirects=1&format=json&formatversion=2";
         const response = await fetch(api, {
           headers: { accept:"application/json", "user-agent":"TarihteBugunResearch/1.0 (reference discovery)" },
           signal: AbortSignal.timeout(3500),
         });
         if (!response.ok) { wikipediaReferenceStats.failures++; return []; }
         const data = await response.json();
-        const articleHtml = String(data?.parse?.text || "");
-        if (!articleHtml) return [];
+        const page = data?.query?.pages?.[0];
+        const links = Array.isArray(page?.extlinks) ? page.extlinks : [];
+        wikipediaReferenceStats.linksFound += links.length;
+        if (!links.length) return [];
 
-        const referenceBlocks = articleHtml.match(/<li\b[^>]*id=["']cite_note-[^"']+["'][^>]*>[\s\S]*?<\/li>/gi) || [];
-        wikipediaReferenceStats.linksFound += referenceBlocks.length;
-        if (!referenceBlocks.length) return [];
-
-        const normalizeText = (value:string) => value
-          .replace(/<script\b[\s\S]*?<\/script>/gi," ")
-          .replace(/<style\b[\s\S]*?<\/style>/gi," ")
-          .replace(/<[^>]+>/g," ")
-          .replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"')
-          .replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">")
-          .replace(/\s+/g," ").trim();
         const genericTerms = new Set([
           "united","states","space","force","forces","american","america","air","military","armed",
           "world","history","historical","department","government","president","national","international",
@@ -703,108 +694,85 @@ Deno.serve(async (req: Request) => {
           "created","launch","launched","established","people","organization","institution","article",
           "news","report","press","page","book","accessed","retrieved","archived","archive"
         ]);
-        const normalizedEventTitle = archiveNormalize(pageTitle);
         const distinctiveTerms = archiveSearchTerms(pageTitle + " " + candidateText)
           .map(archiveNormalize)
           .filter(term => term.length >= 6 && !genericTerms.has(term))
           .slice(0,5);
-
-        const candidates = new Map<string, {
-          url:string;host:string;institution:string;type:string;context:string;relevance:number
-        }>();
-        for (const block of referenceBlocks) {
-          const context = normalizeText(block).slice(0,2400);
-          const normalizedContext = archiveNormalize(context);
-          const titleInCitation = normalizedEventTitle.length >= 8 &&
-            normalizedEventTitle.split(" ").length >= 2 &&
-            normalizedContext.includes(normalizedEventTitle);
-          const matchedCitationTerms = distinctiveTerms.filter(term => normalizedContext.includes(term));
-          const citationRelevant = titleInCitation || matchedCitationTerms.length >= 1;
-          if (!citationRelevant) continue;
-
-          const linkMatches = [...block.matchAll(/href=["'](https:\/\/[^"'#]+)["']/gi)];
-          for (const match of linkMatches) {
-            const raw = String(match[1] || "").replace(/&amp;/g,"&").trim();
-            if (!raw.startsWith("https://")) continue;
-            try {
-              const parsed = new URL(raw);
-              const host = canonicalHost(parsed.hostname);
-              if (/wikipedia|wikimedia|youtube|facebook|instagram|twitter|x\.com|tiktok|pinterest|google\./i.test(host)) continue;
-              if (!parsed.pathname || parsed.pathname === "/" ||
-                  /\/(search|arama|login|signin|register|tag|category)(\/|$)/i.test(parsed.pathname) ||
-                  parsed.searchParams.has("q") || parsed.searchParams.has("query")) continue;
-              const provider = providerForHost(host);
-              const classification = classifyProvider(host, provider?.institution || host);
-              const knownType = provider?.provider_type && provider.provider_type !== "unknown"
-                ? provider.provider_type
-                : classification.type;
-              const type = sourcePoolTypeOverrides[host] || knownType;
-              if (!["official","archive","library","news","reference"].includes(type)) continue;
-              const root = sourceRootDomain(host);
-              if (!root) continue;
-              const relevance = (titleInCitation ? 6 : 0) + matchedCitationTerms.length * 2 +
-                (context.includes(String(eventYear)) ? 2 : 0);
-              const existing = candidates.get(root);
-              if (!existing || relevance > existing.relevance) {
-                candidates.set(root, {
-                  url:parsed.toString(),host,institution:provider?.institution || host,type,context,relevance
-                });
-              }
-            } catch { continue; }
-          }
+        const normalizedEventTitle = archiveNormalize(pageTitle);
+        const candidates = new Map<string,{url:string;host:string;institution:string;type:string}>();
+        for (const link of links) {
+          const raw = String(link?.url || link?.["*"] || "").trim();
+          if (!raw.startsWith("https://")) continue;
+          try {
+            const parsed = new URL(raw);
+            const host = canonicalHost(parsed.hostname);
+            if (/wikipedia|wikimedia|youtube|facebook|instagram|twitter|x\.com|tiktok|pinterest|google\./i.test(host)) continue;
+            if (!parsed.pathname || parsed.pathname === "/" ||
+                /\/(search|arama|login|signin|register|tag|category)(\/|$)/i.test(parsed.pathname) ||
+                parsed.searchParams.has("q") || parsed.searchParams.has("query")) continue;
+            const provider = providerForHost(host);
+            const classification = classifyProvider(host, provider?.institution || host);
+            const knownType = provider?.provider_type && provider.provider_type !== "unknown"
+              ? provider.provider_type : classification.type;
+            const type = sourcePoolTypeOverrides[host] || knownType;
+            if (!["official","archive","library","news","reference"].includes(type)) continue;
+            const root = sourceRootDomain(host);
+            if (!root || candidates.has(root)) continue;
+            candidates.set(root,{url:parsed.toString(),host,institution:provider?.institution || host,type});
+          } catch { continue; }
         }
-
         const rank = (type:string) => type === "official" ? 5 : type === "archive" ? 4 :
           type === "library" ? 3 : type === "news" ? 2 : 1;
         const selected = [...candidates.values()]
-          .sort((a,b) => b.relevance-a.relevance || rank(b.type)-rank(a.type))
-          .slice(0,3);
+          .sort((a,b)=>rank(b.type)-rank(a.type)).slice(0,3);
         if (!selected.length) return [];
 
         const verified = await Promise.all(selected.map(async source => {
           try {
-            const pageResponse = await fetch(source.url, {
-              headers: { accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)" },
-              signal: AbortSignal.timeout(3500),
+            const pageResponse = await fetch(source.url,{
+              headers:{accept:"text/html,application/xhtml+xml","user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)"},
+              signal:AbortSignal.timeout(3500),
             });
             if (!pageResponse.ok) return null;
-            const contentType = String(pageResponse.headers.get("content-type") || "");
+            const contentType=String(pageResponse.headers.get("content-type")||"");
             if (!/text\/html|application\/xhtml/i.test(contentType)) return null;
             wikipediaReferenceStats.pagesFetched++;
-            const html = (await pageResponse.text()).slice(0,450000);
-            const titleHtml = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] || "";
-            const description = /<meta\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']*)["'][^>]*>/i.exec(html)?.[1] ||
-              /<meta\b[^>]*content=["']([^"']*)["'][^>]*(?:name|property)=["'](?:description|og:description)["']/i.exec(html)?.[1] || "";
-            const textContent = normalizeText(html).slice(0,45000);
-            const pageTitleText = normalizeText(titleHtml);
-            const normalizedPage = archiveNormalize(pageTitleText + " " + description + " " + textContent);
-            const matched = distinctiveTerms.filter(term => normalizedPage.includes(term));
-            const exactPageTitleMatch = normalizedEventTitle.length >= 8 &&
-              normalizedEventTitle.split(" ").length >= 2 && normalizedPage.includes(normalizedEventTitle);
-            const hasYear = textContent.includes(String(eventYear)) || description.includes(String(eventYear)) ||
+            const html=(await pageResponse.text()).slice(0,450000);
+            const titleHtml=/<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]||"";
+            const description=/<meta\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']*)["'][^>]*>/i.exec(html)?.[1]||
+              /<meta\b[^>]*content=["']([^"']*)["'][^>]*(?:name|property)=["'](?:description|og:description)["']/i.exec(html)?.[1]||"";
+            const textContent=html.replace(/<script\b[\s\S]*?<\/script>/gi," ")
+              .replace(/<style\b[\s\S]*?<\/style>/gi," ")
+              .replace(/<[^>]+>/g," ")
+              .replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"')
+              .replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">")
+              .replace(/\s+/g," ").slice(0,45000);
+            const pageTitleText=titleHtml.replace(/<[^>]*>/g," ").trim();
+            const normalized=archiveNormalize(pageTitleText+" "+description+" "+textContent);
+            const matched=distinctiveTerms.filter(term=>normalized.includes(term));
+            const exactPageTitleMatch=normalizedEventTitle.length>=8 &&
+              normalizedEventTitle.split(" ").length>=2 && normalized.includes(normalizedEventTitle);
+            const hasYear=textContent.includes(String(eventYear))||description.includes(String(eventYear))||
               pageTitleText.includes(String(eventYear));
-            const titleHasDistinctiveTerm = matched.some(term => archiveNormalize(pageTitleText).includes(term));
-            const relevant = exactPageTitleMatch || matched.length >= 2 ||
-              (matched.length >= 1 && titleHasDistinctiveTerm);
-            if (!hasYear || !relevant) return null;
-
+            const titleHasDistinctiveTerm=matched.some(term=>archiveNormalize(pageTitleText).includes(term));
+            const relevant=exactPageTitleMatch||matched.length>=2||(matched.length>=1&&titleHasDistinctiveTerm);
+            if(!hasYear||!relevant)return null;
             wikipediaReferenceStats.matched++;
             return {
               institution:source.institution,
-              title:(pageTitleText || description || pageTitle + " kaynakçası").slice(0,220),
-              url:pageResponse.url || source.url,
+              title:(pageTitleText||description||pageTitle+" kaynak bağlantısı").slice(0,220),
+              url:pageResponse.url||source.url,
               notes:[
-                "Bu doğrudan bağlantı, " + lang.toUpperCase() + " Wikipedia makalesinin Kaynakça/References dipnotlarından seçildi.",
-                "Dipnot metninde olay başlığı veya ayırt edici terim eşleşmesi bulundu: " + (source.context.slice(0,260)) + ".",
-                "Hedef sayfanın başlık/açıklama/metin alanında olayla ilgili ayırt edici terimler eşleşti: " + matched.join(", ") + ".",
-                "Hedef sayfada olay yılına ait tarih ifadesi de bulundu: " + eventYear + ".",
+                "Bu doğrudan bağlantı, "+lang.toUpperCase()+" Wikipedia makalesinin dış kaynak bağlantıları arasından aday olarak seçildi.",
+                "Hedef sayfanın başlık/açıklama/metin alanında olayla ilgili ayırt edici terimler eşleşti: "+matched.join(", ")+".",
+                "Hedef sayfada olay yılına ait tarih ifadesi de bulundu: "+eventYear+".",
                 "Kaynak bağlantısı otomatik içerik ve yıl eşleşmesiyle aday olarak eklendi; editör kontrolü önerilir."
               ].join("\n")
             };
-          } catch (_) { return null; }
+          } catch(_){return null;}
         }));
         return verified.filter(Boolean);
-      } catch (_) {
+      } catch(_){
         wikipediaReferenceStats.failures++;
         return [];
       }
