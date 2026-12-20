@@ -532,7 +532,7 @@ Deno.serve(async (req: Request) => {
       eventYear: number,
     ) {
       const stats = officialIndexStats[key];
-      const queryLimit = key === "provider_pool" ? 36 : 3;
+      const queryLimit = key === "provider_pool" ? 24 : 3;
       if (stats.queries >= queryLimit) return [];
       const normalize = (value: string) => archiveNormalize(value);
       const terms = [...new Set(normalize(text).split(" ")
@@ -625,7 +625,7 @@ Deno.serve(async (req: Request) => {
         try {
           const response = await fetch(base + encodeURIComponent(query), {
             headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)"},
-            signal: AbortSignal.timeout(3500),
+            signal: AbortSignal.timeout(2000),
           });
           if (!response.ok) {
             stats.failures++;
@@ -724,7 +724,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
     async function searchGdeltNews(text: string, eventYear: number) {
       const terms = archiveSearchTerms(text).slice(0, 3);
       if (terms.length < 2 || gdeltQueries >= 4) return [];
-      const query = terms.map(term => '"' + term.replace(/["\\]/g, "") + '"').join(" ");
+      const query = terms.slice(0, 2).map(term => '"' + term.replace(/["\\]/g, "") + '"').join(" ");
       const endpoint = "https://api.gdeltproject.org/api/v2/doc/doc?query=" +
         encodeURIComponent(query) + "&mode=ArtList&format=json&maxrecords=8&sort=HybridRel&timespan=3m";
       gdeltQueries++;
@@ -932,11 +932,18 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         enEventsResponse.ok ? enEventsResponse.json() : Promise.resolve({events:[]}),
         deEventsResponse.ok ? deEventsResponse.json() : Promise.resolve({events:[]}),
       ]);
-      const mergedEvents = [
-        ...(Array.isArray(eventsFeed.events) ? eventsFeed.events : []),
-        ...(Array.isArray(enEventsFeed.events) ? enEventsFeed.events : []),
-        ...(Array.isArray(deEventsFeed.events) ? deEventsFeed.events : []),
+      const languageFeeds = [
+        Array.isArray(eventsFeed.events) ? eventsFeed.events : [],
+        Array.isArray(enEventsFeed.events) ? enEventsFeed.events : [],
+        Array.isArray(deEventsFeed.events) ? deEventsFeed.events : [],
       ];
+      const mergedEvents: any[] = [];
+      const maxFeedLength = Math.max(0, ...languageFeeds.map(feed => feed.length));
+      for (let feedIndex = 0; feedIndex < maxFeedLength; feedIndex++) {
+        for (const feed of languageFeeds) {
+          if (feed[feedIndex]) mergedEvents.push(feed[feedIndex]);
+        }
+      }
       const uniqueEvents = new Map<string, any>();
       for (const event of mergedEvents) {
         const year = Number(event?.year);
@@ -953,7 +960,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
 
       // Kaynak havuzu artık pasif bir kayıt listesi değil, olay başına çalışan araştırma önceliğidir.
       const providerSearchResults: any[][] = Array.from({ length: items.length }, () => []);
-      const providerSearchIndexes = items.map((_item: any, index: number) => index).slice(0, 36);
+      const providerSearchIndexes = items.map((_item: any, index: number) => index).slice(0, 24);
       let providerSearchCursor = 0;
       const providerSearchWorkers = Array.from({ length: 8 }, async () => {
         while (providerSearchCursor < providerSearchIndexes.length) {
