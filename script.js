@@ -119,7 +119,7 @@ async function copyShareText(value){
  const input=document.createElement("textarea");input.value=value;input.setAttribute("readonly","");input.style.position="fixed";input.style.opacity="0";document.body.append(input);input.select();
  let copied=false;try{copied=document.execCommand("copy");}catch{}input.remove();return copied;
 }
-function makeShareTools(title,description="",anchor=""){
+function makeShareTools(title,description="",anchor="",includeMessageInCopy=false){
  const wrap=document.createElement("div");wrap.className="share-actions share-dropdown";
  const trigger=document.createElement("button");trigger.type="button";trigger.className="share-link share-trigger";trigger.textContent="↗ Paylaş";trigger.setAttribute("aria-expanded","false");
  const menu=document.createElement("div");menu.className="share-menu";menu.hidden=true;
@@ -151,13 +151,14 @@ function makeShareTools(title,description="",anchor=""){
  const native=document.createElement("button");native.type="button";native.className="share-menu-item";native.textContent="Diğer uygulamalar (NSosyal dahil)";
  native.addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title,text:cleanDescription||title,url});}else{await navigator.clipboard.writeText(url);native.textContent="Bağlantı kopyalandı";}}catch(e){if(e?.name!=="AbortError"){} }});
  menu.append(native);
- const copy=document.createElement("button");copy.type="button";copy.className="share-menu-item";copy.textContent="Bağlantıyı kopyala";
- copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);copy.textContent="Kopyalandı ✓";}catch{const input=document.createElement("textarea");input.value=url;document.body.append(input);input.select();try{document.execCommand("copy");copy.textContent="Kopyalandı ✓";}catch{copy.textContent="Kopyalanamadı";}input.remove();}setTimeout(()=>copy.textContent="Bağlantıyı kopyala",1600);});
+ const copy=document.createElement("button");copy.type="button";copy.className="share-menu-item";copy.textContent=includeMessageInCopy?"Mesajı ve bağlantıyı kopyala":"Bağlantıyı kopyala";
+ const copyValue=includeMessageInCopy?[textContent,url].filter(Boolean).join("\n\n"):url;
+ copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(copyValue);copy.textContent="Kopyalandı ✓";}catch{const input=document.createElement("textarea");input.value=copyValue;document.body.append(input);input.select();try{document.execCommand("copy");copy.textContent="Kopyalandı ✓";}catch{copy.textContent="Kopyalanamadı";}input.remove();}setTimeout(()=>copy.textContent=includeMessageInCopy?"Mesajı ve bağlantıyı kopyala":"Bağlantıyı kopyala",1600);});
  menu.append(copy);trigger.addEventListener("click",()=>{const opening=menu.hidden;document.querySelectorAll(".share-menu").forEach(m=>{m.hidden=true;const t=m.parentElement?.querySelector(".share-trigger");if(t)t.setAttribute("aria-expanded","false");});menu.hidden=!opening;trigger.setAttribute("aria-expanded",String(opening));});
  wrap.append(trigger,menu);return wrap;
 }
 function makeQuickShare(title,description="",anchor=""){return makeShareTools(title,description,anchor);}
-function renderEditionShare(){const host=document.getElementById("nav-edition-share");if(host){host.replaceChildren(makeShareTools("Tarihte Bugün • "+selectedHistoryDate));const trigger=host.querySelector(".share-trigger");if(trigger){trigger.textContent="BU TARİHİ PAYLAŞ";trigger.setAttribute("aria-label","Bu tarihi paylaş");}}}
+function renderEditionShare(){const host=document.getElementById("nav-edition-share");if(host){const share=makeShareTools("Tarihte Bugün • "+selectedHistoryDate,"Her günün ardında anlatılmayı bekleyen bir hikâye var. Bugünün tarih sayfasını keşfet; Türkiye’nin ve dünyanın geçmişinden izleri sevdiklerinle paylaş!","",true);const menu=share.querySelector(".share-menu");if(menu){const intro=document.createElement("p");intro.className="share-intro";intro.textContent="Her günün ardında anlatılmayı bekleyen bir hikâye var. Bugünün tarih sayfasını keşfet; Türkiye’nin ve dünyanın geçmişinden izleri sevdiklerinle paylaş!";const link=document.createElement("a");link.className="share-menu-url";link.href=pageShareUrl();link.textContent=pageShareUrl();link.target="_blank";link.rel="noopener noreferrer";menu.prepend(link);menu.prepend(intro);}host.replaceChildren(share);const trigger=host.querySelector(".share-trigger");if(trigger){trigger.textContent="BU TARİHİ PAYLAŞ";trigger.setAttribute("aria-label","Bu tarihi paylaş");}}}
 function calendarMonthStart(date,type=selectedCalendarType){
  const key=calendarDateParts(date,type).key;
  let start=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);
