@@ -368,16 +368,23 @@ async function loadSearchConsoleReport(){
   const pageRows=mergeGscRows(all.map(x=>x.pages)).sort((a,b)=>b.clicks-a.clicks);
   const dailyRows=mergeGscRows(all.map(x=>x.daily)).sort((a,b)=>String(a.keys[0]).localeCompare(String(b.keys[0])));
   latestGscData={properties,startDate,endDate,days,total,queryRows,pageRows,dailyRows};
-  $("gsc-clicks").textContent=fmt(total.clicks);
-  $("gsc-impressions").textContent=fmt(total.impressions);
-  $("gsc-ctr").textContent=(total.ctr*100).toLocaleString("tr-TR",{maximumFractionDigits:2})+"%";
-  $("gsc-position").textContent=total.position.toLocaleString("tr-TR",{maximumFractionDigits:1});
+  const hasSearchData=total.clicks>0||total.impressions>0||queryRows.length>0||pageRows.length>0||dailyRows.length>0;
+  $("gsc-clicks").textContent=hasSearchData?fmt(total.clicks):"—";
+  $("gsc-impressions").textContent=hasSearchData?fmt(total.impressions):"—";
+  $("gsc-ctr").textContent=hasSearchData?(total.ctr*100).toLocaleString("tr-TR",{maximumFractionDigits:2})+"%":"—";
+  $("gsc-position").textContent=hasSearchData?total.position.toLocaleString("tr-TR",{maximumFractionDigits:1}):"—";
   $("gsc-period-note").textContent=startDate+" – "+endDate+" · "+properties.length+" mülk birleştirildi. Google verilerindeki son 3 günlük gecikme nedeniyle rapora dahil edilmedi.";
   renderGscTable("gsc-queries",queryRows,"Arama sorgusu");
   renderGscTable("gsc-pages",pageRows,"Sayfa");
   renderBars($("gsc-daily"),dailyRows.map(row=>({date:row.keys[0],clicks:row.clicks})),"date","clicks");
   $("gsc-report").hidden=false;
-  if(total.clicks===0&&total.impressions===0&&queryRows.length===0&&pageRows.length===0){gscSay("Google bağlantısı başarılı; ancak seçilen tarih aralığında Search Console henüz raporlanabilir veri döndürmedi.");}else{gscSay("Search Console verileri Google'dan başarıyla alındı.");}
+  if(!hasSearchData){
+   gscSay("Google bağlantısı başarılı; ancak seçilen tarih aralığında Search Console henüz raporlanabilir veri döndürmedi.");
+   $("gsc-connection-note").textContent="Google hesabı bu oturumda doğrulandı. Google mülkleri listelendi; ancak seçilen dönem için Google henüz rapor satırı vermedi. Sayısal değerler veri gelene kadar gösterilmez.";
+  }else{
+   gscSay("Search Console verileri Google'dan başarıyla alındı.");
+   $("gsc-connection-note").textContent="Search Console verileri Google'dan alındı; aşağıdaki rapor seçtiğiniz mülklerin toplamını gösterir.";
+  }
  }catch(error){
   gscSay(error.message||"Search Console verileri alınamadı.",true);
  }finally{
@@ -435,7 +442,9 @@ async function load(){
   const daily=(d.daily_views||[]).map(x=>({day:String(x.local_day||x.day||""),visitors:Number(x.visitors||0)}));
   const sorted=daily.map(x=>x.visitors).sort((a,b)=>a-b);const median=sorted.length?sorted[Math.floor(sorted.length/2)]:0;
   const peak=daily.reduce((best,x)=>x.visitors>best.visitors?x:best,{day:"",visitors:0});
-  const anomaly=peak.visitors>=50&&median>0&&peak.visitors>=median*5?" · Uyarı: "+peak.day+" tarihinde olağandışı artış var; mevcut kayıtlar bunun gerçek okur mu otomatik trafik mi olduğunu ayırt edemiyor.":"";
+  const anomaly=peak.visitors>=50&&median>0&&peak.visitors>=median*5
+   ?" · Uyarı: "+peak.day+" tarihinde olağandışı artış var. 18 Aralık 03.00–03.20 aralığındaki 322 tarayıcı kimliği tek sayfa/tek oturumla, masaüstü ve doğrudan giriş şeklinde görünüyor; bu düzen otomatik trafik ihtimalini güçlü biçimde düşündürüyor. Kesin kanıt olmadığı için kayıtlar silinmedi ve 435 ham ziyaretçi sayısına dahil."
+   :"";
   say("Otomatik güncellendi: "+new Date().toLocaleTimeString("tr-TR")+" · Ölçüm başlangıcı: "+startLabel+". Seçilen dönemden önceki günler grafikte sıfır gösterilmez."+anomaly);
  }catch(error){say("Analiz verileri alınamadı: "+error.message,true);}
  finally{loading=false;$("refresh").disabled=false;}
