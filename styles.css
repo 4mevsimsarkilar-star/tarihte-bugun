@@ -877,3 +877,21 @@ body{position:relative;background:#756b58}
 .nav-calendar-type-menu button:hover,.nav-calendar-type-menu button.active{background:#e7dbc0;color:#783d2e}
 .nav-calendar-type-menu button.active:after{content:"✓";float:right;font-weight:700}
 @media(max-width:760px){.nav-calendar-type-control{margin:2px 0}.nav-calendar-type-control .top-date-button{padding:6px 9px;font-size:10px}.nav-calendar-type-menu{right:0;min-width:155px}}
+
+
+/* Haber kartlarında kaynak ve doğrulama durumu açıkça gösterilir. */
+.event-evidence-status{display:flex;align-items:center;gap:9px;margin:12px 0 8px;padding:9px 11px;border:1px solid #c9b891;background:linear-gradient(180deg,#f7efdf,#eee2c9);color:#5a4d37}
+.event-evidence-icon{display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border-radius:50%;background:#d9c7a5;color:#5a4d37;font:700 13px "Source Serif 4",serif}
+.event-evidence-copy{display:grid;gap:2px;min-width:0}
+.event-evidence-copy strong{font:700 9px/1.35 "Source Serif 4",serif;letter-spacing:.8px}
+.event-evidence-copy small{font:11px/1.4 "Source Serif 4",serif;color:#78694f}
+.event-evidence-status.is-strong{border-color:#7b9273;background:linear-gradient(180deg,#edf2e7,#e1e9d9);color:#36513b}
+.event-evidence-status.is-strong .event-evidence-icon{background:#597452;color:#fff}
+.event-evidence-status.is-single{border-color:#ad9a70;background:linear-gradient(180deg,#f4ecd6,#e9ddbf)}
+.event-evidence-status.is-pending{border-color:#c9a77e;background:linear-gradient(180deg,#f7eddf,#efe0ca)}
+.event-evidence-status.is-pending .event-evidence-icon{background:#9b7650;color:#fff}
+@media(max-width:760px){
+  .event-evidence-status{margin:10px 0 7px;padding:8px 9px}
+  .event-evidence-copy strong{font-size:8px}
+  .event-evidence-copy small{font-size:10px}
+}
