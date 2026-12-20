@@ -275,7 +275,7 @@ function connectGoogleSearchConsole(){
   gscSay("Önce Google OAuth Client ID girip Kaydet düğmesine basın.",true);
   return;
  }
- if(!/^[\\w-]+\\.apps\\.googleusercontent\\.com$/.test(clientId)){
+ if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)){
   gscSay("Google OAuth Client ID biçimi geçerli görünmüyor.",true);return;
  }
  if(!window.google?.accounts?.oauth2){
