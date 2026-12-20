@@ -522,7 +522,7 @@ Deno.serve(async (req: Request) => {
       eventYear: number,
     ) {
       const stats = officialIndexStats[key];
-      const queryLimit = key === "provider_pool" ? 60 : 3;
+      const queryLimit = key === "provider_pool" ? 36 : 3;
       if (stats.queries >= queryLimit) return [];
       const normalize = (value: string) => archiveNormalize(value);
       const terms = [...new Set(normalize(text).split(" ")
@@ -536,7 +536,7 @@ Deno.serve(async (req: Request) => {
       try {
         const response = await fetch(endpoint, {
           headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)"},
-          signal: AbortSignal.timeout(6500),
+          signal: AbortSignal.timeout(4500),
         });
         if (!response.ok) { stats.failures++; return []; }
         const html = await response.text();
@@ -672,7 +672,7 @@ Deno.serve(async (req: Request) => {
 
     async function searchGdeltNews(text: string, eventYear: number) {
       const terms = archiveSearchTerms(text).slice(0, 3);
-      if (terms.length < 2 || gdeltQueries >= 8) return [];
+      if (terms.length < 2 || gdeltQueries >= 4) return [];
       const query = terms.map(term => '"' + term.replace(/["\\]/g, "") + '"').join(" ");
       const endpoint = "https://api.gdeltproject.org/api/v2/doc/doc?query=" +
         encodeURIComponent(query) + "&mode=ArtList&format=json&maxrecords=8&sort=HybridRel&timespan=3m";
@@ -680,7 +680,7 @@ Deno.serve(async (req: Request) => {
       try {
         const response = await fetch(endpoint, {
           headers: { accept: "application/json", "user-agent": "TarihteBugunArchive/7.0 (source discovery)" },
-          signal: AbortSignal.timeout(6500),
+          signal: AbortSignal.timeout(4500),
         });
         if (!response.ok) return [];
         const data = await response.json();
@@ -878,7 +878,7 @@ Deno.serve(async (req: Request) => {
       const [eventsFeed, birthsFeed, deathsFeed] = await Promise.all([
         eventsResponse.json(), birthsResponse.json(), deathsResponse.json(),
       ]);
-      const items = Array.isArray(eventsFeed.events) ? eventsFeed.events.slice(0, 75) : [];
+      const items = Array.isArray(eventsFeed.events) ? eventsFeed.events.slice(0, 45) : [];
       const births = Array.isArray(birthsFeed.births) ? birthsFeed.births.slice(0, 25) : [];
       const deaths = Array.isArray(deathsFeed.deaths) ? deathsFeed.deaths.slice(0, 25) : [];
       found = items.length;
@@ -886,7 +886,7 @@ Deno.serve(async (req: Request) => {
 
       // Kaynak havuzu artık pasif bir kayıt listesi değil, olay başına çalışan araştırma önceliğidir.
       const providerSearchResults: any[][] = Array.from({ length: items.length }, () => []);
-      const providerSearchIndexes = items.map((_item: any, index: number) => index).slice(0, 60);
+      const providerSearchIndexes = items.map((_item: any, index: number) => index).slice(0, 36);
       let providerSearchCursor = 0;
       const providerSearchWorkers = Array.from({ length: 8 }, async () => {
         while (providerSearchCursor < providerSearchIndexes.length) {
@@ -942,7 +942,7 @@ Deno.serve(async (req: Request) => {
           ]);
           sourceRecords.push(...extendedResults.flat());
         }
-        if (gdeltQueries < 8) {
+        if (gdeltQueries < 4) {
           sourceRecords.push(...await searchGdeltNews(text, eventYear));
         }
 
