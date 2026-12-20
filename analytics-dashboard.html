@@ -122,7 +122,12 @@
 .gsc-data-table th{color:#695a43;font-weight:700}
 .gsc-data-table td:first-child{color:#493b2a}
 .gsc-daily{margin-top:12px}
-@media(max-width:650px){.gsc-results-grid{grid-template-columns:1fr}.gsc-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.gsc-client-row{flex-direction:column}.gsc-connect-row{align-items:flex-start}.gsc-connect-row button{width:100%}}
+ .gsc-setup summary,.gsc-properties-wrap>summary{cursor:pointer;font-weight:700;color:#493b2a;font:700 13px "Source Serif 4"}
+.gsc-setup ol{padding-left:20px;margin:9px 0 0}
+.gsc-setup li{margin:7px 0;font:12px/1.5 "Source Serif 4";color:#695a43}
+.gsc-setup code{overflow-wrap:anywhere;font-size:11px}
+.gsc-properties-wrap>summary{padding-bottom:8px}
+@media(max-width:650px){.gsc-results-grid{grid-template-columns:1fr}.gsc-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.gsc-connect-row{align-items:flex-start}.gsc-connect-row button{width:100%}}
 </style>
 </head>
 <body><div class="paper"><main class="analytics-wrap">
@@ -172,32 +177,28 @@
 <section class="analytics-panel"><h2>İndirilen dosyalar</h2><div id="downloads"></div></section>
 <section class="analytics-panel" id="search-console-panel">
 <h2>Google arama raporları</h2>
-<p class="gsc-lead">Google'da hangi aramaların gazetenize ziyaretçi getirdiğini gerçek Search Console verileriyle inceleyin. Google erişim izni güvenlik nedeniyle sayfa yenilendiğinde bellekte tutulmaz; önceki bağlantınız silinmez ancak raporu yeniden almak için hesabı tekrar bağlamanız gerekir.</p>
+<p class="gsc-lead">Google aramalarından gelen tıklama, gösterim ve arama sorguları.</p>
 <div class="gsc-connect-row">
-  <div><strong id="gsc-connection-state">Google Search Console henüz bağlanmadı.</strong><small id="gsc-connection-note">Bağlantı kurulduğunda veriler doğrudan Google'dan okunur.</small></div>
-  <button id="gsc-connect" type="button">Google hesabını bağla</button>
+  <div><strong id="gsc-connection-state">Kalıcı Google bağlantısı kontrol ediliyor…</strong><small id="gsc-connection-note">Bağlantı kurulduğunda raporlar bu sayfa açıldığında otomatik yenilenir.</small></div>
+  <button id="gsc-connect" type="button">Google hesabını kalıcı bağla</button>
 </div>
-<div class="gsc-setup" id="gsc-setup">
-  <label for="gsc-client-id">Google OAuth Client ID</label>
-  <div class="gsc-client-row"><input id="gsc-client-id" type="text" autocomplete="off" spellcheck="false" placeholder="...apps.googleusercontent.com"><button id="gsc-save-client" type="button">Kaydet</button></div>
-  <p class="gsc-small">Buraya yalnızca OAuth istemci kimliğini girin. Şifre veya Client Secret girmeyin.</p>
-  <details class="gsc-help">
-    <summary>Google bağlantısı nasıl hazırlanır?</summary>
-    <ol>
-      <li><a href="https://console.cloud.google.com/apis/library/searchconsole.googleapis.com" target="_blank" rel="noopener noreferrer">Google Search Console API'yi etkinleştirin.</a></li>
-      <li><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Kimlik Bilgileri</a> bölümünde OAuth istemci kimliği oluşturun. Uygulama türü <strong>Web uygulaması</strong> olsun.</li>
-      <li>Yetkili JavaScript kaynaklarına şu adresleri ekleyin: <code>https://tarihtebugun.online</code>, <code>https://www.tarihtebugun.online</code> ve <code>https://4mevsimsarkilar-star.github.io</code>.</li>
-      <li>OAuth izin ekranı test modundaysa Google hesabınızı test kullanıcısı olarak ekleyin.</li>
-      <li>Oluşturulan istemci kimliğini yukarıya yapıştırıp kaydedin. Ardından Google hesabını bağlayın ve yalnızca Search Console okuma iznini onaylayın.</li>
-    </ol>
-  </details>
-</div>
-<div id="gsc-properties-wrap" class="gsc-properties-wrap" hidden>
-  <strong>Raporlanacak Search Console mülkleri</strong>
-  <p class="gsc-small">Alan adı ve yedek GitHub Pages mülkünüz varsa ikisini de seçebilirsiniz; sonuçlar tek raporda birleştirilir.</p>
+<details class="gsc-setup" id="gsc-setup">
+  <summary>Bir defalık bağlantı ayarları</summary>
+  <p class="gsc-small">Bu ayarlar yalnızca ilk bağlantıda gerekir. Google izni bir kez verildikten sonra erişim anahtarı güvenli şekilde Supabase Vault'ta saklanır; her açılışta yeniden onay istenmez.</p>
+  <ol>
+    <li>Google Cloud Console'da OAuth istemci kimliğinizin <strong>Yetkili yönlendirme URI'leri</strong> bölümüne şu adresi ekleyin:
+      <code>https://milxvgtcxyfeowhfhvej.supabase.co/functions/v1/google-search-console/callback</code>
+    </li>
+    <li>Önceden açığa çıkan Google Client Secret'i Google Cloud'da yenileyin. Yeni değeri Supabase'in <a href="https://supabase.com/dashboard/project/milxvgtcxyfeowhfhvej/functions/secrets" target="_blank" rel="noopener noreferrer">Edge Functions → Secrets</a> bölümünde <code>GOOGLE_CLIENT_SECRET</code> adıyla kaydedin. Bu değeri bu sayfaya veya GitHub'a yazmayın.</li>
+    <li>Ardından <strong>Google hesabını kalıcı bağla</strong> düğmesine bir kez basıp Search Console okuma iznini onaylayın.</li>
+  </ol>
+</details>
+<details id="gsc-properties-wrap" class="gsc-properties-wrap" hidden>
+  <summary>Raporlanacak Search Console mülkleri</summary>
+  <p class="gsc-small">Raporun hangi Search Console adreslerinden alınacağını seçin. Seçiminiz bu yönetici tarayıcısında hatırlanır.</p>
   <div id="gsc-properties" class="gsc-properties"></div>
-  <button id="gsc-load-report" type="button" disabled>Seçilen mülklerin verilerini getir</button>
-</div>
+  <button id="gsc-load-report" type="button" disabled>Raporu yenile</button>
+</details>
 <div id="gsc-report" hidden>
   <div class="gsc-summary">
     <div><small>Google tıklamaları</small><strong id="gsc-clicks">—</strong></div>
@@ -219,4 +220,4 @@
 <p class="analytics-foot">Bu panel Supabase ölçüm tablosuna kaydedilmiş anonim olayları gösterir; Google Analytics verisi değildir. İsim, e-posta ve IP adresi bu analiz tablosuna kaydedilmez. Ölçümün başladığı tarihten önceki dönem için veri üretilmez; GitHub Pages ve tarihtebugun.online farklı tarayıcı depoları kullandığından tekil ziyaretçi sayısı kişi sayısıyla birebir aynı olmayabilir. Alan adları farklı tarayıcı depoları kullandığı için aynı kişi iki adresi de ziyaret ederse tekil ziyaretçi sayısında iki kez görünebilir. Seçilen aralık bugünden geriye doğru kayan süredir; takvim ayı veya tek bir takvim günü değildir. “İlk kez görülen” ayrımı, yalnızca bu ölçüm sisteminde bulunan geçmiş kayıtlara dayanır. Ölçüm öncesi ziyaret geçmişi bilinemez.</p>
 </section>
 <p class="analytics-foot"><a href="admin.html">← Yönetim paneline dön</a> · <a href="index.html">Gazeteye dön</a></p>
-</main></div><script type="module" src="analytics-dashboard.js?v=23"></script></body></html>
+</main></div><script type="module" src="analytics-dashboard.js?v=24"></script></body></html>
