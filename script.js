@@ -68,6 +68,8 @@ function renderDateDisplay(value){
  if(todayLabel)todayLabel.textContent=display.toLocaleUpperCase("tr-TR")+" • "+weekday.toLocaleUpperCase("tr-TR");
  if(dateLong)dateLong.textContent=display;
  if(editionDate)editionDate.textContent=display.toLocaleUpperCase("tr-TR");
+ const witnessDate=document.getElementById("witness-date");
+ if(witnessDate)witnessDate.textContent="GAZETE YAYIN TARİHİ • "+display;
  if(dateCounter){
   dateCounter.textContent="✦ "+display.toLocaleUpperCase("tr-TR")+" ▾";
   dateCounter.setAttribute("aria-label",calendarTypeLabels[selectedCalendarType]+": "+display+". Takvimden tarih seç.");
@@ -917,7 +919,7 @@ async function loadPublishedDate(dateValue){
       if(item){
         witnessSection.hidden=false;
         witnessTitle.textContent="O Günün Tanığı";
-        witnessDate.textContent="GAZETE YAYIN TARİHİ • "+new Date((issue.issue_date||dateValue)+"T12:00:00").toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"});
+        witnessDate.textContent="GAZETE YAYIN TARİHİ • "+formatCalendarDate(new Date((issue.issue_date||dateValue)+"T12:00:00"),selectedCalendarType);
         if(witnessStory){
           witnessStory.replaceChildren();
           const paragraph=document.createElement("p");
