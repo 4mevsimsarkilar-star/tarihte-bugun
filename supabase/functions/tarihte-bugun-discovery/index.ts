@@ -314,6 +314,9 @@ Deno.serve(async (req: Request) => {
       const institution = String(src.institution || "").toLocaleLowerCase("tr-TR");
       const genericDescription = /arama bağlantısı|katalog araması|genel arama sayfası|search results page|discovery-only|yalnızca keşif/i.test(notes);
       if (searchPage || genericDescription) return 0;
+      if (/otomatik indeks eşleşmesidir/.test(notes)) return 0;
+      if (/wikipedia sayfasındaki dış kaynak dipnotlarından bulundu/.test(notes) &&
+          (!/olay yılına ait tarih ifadesi de bulundu/.test(notes) || !/ayırt edici terimler eşleşti/.test(notes))) return 0;
       // Catalog records are useful discovery leads, but not event corroboration.
       const catalogRecord = /internet archive|open library|google books|sru katalog|katalog kaydı|catalog record/i.test(institution) ||
         /katalog kaydı|katalog üstverisi|katalog sonucu|advanced search api|search api|sru katalog sonucu/i.test(notes);
@@ -735,11 +738,25 @@ Deno.serve(async (req: Request) => {
               .replace(/\s+/g," ").slice(0,30000);
             const pageTitleText = titleHtml.replace(/<[^>]*>/g," ").trim();
             const normalized = archiveNormalize(pageTitleText + " " + description + " " + textContent);
-            const matched = terms.filter(term => normalized.includes(term));
+            const genericTerms = new Set([
+              "united","states","space","force","forces","american","america","air","military","armed",
+              "world","history","historical","department","government","president","national","international",
+              "first","new","official","army","navy","war","battle","attack","city","country","state",
+              "public","service","society","program","academy","school","university","college","company",
+              "year","day","century","anniversary","founded","opened","became","began","started",
+              "created","launch","launched","established","people","organization","institution"
+            ]);
+            const distinctiveTerms = terms.filter(term => term.length >= 6 && !genericTerms.has(term));
+            const matched = distinctiveTerms.filter(term => normalized.includes(term));
+            const normalizedEventPageTitle = archiveNormalize(pageTitle);
+            const exactPageTitleMatch = normalizedEventPageTitle.length >= 8 &&
+              normalizedEventPageTitle.split(" ").length >= 2 && normalized.includes(normalizedEventPageTitle);
             const hasYear = textContent.includes(String(eventYear)) || description.includes(String(eventYear)) ||
               pageTitleText.includes(String(eventYear));
-            const strongTermMatch = matched.some(term => term.length >= 9);
-            if (!(matched.length >= 2 || (strongTermMatch && hasYear))) return null;
+            const titleHasDistinctiveTerm = matched.some(term => archiveNormalize(pageTitleText).includes(term));
+            const relevant = exactPageTitleMatch || matched.length >= 2 ||
+              (matched.length >= 1 && titleHasDistinctiveTerm);
+            if (!hasYear || !relevant) return null;
             wikipediaReferenceStats.matched++;
             return {
               institution: source.institution,
@@ -747,9 +764,8 @@ Deno.serve(async (req: Request) => {
               url: pageResponse.url || source.url,
               notes: [
                 "Bu doğrudan bağlantı, " + lang.toUpperCase() + " Wikipedia sayfasındaki dış kaynak dipnotlarından bulundu.",
-                "Hedef sayfanın başlık/açıklama/metin alanında olayla ilişkili terimler eşleşti: " + matched.join(", ") + ".",
-                hasYear ? "Hedef sayfada olay yılına ait tarih ifadesi de bulundu: " + eventYear + "." :
-                  "Yıl ifadesi doğrudan sayfada bulunamadı; editör tarih bağlamını kontrol etmelidir.",
+                "Hedef sayfanın başlık/açıklama/metin alanında olayla ilgili ayırt edici terimler eşleşti: " + matched.join(", ") + ".",
+                "Hedef sayfada olay yılına ait tarih ifadesi de bulundu: " + eventYear + ".",
                 "Kaynak bağlantısı otomatik içerik eşleşmesiyle aday olarak eklendi; editör kontrolü önerilir."
               ].join("\n")
             };
