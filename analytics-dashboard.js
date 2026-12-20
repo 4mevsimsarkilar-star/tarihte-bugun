@@ -313,7 +313,7 @@ async function loadSearchConsoleReport(){
  if(!gscConnected){gscSay("Google Search Console henüz kalıcı olarak bağlanmadı.");return;}
  const properties=gscSelectedProperties();
  if(!properties.length){gscSay("En az bir Search Console mülkü seçin.",true);$("gsc-properties-wrap").open=true;return;}
- const button=$("gsc-load-report");button.disabled=true;button.textContent="Google verileri alınıyor…";
+ const button=$("gsc-load-report"),refreshButton=$("gsc-refresh");button.disabled=true;button.textContent="Google verileri alınıyor…";if(refreshButton)refreshButton.disabled=true;
  const {startDate,endDate,days}=gscPeriod();
  try{
   const result=await gscApi("report",{properties,startDate,endDate});
@@ -347,7 +347,7 @@ async function loadSearchConsoleReport(){
    gscConnected=false;$("gsc-connect").hidden=false;$("gsc-setup").hidden=false;
   }
  }finally{
-  button.disabled=false;button.textContent="Raporu yenile";
+  button.disabled=false;button.textContent="Raporu yenile";if(refreshButton)refreshButton.disabled=false;
  }
 }
 async function initSearchConsole(){
@@ -355,6 +355,7 @@ async function initSearchConsole(){
  button.hidden=false;button.textContent="Google hesabını kalıcı bağla";
  button.addEventListener("click",connectGoogleSearchConsole);
  $("gsc-load-report").addEventListener("click",loadSearchConsoleReport);
+ $("gsc-refresh").addEventListener("click",loadSearchConsoleReport);
  const params=new URLSearchParams(location.search);
  const callbackError=params.get("gsc_error");
  if(params.has("gsc_connected")||callbackError){
@@ -368,12 +369,15 @@ async function initSearchConsole(){
    gscConnected=false;
    gscSay("Google Search Console bağlantısı henüz kurulmadı.");
    $("gsc-setup").hidden=false;
+   $("gsc-setup").open=true;
+   $("gsc-refresh").hidden=true;
    button.hidden=false;
    return;
   }
   gscConnected=true;gscSites=result.sites||[];
   $("gsc-setup").hidden=true;
   button.hidden=true;
+  $("gsc-refresh").hidden=false;
   renderGscSites();
   await loadSearchConsoleReport();
  }catch(error){
@@ -381,6 +385,8 @@ async function initSearchConsole(){
   gscSay("Google bağlantısı için tek seferlik sunucu ayarı gerekiyor.",true);
   $("gsc-connection-note").textContent=error.message||"Bağlantı durumu denetlenemedi.";
   $("gsc-setup").hidden=false;
+  $("gsc-setup").open=true;
+  $("gsc-refresh").hidden=true;
   button.hidden=false;
  }
 }
