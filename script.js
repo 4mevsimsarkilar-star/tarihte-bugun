@@ -204,6 +204,7 @@ syncCalendarTypeControl();
 calendarDays?.addEventListener("click",event=>{
  const button=event.target.closest("button[data-date]");if(!button)return;
  const value=button.dataset.date;calendarPanel.hidden=true;dateCounter.setAttribute("aria-expanded","false");
+ calendarCursor=new Date(value+"T12:00:00");
  updateDateCounter(value);loadPublishedDate(value);
 });
 document.addEventListener("click",event=>{
