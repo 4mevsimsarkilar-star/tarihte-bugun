@@ -531,7 +531,7 @@ Deno.serve(async (req: Request) => {
       if (stats.queries >= queryLimit) return [];
       const normalize = (value: string) => archiveNormalize(value);
       const terms = [...new Set(normalize(text).split(" ")
-        .filter((word) => word.length >= 4 && !/^\\d+$/.test(word) &&
+        .filter((word) => word.length >= 4 && !/^\d+$/.test(word) &&
           !["tarih","tarihi","yilinda","oldu","olan","icin","bir","the","and","from","with"].includes(word)))].slice(0, 5);
       if (terms.length < 2) return [];
       const siteQuery = domains.map((domain) => "site:" + domain).join(" OR ");
@@ -541,22 +541,22 @@ Deno.serve(async (req: Request) => {
       const decode = (value: string) => value.replace(/<[^>]*>/g," ")
         .replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
         .replace(/&lt;/g,"<").replace(/&gt;/g,">")
-        .replace(/&#(\\d+);/g,(_m,n)=>String.fromCodePoint(Number(n)))
+        .replace(/&#(\d+);/g,(_m,n)=>String.fromCodePoint(Number(n)))
         .replace(/&#x([0-9a-f]+);/gi,(_m,n)=>String.fromCodePoint(parseInt(n,16)))
-        .replace(/\\s+/g," ").trim();
+        .replace(/\s+/g," ").trim();
 
       const parseResults = (html: string, engine: "google" | "duckduckgo") => {
-        const anchors = html.match(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi) || [];
+        const anchors = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
         const seen = new Set<string>();
         const results: any[] = [];
         for (const anchor of anchors) {
-          const isGoogleResult = engine === "google" && /<h3\\b/i.test(anchor);
+          const isGoogleResult = engine === "google" && /<h3\b/i.test(anchor);
           const isDuckResult = engine === "duckduckgo" && /class=["'][^"']*result__a[^"']*["']/i.test(anchor);
           if (!isGoogleResult && !isDuckResult) continue;
           const href = /href=["']([^"']+)["']/i.exec(anchor)?.[1];
           const rawTitle = engine === "google"
-            ? /<h3\\b[^>]*>([\\s\\S]*?)<\\/h3>/i.exec(anchor)?.[1]
-            : anchor.replace(/^<a\\b[^>]*>/i,"").replace(/<\\/a>$/i,"");
+            ? /<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(anchor)?.[1]
+            : anchor.replace(/^<a\b[^>]*>/i,"").replace(/<\/a>$/i,"");
           if (!href || !rawTitle) continue;
           let target = decode(href);
           try {
@@ -575,7 +575,7 @@ Deno.serve(async (req: Request) => {
             const parsed = new URL(target);
             if (parsed.protocol !== "https:" || !domains.some(domain => parsed.hostname.toLowerCase() === domain || parsed.hostname.toLowerCase().endsWith("." + domain))) continue;
             parsed.hash = "";
-            if (parsed.pathname === "/" || /\\/(arama|search|login|giris|uyelik)(\\/|$)/i.test(parsed.pathname)) continue;
+            if (parsed.pathname === "/" || /\/(arama|search|login|giris|uyelik)(\/|$)/i.test(parsed.pathname)) continue;
             target = parsed.toString();
           } catch { continue; }
           if (seen.has(target)) continue;
