@@ -551,22 +551,32 @@ Deno.serve(async (req: Request) => {
         .replace(/\s+/g," ").trim();
 
       const parseResults = (html: string, engine: "bing" | "duckduckgo" | "google") => {
-        const anchors = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
+        const candidates: Array<{href:string; rawTitle:string; context:string}> = [];
+        if (engine === "bing") {
+          const blocks = html.match(/<li\\b[^>]*class=["'][^"']*\\bb_algo\\b[^"']*["'][^>]*>[\\s\\S]*?<\\/li>/gi) || [];
+          for (const block of blocks) {
+            const h2 = /<h2\\b[^>]*>([\\s\\S]*?)<\\/h2>/i.exec(block)?.[1] || "";
+            const href = /<h2\\b[^>]*>[\\s\\S]*?<a\\b[^>]*href=["']([^"']+)["']/i.exec(block)?.[1] || "";
+            if (href && h2) candidates.push({href,rawTitle:h2,context:block});
+          }
+        } else {
+          const anchors = html.match(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi) || [];
+          for (const anchor of anchors) {
+            const isDuckResult = engine === "duckduckgo" && /class=["'][^"']*result__a[^"']*["']/i.test(anchor);
+            const isGoogleResult = engine === "google" && /<h3\\b/i.test(anchor);
+            if (!isDuckResult && !isGoogleResult) continue;
+            const href = /href=["']([^"']+)["']/i.exec(anchor)?.[1] || "";
+            const rawTitle = engine === "google"
+              ? /<h3\\b[^>]*>([\\s\\S]*?)<\\/h3>/i.exec(anchor)?.[1] || ""
+              : anchor.replace(/^<a\\b[^>]*>/i,"").replace(/<\\/a>$/i,"");
+            if (href && rawTitle) candidates.push({href,rawTitle,context:anchor});
+          }
+        }
+
         const seen = new Set<string>();
         const results: any[] = [];
-        for (const anchor of anchors) {
-          const isBingResult = engine === "bing" && /<h2\b/i.test(anchor);
-          const isDuckResult = engine === "duckduckgo" && /class=["'][^"']*result__a[^"']*["']/i.test(anchor);
-          const isGoogleResult = engine === "google" && /<h3\b/i.test(anchor);
-          if (!isBingResult && !isDuckResult && !isGoogleResult) continue;
-          const href = /href=["']([^"']+)["']/i.exec(anchor)?.[1];
-          const rawTitle = engine === "bing"
-            ? /<h2\b[^>]*>([\s\S]*?)<\/h2>/i.exec(anchor)?.[1]
-            : engine === "google"
-              ? /<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(anchor)?.[1]
-              : anchor.replace(/^<a\b[^>]*>/i,"").replace(/<\/a>$/i,"");
-          if (!href || !rawTitle) continue;
-          let target = decode(href);
+        for (const candidate of candidates) {
+          let target = decode(candidate.href);
           try {
             if (engine === "google" && target.startsWith("/url?")) {
               const wrapped = new URL("https://www.google.com" + target);
@@ -588,13 +598,15 @@ Deno.serve(async (req: Request) => {
             const parsed = new URL(target);
             if (parsed.protocol !== "https:" || !domains.some(domain => parsed.hostname.toLowerCase() === domain || parsed.hostname.toLowerCase().endsWith("." + domain))) continue;
             parsed.hash = "";
-            if (parsed.pathname === "/" || /\/(arama|search|login|giris|uyelik)(\/|$)/i.test(parsed.pathname)) continue;
+            if (parsed.pathname === "/" || /\\/(arama|search|login|giris|uyelik)(\\/|$)/i.test(parsed.pathname)) continue;
             target = parsed.toString();
           } catch { continue; }
           if (seen.has(target)) continue;
-          const title = decode(rawTitle).slice(0,240);
-          const normalizedTitle = normalize(title);
-          const titleMatches = terms.filter(term => normalizedTitle.split(" ").includes(term));
+
+          const title = decode(candidate.rawTitle).slice(0,240);
+          const contextText = decode(candidate.context).slice(0,1800);
+          const normalizedText = normalize(title + " " + contextText);
+          const titleMatches = terms.filter(term => normalizedText.split(" ").includes(term));
           if (titleMatches.length < 2 && !(titleMatches.length === 1 && titleMatches[0].length >= 9)) continue;
           seen.add(target);
           const host = canonicalHost(new URL(target).hostname);
@@ -607,9 +619,10 @@ Deno.serve(async (req: Request) => {
             notes: [
               "Kaynak havuzunda öncelik verilen sağlayıcının kendi alan adındaki doğrudan sayfa bağlantısı, " + engine.toUpperCase() + " alan adıyla sınırlandırılmış aramasında bulundu.",
               "Arama konusu: " + text + " (" + eventYear + ").",
+              "Arama sonucu bağlamında eşleşen terimler: " + titleMatches.join(", ") + ".",
               "Bu sonuç otomatik indeks eşleşmesidir; sayfanın tam içeriği ve olayla ilişkisi editör tarafından ayrıca incelenmelidir.",
               "Genel arama/katalog ana sayfası değil, doğrudan sonuç sayfası bağlantısıdır."
-            ].join("\n")
+            ].join("\\n")
           });
           if (results.length >= (key === "provider_pool" ? 6 : 3)) break;
         }
