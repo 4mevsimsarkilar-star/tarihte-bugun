@@ -28,7 +28,7 @@ function ensureInfoButtons(){
   "Haftanın günlerine göre ziyaret":"Ziyaretlerin haftanın hangi günlerinde yoğunlaştığını gösterir.",
   "Önceki dönemle ziyaretçi değişimi":"Seçilen dönemdeki tekil ziyaretçileri, hemen önceki aynı uzunluktaki dönemle karşılaştırır.",
   "İndirilen dosyalar":"Gazete sayfalarındaki PDF ve görsel dosyalarına yapılan bağlantı tıklamalarını sayar.",
-  "Google arama raporları":"Google Search Console bağlantısı kuruldu; ancak arama sorguları, gösterimler ve tıklanma oranı henüz bu panele aktarılmıyor.",
+  "Google arama raporları":"Tıklama, gösterim, tıklanma oranı, ortalama konum, arama sorguları ve sayfalar Google Search Console’dan alınır. Son 3 gün Google rapor gecikmesi nedeniyle kapsam dışıdır.",
   "Ülke ve şehir dağılımı":"Konum verisi şu anda toplanmıyor. IP adresi kaydetmediğimiz için şehir ve ülke bilgisi gösterilmiyor."
  };
  document.querySelectorAll(".analytics-card small,.analytics-panel h2").forEach((heading,index)=>{
@@ -180,6 +180,218 @@ async function loadLiveStream(){
  }catch(error){updated.textContent="Canlı veri alınamadı";if(!chart.dataset.errorShown){chart.innerHTML='<div class="analytics-empty">Canlı grafik verisi alınamadı: '+String(error.message||error).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</div>';chart.dataset.errorShown="1";}}
 }
 
+
+let gscAccessToken=null;
+let gscSites=[];
+let latestGscData=null;
+let gscTokenClient=null;
+const GSC_SCOPE="https://www.googleapis.com/auth/webmasters.readonly";
+const GSC_CLIENT_STORAGE="tb_gsc_oauth_client_id";
+function gscSay(message,isError=false){
+ const el=$("gsc-connection-state");
+ if(el)el.textContent=message;
+ const note=$("gsc-connection-note");
+ if(note&&isError)note.textContent="Ayrıntı: "+message;
+}
+function loadGoogleIdentity(){
+ if(window.google?.accounts?.oauth2)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  let script=document.querySelector("script[data-google-identity]");
+  if(script){
+   script.addEventListener("load",resolve,{once:true});
+   script.addEventListener("error",()=>reject(new Error("Google izin penceresi yüklenemedi.")),{once:true});
+   return;
+  }
+  script=document.createElement("script");
+  script.src="https://accounts.google.com/gsi/client";
+  script.async=true;script.defer=true;script.dataset.googleIdentity="1";
+  script.onload=resolve;
+  script.onerror=()=>reject(new Error("Google izin penceresi yüklenemedi."));
+  document.head.append(script);
+ });
+}
+function gscGetClientId(){
+ const value=String($("gsc-client-id")?.value||"").trim();
+ if(value)localStorage.setItem(GSC_CLIENT_STORAGE,value);
+ return value||localStorage.getItem(GSC_CLIENT_STORAGE)||"";
+}
+function gscDate(date){
+ return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+}
+function gscPeriod(){
+ const days=Number(period.value)||30;
+ const end=new Date();end.setDate(end.getDate()-3);end.setHours(12,0,0,0);
+ const start=new Date(end);start.setDate(start.getDate()-days+1);
+ return {startDate:gscDate(start),endDate:gscDate(end),days};
+}
+async function gscApi(path,method="GET",body=null){
+ if(!gscAccessToken)throw new Error("Google oturumu sona erdi. Yeniden bağlanın.");
+ const response=await fetch("https://www.googleapis.com/webmasters/v3/"+path,{
+  method,
+  headers:{Authorization:"Bearer "+gscAccessToken,...(body?{"Content-Type":"application/json"}:{})},
+  ...(body?{body:JSON.stringify(body)}:{})
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error?.message||("Google Search Console hata kodu: "+response.status));
+ return data;
+}
+function gscMatchesSite(siteUrl){
+ return siteUrl==="sc-domain:tarihtebugun.online"||
+  siteUrl==="https://tarihtebugun.online/"||
+  siteUrl==="https://www.tarihtebugun.online/"||
+  siteUrl==="https://4mevsimsarkilar-star.github.io/tarihte-bugun/";
+}
+function renderGscSites(){
+ const host=$("gsc-properties");host.replaceChildren();
+ const relevant=gscSites.filter(x=>gscMatchesSite(x.siteUrl));
+ if(!relevant.length){
+  gscSay("Google hesabında Tarihte Bugün için Search Console mülkü bulunamadı.",true);
+  $("gsc-properties-wrap").hidden=true;
+  $("gsc-connection-note").textContent="Search Console'da tarihtebugun.online alan adı mülküne veya GitHub Pages adresine bu Google hesabına tam erişim ekleyin.";
+  return;
+ }
+ const preferred=relevant.filter(x=>x.siteUrl==="sc-domain:tarihtebugun.online"||x.siteUrl==="https://4mevsimsarkilar-star.github.io/tarihte-bugun/");
+ relevant.forEach(site=>{
+  const label=document.createElement("label");label.className="gsc-property-option";
+  const input=document.createElement("input");input.type="checkbox";input.value=site.siteUrl;
+  input.checked=preferred.includes(site)||relevant.length===1;
+  const name=document.createElement("span");name.textContent=site.siteUrl+" · "+(site.permissionLevel||"erişim var");
+  input.addEventListener("change",()=>{$("gsc-load-report").disabled=!host.querySelector("input:checked");});
+  label.append(input,name);host.append(label);
+ });
+ $("gsc-properties-wrap").hidden=false;
+ $("gsc-load-report").disabled=!host.querySelector("input:checked");
+ gscSay("Google hesabı bağlandı. Raporlanacak mülkleri seçin.");
+}
+async function connectGoogleSearchConsole(){
+ const button=$("gsc-connect");
+ const clientId=gscGetClientId();
+ if(!clientId){
+  $("gsc-client-id").focus();
+  gscSay("Önce Google OAuth Client ID girip Kaydet düğmesine basın.",true);
+  return;
+ }
+ if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)){
+  gscSay("Google OAuth Client ID biçimi geçerli görünmüyor.",true);return;
+ }
+ button.disabled=true;button.textContent="Google açılıyor…";
+ try{
+  await loadGoogleIdentity();
+  gscTokenClient=window.google.accounts.oauth2.initTokenClient({
+   client_id:clientId,
+   scope:GSC_SCOPE,
+   include_granted_scopes:true,
+   callback:async response=>{
+    try{
+     if(response.error)throw new Error(response.error_description||response.error);
+     gscAccessToken=response.access_token;
+     gscSay("Google hesabı doğrulandı; Search Console mülkleri alınıyor…");
+     const data=await gscApi("sites");
+     gscSites=data.siteEntry||[];
+     renderGscSites();
+    }catch(error){gscSay(error.message||"Google Search Console mülkleri alınamadı.",true);}
+    finally{button.disabled=false;button.textContent="Google hesabını bağla / yenile";}
+   }
+  });
+  gscTokenClient.requestAccessToken({prompt:""});
+ }catch(error){
+  gscSay(error.message||"Google bağlantısı başlatılamadı.",true);
+  button.disabled=false;button.textContent="Google hesabını bağla / yenile";
+ }
+}
+function mergeGscRows(responses){
+ const map=new Map();
+ for(const response of responses){
+  for(const row of response.rows||[]){
+   const keys=row.keys||[];
+   const key=keys.join("\u0000")||"__all__";
+   const target=map.get(key)||{keys,clicks:0,impressions:0,weightedPosition:0};
+   const impressions=Number(row.impressions||0);
+   target.clicks+=Number(row.clicks||0);
+   target.impressions+=impressions;
+   target.weightedPosition+=Number(row.position||0)*impressions;
+   map.set(key,target);
+  }
+ }
+ return [...map.values()].map(row=>({
+  keys:row.keys,clicks:row.clicks,impressions:row.impressions,
+  ctr:row.impressions?row.clicks/row.impressions:0,
+  position:row.impressions?row.weightedPosition/row.impressions:0
+ }));
+}
+function renderGscTable(id,rows,firstTitle){
+ const host=$(id);host.replaceChildren();
+ if(!rows.length){empty(host,"Bu tarih aralığında Google arama verisi bulunamadı.");return;}
+ const wrap=document.createElement("div");wrap.className="gsc-data-table-wrap";
+ const table=document.createElement("table");table.className="gsc-data-table";
+ const head=document.createElement("thead"),headRow=document.createElement("tr");
+ [firstTitle,"Tıklama","Gösterim","TO","Ort. sıra"].forEach(name=>{const th=document.createElement("th");th.textContent=name;headRow.append(th);});
+ head.append(headRow);table.append(head);
+ const body=document.createElement("tbody");
+ rows.slice(0,12).forEach(row=>{
+  const tr=document.createElement("tr");
+  const key=document.createElement("td");key.textContent=row.keys?.[0]||"—";tr.append(key);
+  const values=[fmt(row.clicks),fmt(row.impressions),(row.ctr*100).toLocaleString("tr-TR",{maximumFractionDigits:2})+"%",row.position.toLocaleString("tr-TR",{maximumFractionDigits:1})];
+  values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
+  body.append(tr);
+ });
+ table.append(body);wrap.append(table);host.append(wrap);
+}
+async function loadSearchConsoleReport(){
+ if(!gscAccessToken){gscSay("Önce Google hesabını bağlayın.",true);return;}
+ const properties=[...$("gsc-properties").querySelectorAll("input:checked")].map(x=>x.value);
+ if(!properties.length){gscSay("En az bir Search Console mülkü seçin.",true);return;}
+ const button=$("gsc-load-report");button.disabled=true;button.textContent="Google verileri alınıyor…";
+ const {startDate,endDate,days}=gscPeriod();
+ try{
+  const requests=properties.map(async siteUrl=>{
+   const encoded=encodeURIComponent(siteUrl);
+   const common={startDate,endDate,dataState:"final",rowLimit:250};
+   const [summary,queries,pages,daily]=await Promise.all([
+    gscApi("sites/"+encoded+"/searchAnalytics/query","POST",common),
+    gscApi("sites/"+encoded+"/searchAnalytics/query","POST",{...common,dimensions:["query"]}),
+    gscApi("sites/"+encoded+"/searchAnalytics/query","POST",{...common,dimensions:["page"]}),
+    gscApi("sites/"+encoded+"/searchAnalytics/query","POST",{...common,dimensions:["date"]})
+   ]);
+   return {summary,queries,pages,daily};
+  });
+  const all=await Promise.all(requests);
+  const summary=mergeGscRows(all.map(x=>x.summary));
+  const total=summary[0]||{clicks:0,impressions:0,ctr:0,position:0};
+  const queryRows=mergeGscRows(all.map(x=>x.queries)).sort((a,b)=>b.clicks-a.clicks);
+  const pageRows=mergeGscRows(all.map(x=>x.pages)).sort((a,b)=>b.clicks-a.clicks);
+  const dailyRows=mergeGscRows(all.map(x=>x.daily)).sort((a,b)=>String(a.keys[0]).localeCompare(String(b.keys[0])));
+  latestGscData={properties,startDate,endDate,days,total,queryRows,pageRows,dailyRows};
+  $("gsc-clicks").textContent=fmt(total.clicks);
+  $("gsc-impressions").textContent=fmt(total.impressions);
+  $("gsc-ctr").textContent=(total.ctr*100).toLocaleString("tr-TR",{maximumFractionDigits:2})+"%";
+  $("gsc-position").textContent=total.position.toLocaleString("tr-TR",{maximumFractionDigits:1});
+  $("gsc-period-note").textContent=startDate+" – "+endDate+" · "+properties.length+" mülk birleştirildi. Google verilerindeki son 3 günlük gecikme nedeniyle rapora dahil edilmedi.";
+  renderGscTable("gsc-queries",queryRows,"Arama sorgusu");
+  renderGscTable("gsc-pages",pageRows,"Sayfa");
+  renderBars($("gsc-daily"),dailyRows.map(row=>({date:row.keys[0],clicks:row.clicks})),"date","clicks");
+  $("gsc-report").hidden=false;
+  gscSay("Search Console verileri Google'dan başarıyla alındı.");
+ }catch(error){
+  gscSay(error.message||"Search Console verileri alınamadı.",true);
+ }finally{
+  button.disabled=!gscAccessToken;button.textContent="Seçilen mülklerin verilerini getir";
+ }
+}
+function initSearchConsole(){
+ const clientInput=$("gsc-client-id");
+ const saved=localStorage.getItem(GSC_CLIENT_STORAGE)||"";
+ if(saved)clientInput.value=saved;
+ $("gsc-save-client").addEventListener("click",()=>{
+  const value=clientInput.value.trim();
+  if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(value)){gscSay("Geçerli bir Google OAuth Client ID girin.",true);return;}
+  localStorage.setItem(GSC_CLIENT_STORAGE,value);
+  gscSay("OAuth Client ID bu yönetici tarayıcısına kaydedildi. Şimdi Google hesabını bağlayın.");
+ });
+ $("gsc-connect").addEventListener("click",connectGoogleSearchConsole);
+ $("gsc-load-report").addEventListener("click",loadSearchConsoleReport);
+}
+
 async function load(){
  if(loading)return;loading=true;$("refresh").disabled=true;
  const days=Number(period.value)||30;
@@ -231,4 +443,5 @@ $("customer-report").addEventListener("click",event=>{
 period.addEventListener("change",load);
 $("logout").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("admin-login.html");});
 ensureInfoButtons();
+initSearchConsole();
 if(await guard()){await load();await loadLiveStream();setInterval(load,10000);setInterval(loadLiveStream,10000);}
