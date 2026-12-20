@@ -379,7 +379,7 @@ async function loadSearchConsoleReport(){
   renderGscTable("gsc-pages",pageRows,"Sayfa");
   renderBars($("gsc-daily"),dailyRows.map(row=>({date:row.keys[0],clicks:row.clicks})),"date","clicks");
   $("gsc-report").hidden=false;
-  gscSay("Search Console verileri Google'dan başarıyla alındı.");
+  if(total.clicks===0&&total.impressions===0&&queryRows.length===0&&pageRows.length===0){gscSay("Google bağlantısı başarılı; ancak seçilen tarih aralığında Search Console henüz raporlanabilir veri döndürmedi.");}else{gscSay("Search Console verileri Google'dan başarıyla alındı.");}
  }catch(error){
   gscSay(error.message||"Search Console verileri alınamadı.",true);
  }finally{
