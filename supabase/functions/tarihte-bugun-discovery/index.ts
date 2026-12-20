@@ -147,11 +147,16 @@ Deno.serve(async (req: Request) => {
     let gdeltArticles = 0;
     let tdvQueries = 0;
     let tdvArticles = 0;
-    const officialIndexStats: Record<string, {queries:number; records:number; failures:number}> = {
-      ttk: {queries:0,records:0,failures:0},
-      devlet_arsivleri: {queries:0,records:0,failures:0},
-      tbmm: {queries:0,records:0,failures:0},
-      provider_pool: {queries:0,records:0,failures:0},
+    const officialIndexStats: Record<string, {
+      queries:number; records:number; failures:number;
+      bingQueries:number; bingResults:number; bingFailures:number;
+      ddgQueries:number; ddgResults:number; ddgFailures:number;
+      googleQueries:number; googleResults:number; googleFailures:number;
+    }> = {
+      ttk: {queries:0,records:0,failures:0,bingQueries:0,bingResults:0,bingFailures:0,ddgQueries:0,ddgResults:0,ddgFailures:0,googleQueries:0,googleResults:0,googleFailures:0},
+      devlet_arsivleri: {queries:0,records:0,failures:0,bingQueries:0,bingResults:0,bingFailures:0,ddgQueries:0,ddgResults:0,ddgFailures:0,googleQueries:0,googleResults:0,googleFailures:0},
+      tbmm: {queries:0,records:0,failures:0,bingQueries:0,bingResults:0,bingFailures:0,ddgQueries:0,ddgResults:0,ddgFailures:0,googleQueries:0,googleResults:0,googleFailures:0},
+      provider_pool: {queries:0,records:0,failures:0,bingQueries:0,bingResults:0,bingFailures:0,ddgQueries:0,ddgResults:0,ddgFailures:0,googleQueries:0,googleResults:0,googleFailures:0},
     };
 
     const sourceCache = new Map<string, number>();
@@ -545,32 +550,40 @@ Deno.serve(async (req: Request) => {
         .replace(/&#x([0-9a-f]+);/gi,(_m,n)=>String.fromCodePoint(parseInt(n,16)))
         .replace(/\s+/g," ").trim();
 
-      const parseResults = (html: string, engine: "google" | "duckduckgo") => {
+      const parseResults = (html: string, engine: "bing" | "duckduckgo" | "google") => {
         const anchors = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
         const seen = new Set<string>();
         const results: any[] = [];
         for (const anchor of anchors) {
-          const isGoogleResult = engine === "google" && /<h3\b/i.test(anchor);
+          const isBingResult = engine === "bing" && /<h2\b/i.test(anchor);
           const isDuckResult = engine === "duckduckgo" && /class=["'][^"']*result__a[^"']*["']/i.test(anchor);
-          if (!isGoogleResult && !isDuckResult) continue;
+          const isGoogleResult = engine === "google" && /<h3\b/i.test(anchor);
+          if (!isBingResult && !isDuckResult && !isGoogleResult) continue;
           const href = /href=["']([^"']+)["']/i.exec(anchor)?.[1];
-          const rawTitle = engine === "google"
-            ? /<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(anchor)?.[1]
-            : anchor.replace(/^<a\b[^>]*>/i,"").replace(/<\/a>$/i,"");
+          const rawTitle = engine === "bing"
+            ? /<h2\b[^>]*>([\s\S]*?)<\/h2>/i.exec(anchor)?.[1]
+            : engine === "google"
+              ? /<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(anchor)?.[1]
+              : anchor.replace(/^<a\b[^>]*>/i,"").replace(/<\/a>$/i,"");
           if (!href || !rawTitle) continue;
           let target = decode(href);
           try {
             if (engine === "google" && target.startsWith("/url?")) {
               const wrapped = new URL("https://www.google.com" + target);
               target = wrapped.searchParams.get("q") || wrapped.searchParams.get("url") || "";
-            } else if (engine === "duckduckgo" && target.startsWith("//")) {
-              const wrapped = new URL("https:" + target);
-              if (wrapped.hostname.endsWith("duckduckgo.com")) {
+            } else if (engine === "duckduckgo") {
+              const wrapped = target.startsWith("//") ? new URL("https:" + target) :
+                target.startsWith("/l/?") ? new URL("https://html.duckduckgo.com" + target) :
+                target.startsWith("http") ? new URL(target) : null;
+              if (wrapped && wrapped.hostname.endsWith("duckduckgo.com") && wrapped.pathname.startsWith("/l/")) {
                 target = wrapped.searchParams.get("uddg") || wrapped.searchParams.get("u") || "";
               }
-            } else if (engine === "duckduckgo" && target.startsWith("/l/?")) {
-              const wrapped = new URL("https://html.duckduckgo.com" + target);
-              target = wrapped.searchParams.get("uddg") || "";
+            } else if (engine === "bing" && target.startsWith("/ck/a?")) {
+              const wrapped = new URL("https://www.bing.com" + target);
+              const encoded = wrapped.searchParams.get("u") || "";
+              if (encoded.startsWith("a1")) {
+                try { target = atob(encoded.slice(2)); } catch { target = ""; }
+              }
             }
             const parsed = new URL(target);
             if (parsed.protocol !== "https:" || !domains.some(domain => parsed.hostname.toLowerCase() === domain || parsed.hostname.toLowerCase().endsWith("." + domain))) continue;
@@ -592,56 +605,46 @@ Deno.serve(async (req: Request) => {
             title,
             url: target,
             notes: [
-              "Kaynak havuzunda öncelik verilen sağlayıcının kendi alan adındaki doğrudan sayfa bağlantısı, " + (engine === "google" ? "Google" : "DuckDuckGo") + " alan adıyla sınırlandırılmış aramasında bulundu.",
+              "Kaynak havuzunda öncelik verilen sağlayıcının kendi alan adındaki doğrudan sayfa bağlantısı, " + engine.toUpperCase() + " alan adıyla sınırlandırılmış aramasında bulundu.",
               "Arama konusu: " + text + " (" + eventYear + ").",
               "Bu sonuç otomatik indeks eşleşmesidir; sayfanın tam içeriği ve olayla ilişkisi editör tarafından ayrıca incelenmelidir.",
               "Genel arama/katalog ana sayfası değil, doğrudan sonuç sayfası bağlantısıdır."
-            ].join("\\n")
+            ].join("\n")
           });
           if (results.length >= (key === "provider_pool" ? 6 : 3)) break;
         }
         return results;
       };
 
-      try {
-        const endpoint = "https://www.google.com/search?gbv=1&num=10&q=" + encodeURIComponent(query);
-        const response = await fetch(endpoint, {
-          headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)"},
-          signal: AbortSignal.timeout(4500),
-        });
-        if (response.ok) {
-          const results = parseResults(await response.text(), "google");
-          if (results.length) {
-            stats.records += results.length;
-            return results;
+      const engines: Array<"bing" | "duckduckgo" | "google"> = ["bing","duckduckgo","google"];
+      for (const engine of engines) {
+        const base = engine === "bing" ? "https://www.bing.com/search?count=10&q=" :
+          engine === "duckduckgo" ? "https://html.duckduckgo.com/html/?q=" :
+          "https://www.google.com/search?gbv=1&num=10&q=";
+        stats[engine === "bing" ? "bingQueries" : engine === "duckduckgo" ? "ddgQueries" : "googleQueries"]++;
+        try {
+          const response = await fetch(base + encodeURIComponent(query), {
+            headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)"},
+            signal: AbortSignal.timeout(3500),
+          });
+          if (!response.ok) {
+            stats.failures++;
+            stats[engine === "bing" ? "bingFailures" : engine === "duckduckgo" ? "ddgFailures" : "googleFailures"]++;
+            continue;
           }
-        } else {
-          stats.failures++;
-        }
-      } catch (_) {
-        stats.failures++;
-      }
-
-      // Google index pages can be rate-limited from serverless regions; use a second independent public index.
-      try {
-        const endpoint = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
-        const response = await fetch(endpoint, {
-          headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)"},
-          signal: AbortSignal.timeout(4500),
-        });
-        if (response.ok) {
-          const results = parseResults(await response.text(), "duckduckgo");
+          const results = parseResults(await response.text(), engine);
           stats.records += results.length;
-          return results;
+          stats[engine === "bing" ? "bingResults" : engine === "duckduckgo" ? "ddgResults" : "googleResults"] += results.length;
+          if (results.length) return results;
+        } catch (_) {
+          stats.failures++;
+          stats[engine === "bing" ? "bingFailures" : engine === "duckduckgo" ? "ddgFailures" : "googleFailures"]++;
         }
-        stats.failures++;
-      } catch (_) {
-        stats.failures++;
       }
       return [];
     }
 
-    async function searchTdvEncyclopedia(text: string, eventYear: number) {
+async function searchTdvEncyclopedia(text: string, eventYear: number) {
       if (tdvQueries >= 5) return [];
       const stop = new Set(["tarih", "tarihi", "yilinda", "yilinda", "oldu", "olan", "icin", "bir", "the", "and", "from", "with", "after", "before", "when", "where"]);
       const normalize = (value: string) => value.normalize("NFD")
@@ -912,21 +915,37 @@ Deno.serve(async (req: Request) => {
     }
 
     try {
-      const base = "https://api.wikimedia.org/feed/v1/wikipedia/tr/onthisday";
+      const base = "https://api.wikimedia.org/feed/v1/wikipedia";
       const headers = { "accept": "application/json", "user-agent": "TarihteBugunArchive/1.0 (historical research)" };
-      const [eventsResponse, birthsResponse, deathsResponse] = await Promise.all([
-        fetch(base + "/events/" + month + "/" + day, { headers, signal: AbortSignal.timeout(25000) }),
-        fetch(base + "/births/" + month + "/" + day, { headers, signal: AbortSignal.timeout(25000) }),
-        fetch(base + "/deaths/" + month + "/" + day, { headers, signal: AbortSignal.timeout(25000) }),
+      const [eventsResponse, birthsResponse, deathsResponse, enEventsResponse, deEventsResponse] = await Promise.all([
+        fetch(base + "/tr/onthisday/events/" + month + "/" + day, { headers, signal: AbortSignal.timeout(18000) }),
+        fetch(base + "/tr/onthisday/births/" + month + "/" + day, { headers, signal: AbortSignal.timeout(18000) }),
+        fetch(base + "/tr/onthisday/deaths/" + month + "/" + day, { headers, signal: AbortSignal.timeout(18000) }),
+        fetch(base + "/en/onthisday/events/" + month + "/" + day, { headers, signal: AbortSignal.timeout(18000) }),
+        fetch(base + "/de/onthisday/events/" + month + "/" + day, { headers, signal: AbortSignal.timeout(18000) }),
       ]);
-      if (!eventsResponse.ok) throw new Error("Wikimedia events feed HTTP " + eventsResponse.status);
-      if (!birthsResponse.ok) throw new Error("Wikimedia births feed HTTP " + birthsResponse.status);
-      if (!deathsResponse.ok) throw new Error("Wikimedia deaths feed HTTP " + deathsResponse.status);
-
-      const [eventsFeed, birthsFeed, deathsFeed] = await Promise.all([
+      if (!eventsResponse.ok) throw new Error("Wikimedia TR events feed HTTP " + eventsResponse.status);
+      if (!birthsResponse.ok) throw new Error("Wikimedia TR births feed HTTP " + birthsResponse.status);
+      if (!deathsResponse.ok) throw new Error("Wikimedia TR deaths feed HTTP " + deathsResponse.status);
+      const [eventsFeed, birthsFeed, deathsFeed, enEventsFeed, deEventsFeed] = await Promise.all([
         eventsResponse.json(), birthsResponse.json(), deathsResponse.json(),
+        enEventsResponse.ok ? enEventsResponse.json() : Promise.resolve({events:[]}),
+        deEventsResponse.ok ? deEventsResponse.json() : Promise.resolve({events:[]}),
       ]);
-      const items = Array.isArray(eventsFeed.events) ? eventsFeed.events.slice(0, 45) : [];
+      const mergedEvents = [
+        ...(Array.isArray(eventsFeed.events) ? eventsFeed.events : []),
+        ...(Array.isArray(enEventsFeed.events) ? enEventsFeed.events : []),
+        ...(Array.isArray(deEventsFeed.events) ? deEventsFeed.events : []),
+      ];
+      const uniqueEvents = new Map<string, any>();
+      for (const event of mergedEvents) {
+        const year = Number(event?.year);
+        const title = String(event?.pages?.[0]?.title || event?.text || "").toLocaleLowerCase("en-US")
+          .replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g," ").trim();
+        const key = Number.isFinite(year) ? year + "|" + title : title;
+        if (!uniqueEvents.has(key)) uniqueEvents.set(key,event);
+      }
+      const items = [...uniqueEvents.values()].slice(0, 75);
       const births = Array.isArray(birthsFeed.births) ? birthsFeed.births.slice(0, 25) : [];
       const deaths = Array.isArray(deathsFeed.deaths) ? deathsFeed.deaths.slice(0, 25) : [];
       found = items.length;
@@ -1293,7 +1312,7 @@ Deno.serve(async (req: Request) => {
         events_found: found,
         events_added: added,
         people_found: peopleFound,
-        message: "Otomatik keşif: " + added + " yeni olay adayı, " + publicationEventIds.length + " yayımlanabilir kayıt, " + eventsAwaitingSources + " kaynak bekleyen aday ve " + peopleAdded + " kişi kaydı. Aktif kaynak havuzunda " + sourceProviderRows.length + " sağlayıcı bulundu; " + officialIndexStats.provider_pool.queries + " alan adı kısıtlı havuz aramasıyla " + officialIndexStats.provider_pool.records + " doğrudan sayfa adayı bulundu. Havuz dışı GDELT: " + gdeltQueries + " sorgu / " + gdeltArticles + " haber adayı. " + locQueries + " Library of Congress SRU sorgusu; " + locCatalogRecordsRetrieved + " katalog kaydı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " kayıt; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kayıt; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " kayıt. Kaynak havuzuna " + discoveredProviderDomains.size + " alan adı eklendi/güncellendi; " + newSourceProviders + " yeni sağlayıcı kaydedildi. Aynı alan adındaki çoklu sayfalar tek bağımsız kaynak sayılır; tek güvenilir kaynaklı adaylar yayımlanabilir, kaynak bekleyenler editör kuyruğunda kalır. Kurum arama istatistikleri: " + JSON.stringify(officialIndexStats) + ".",
+        message: "Otomatik keşif: " + added + " yeni olay adayı, " + publicationEventIds.length + " yayımlanabilir kayıt, " + eventsAwaitingSources + " kaynak bekleyen aday ve " + peopleAdded + " kişi kaydı. TR/EN/DE tarih akışlarından " + found + " olay adayı toplandı. Aktif kaynak havuzunda " + sourceProviderRows.length + " sağlayıcı bulundu; " + officialIndexStats.provider_pool.queries + " havuz araması, doğrudan sonuç " + officialIndexStats.provider_pool.records + ". Bing " + officialIndexStats.provider_pool.bingResults + " sonuç/" + officialIndexStats.provider_pool.bingFailures + " hata; DuckDuckGo " + officialIndexStats.provider_pool.ddgResults + " sonuç/" + officialIndexStats.provider_pool.ddgFailures + " hata; Google " + officialIndexStats.provider_pool.googleResults + " sonuç/" + officialIndexStats.provider_pool.googleFailures + " hata. Havuz dışı GDELT: " + gdeltQueries + " sorgu / " + gdeltArticles + " haber adayı. " + locQueries + " Library of Congress SRU sorgusu; " + locCatalogRecordsRetrieved + " katalog kaydı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " kayıt; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kayıt; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " kayıt. Kaynak havuzuna " + discoveredProviderDomains.size + " alan adı eklendi/güncellendi; " + newSourceProviders + " yeni sağlayıcı kaydedildi. Aynı alan adındaki çoklu sayfalar tek bağımsız kaynak sayılır; tek güvenilir kaynaklı adaylar yayımlanabilir, kaynak bekleyenler editör incelemesinde kalır. Kurum arama istatistikleri: " + JSON.stringify(officialIndexStats) + ".",
         finished_at: new Date().toISOString(),
       }).eq("id", run.id);
 
