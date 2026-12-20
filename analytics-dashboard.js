@@ -215,14 +215,18 @@ function gscGetClientId(){
  if(value)localStorage.setItem(GSC_CLIENT_STORAGE,value);
  return value||localStorage.getItem(GSC_CLIENT_STORAGE)||"";
 }
-function gscDate(date){
- return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+function gscDatePacific(date){
+ const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+ const part=type=>parts.find(x=>x.type===type)?.value||"";
+ return part("year")+"-"+part("month")+"-"+part("day");
 }
 function gscPeriod(){
  const days=Number(period.value)||30;
- const end=new Date();end.setDate(end.getDate()-3);end.setHours(12,0,0,0);
- const start=new Date(end);start.setDate(start.getDate()-days+1);
- return {startDate:gscDate(start),endDate:gscDate(end),days};
+ const todayPacific=gscDatePacific(new Date());
+ const end=new Date(todayPacific+"T12:00:00Z");
+ end.setUTCDate(end.getUTCDate()-3);
+ const start=new Date(end);start.setUTCDate(start.getUTCDate()-days+1);
+ return {startDate:start.toISOString().slice(0,10),endDate:end.toISOString().slice(0,10),days};
 }
 async function gscApi(path,method="GET",body=null){
  if(!gscAccessToken)throw new Error("Google oturumu sona erdi. Yeniden bağlanın.");
@@ -445,7 +449,7 @@ $("customer-report").addEventListener("click",event=>{
  const url=new URL("customer-report.html",location.href);url.hash=encoded;const opened=window.open(url.toString(),"_blank");
  if(!opened){say("Yeni sekme engellendi; rapor bu sekmede açılıyor.");location.assign(url.toString());}
 });
-period.addEventListener("change",load);
+period.addEventListener("change",()=>{load();if(gscAccessToken&&latestGscData)loadSearchConsoleReport();});
 $("logout").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("admin-login.html");});
 ensureInfoButtons();
 initSearchConsole();
