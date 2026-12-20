@@ -191,7 +191,16 @@ Deno.serve(async (req: Request) => {
       "europeana.eu": 95,
       "presidency.ucsb.edu": 90,
       "na.gov.pk": 82,
-      "aa.com.tr": 88,
+      "nationalarchives.gov.uk": 104,
+      "naa.gov.au": 102,
+      "archives.govt.nz": 100,
+      "congress.gov": 101,
+      "govinfo.gov": 99,
+      "aa.com.tr": 96,
+      "trthaber.com": 94,
+      "hurriyet.com.tr": 90,
+      "milliyet.com.tr": 88,
+      "ntv.com.tr": 86,
       "dawn.com": 80,
       "reuters.com": 86,
       "apnews.com": 86,
@@ -200,7 +209,8 @@ Deno.serve(async (req: Request) => {
       "theguardian.com": 82,
       "france24.com": 80,
       "dw.com": 80,
-      "aljazeera.com": 80
+      "aljazeera.com": 80,
+      "nytimes.com": 78
     };
     const sourcePoolTypeOverrides: Record<string, string> = {
       "treaties.un.org": "official",
@@ -211,7 +221,17 @@ Deno.serve(async (req: Request) => {
       "loc.gov": "archive",
       "europeana.eu": "archive",
       "ndl.go.jp": "archive",
+      "nationalarchives.gov.uk": "archive",
+      "naa.gov.au": "archive",
+      "archives.govt.nz": "archive",
+      "congress.gov": "official",
+      "govinfo.gov": "official",
       "aa.com.tr": "news",
+      "trthaber.com": "news",
+      "hurriyet.com.tr": "news",
+      "milliyet.com.tr": "news",
+      "ntv.com.tr": "news",
+      "nytimes.com": "news",
       "dawn.com": "news",
       "reuters.com": "news",
       "apnews.com": "news",
@@ -234,13 +254,15 @@ Deno.serve(async (req: Request) => {
       const turkishPriority = new Set([
         "devletarsivleri.gov.tr","katalog.devletarsivleri.gov.tr","arsiv.ttk.gov.tr",
         "ttk.gov.tr","tbmm.gov.tr","www5.tbmm.gov.tr","dijital-kutuphane.mkutup.gov.tr",
-        "ayk.gov.tr","tdk.gov.tr","aa.com.tr"
+        "ayk.gov.tr","tdk.gov.tr","aa.com.tr","trthaber.com",
+        "hurriyet.com.tr","milliyet.com.tr","ntv.com.tr"
       ]);
       const globalPriority = new Set([
         "loc.gov","archives.gov","history.state.gov","treaties.un.org","un.org",
         "trumanlibrary.gov","fdrlibrary.org","ndl.go.jp","europeana.eu",
-        "presidency.ucsb.edu","reuters.com","apnews.com","bbc.com","bbc.co.uk",
-        "theguardian.com","dawn.com","france24.com","dw.com","aljazeera.com"
+        "presidency.ucsb.edu","nationalarchives.gov.uk","naa.gov.au","archives.govt.nz",
+        "congress.gov","govinfo.gov","reuters.com","apnews.com","bbc.com","bbc.co.uk",
+        "theguardian.com","dawn.com","france24.com","dw.com","aljazeera.com","nytimes.com"
       ]);
       return rows.map((row: any) => {
         const domain = canonicalHost(row.domain);
@@ -266,14 +288,25 @@ Deno.serve(async (req: Request) => {
     }
     function sourceRootDomain(host: string) {
       const parts = canonicalHost(host).split(".").filter(Boolean);
-      const suffixes = new Set(["com.tr","gov.tr","org.tr","edu.tr","co.uk","com.au","co.nz","co.jp","com.pk","org.pk","gov.pk"]);
+      const suffixes = new Set(["com.tr","gov.tr","org.tr","edu.tr","co.uk","gov.uk","com.au","gov.au","co.nz","govt.nz","co.jp","com.pk","org.pk","gov.pk"]);
       const lastTwo = parts.slice(-2).join(".");
       return parts.length >= 3 && suffixes.has(lastTwo) ? parts.slice(-3).join(".") : lastTwo;
     }
     function sourceQuality(src: any) {
+      let parsed: URL;
       let host = "";
-      try { host = canonicalHost(new URL(String(src.url || "")).hostname); } catch { return 0; }
+      try {
+        parsed = new URL(String(src.url || ""));
+        host = canonicalHost(parsed.hostname);
+      } catch { return 0; }
       if (/wikipedia|wikimedia/.test(host)) return 0;
+      const path = parsed.pathname.replace(/\/+$/, "").toLowerCase();
+      const searchPage = !path ||
+        /\/(search|arama|catalog|catalogue|advancedsearch|searchresults|results|sru|query)(\/|$)/i.test(path) ||
+        parsed.searchParams.has("q") || parsed.searchParams.has("query");
+      const notes = String(src.notes || "").toLocaleLowerCase("tr-TR");
+      const genericDescription = /arama bağlantısı|katalog araması|genel arama sayfası|search results page|discovery-only|yalnızca keşif/i.test(notes);
+      if (searchPage || genericDescription) return 0;
       const provider = providerForHost(host);
       const type = sourcePoolTypeOverrides[host] || provider?.provider_type || classifyProvider(host, String(src.institution || "")).type;
       if (type === "official" || type === "archive" || type === "library") return 65;
@@ -960,7 +993,7 @@ Deno.serve(async (req: Request) => {
               category: "Tarihî olay",
               verification_status: "pending",
               issue_id: issueId,
-              is_published: publishable,
+              is_published: false,
               is_suppressed: false,
               discovery_key: key,
               source_count: sourceCount,
@@ -987,8 +1020,45 @@ Deno.serve(async (req: Request) => {
             .upsert({ event_id: eventId, source_id: sourceId }, { onConflict: "event_id,source_id", ignoreDuplicates: true });
           if (linkError) throw linkError;
         }
-        if (eventId && publishable) publicationEventIds.push(Number(eventId));
-        if (!publishable) eventsAwaitingSources++;
+
+        const { data: linkedRows, error: linkedRowsError } = await db.from("event_sources")
+          .select("source_id").eq("event_id", eventId);
+        if (linkedRowsError) throw linkedRowsError;
+        const linkedSourceIds = [...new Set((linkedRows || []).map((row: any) => Number(row.source_id)))];
+        let linkedEvidenceSources: any[] = [];
+        if (linkedSourceIds.length) {
+          const { data: linkedSources, error: linkedSourcesError } = await db.from("sources")
+            .select("id,institution,source_title,source_url,notes").in("id", linkedSourceIds);
+          if (linkedSourcesError) throw linkedSourcesError;
+          linkedEvidenceSources = linkedSources || [];
+        }
+        const allQualityByDomain = new Map<string, number>();
+        for (const src of linkedEvidenceSources) {
+          const score = sourceQuality({ url: src.source_url, institution: src.institution, notes: src.notes, title: src.source_title });
+          if (score < 45) continue;
+          try {
+            const root = sourceRootDomain(new URL(src.source_url).hostname);
+            allQualityByDomain.set(root, Math.max(allQualityByDomain.get(root) || 0, score));
+          } catch (_) { /* Invalid URLs are ignored. */ }
+        }
+        const allIndependentCount = allQualityByDomain.size;
+        const allBestSourceQuality = Math.max(0, ...allQualityByDomain.values());
+        const allComputedQuality = allBestSourceQuality
+          ? Math.min(100, allBestSourceQuality + Math.min(3, Math.max(0, allIndependentCount - 1)) * 14 +
+              (allIndependentCount >= 3 ? 6 : 0))
+          : 0;
+        const finalQualityScore = Math.max(Number(existing?.quality_score || 0), allComputedQuality);
+        const finalPublishable = alreadyPublished || finalQualityScore >= 48;
+        const { error: evidenceUpdateError } = await db.from("historical_events").update({
+          source_count: linkedSourceIds.length,
+          independent_source_count: Math.max(Number(existing?.independent_source_count || 0), allIndependentCount),
+          quality_score: finalQualityScore,
+          ...(finalPublishable ? { is_published: true } : {}),
+        }).eq("id", eventId);
+        if (evidenceUpdateError) throw evidenceUpdateError;
+
+        if (eventId && finalPublishable) publicationEventIds.push(Number(eventId));
+        if (!finalPublishable) eventsAwaitingSources++;
       }
 
       // Kaynak bağlantıları kurulan otomatik keşif haberlerini doğrulama kuyruğunda bekletme.
