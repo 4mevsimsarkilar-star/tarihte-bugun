@@ -876,7 +876,7 @@ async function loadPublishedDate(dateValue){
         evidenceMeta.textContent=uniqueSources.length+" gösterilebilir bağlantı · "+independentSources+" bağımsız doğrulama";
         evidenceCopy.append(evidenceLabel,evidenceMeta);
         evidenceStatus.append(evidenceIcon,evidenceCopy);
-        card.append(evidenceStatus);
+        if(uniqueSources.length)card.append(evidenceStatus);
         if(uniqueSources.length){
           const sourcePanel=document.createElement("div");sourcePanel.className="event-sources";
           const sourceButton=document.createElement("button");sourceButton.type="button";sourceButton.className="event-sources-toggle";sourceButton.setAttribute("aria-expanded","false");
