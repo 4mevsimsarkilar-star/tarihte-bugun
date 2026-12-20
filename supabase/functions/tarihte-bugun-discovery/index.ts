@@ -319,7 +319,10 @@ Deno.serve(async (req: Request) => {
         /katalog kaydı|katalog üstverisi|katalog sonucu|advanced search api|search api|sru katalog sonucu/i.test(notes);
       if (catalogRecord) return 25;
       const provider = providerForHost(host);
-      const type = sourcePoolTypeOverrides[host] || provider?.provider_type || classifyProvider(host, String(src.institution || "")).type;
+      const knownType = provider?.provider_type && provider.provider_type !== "unknown"
+        ? provider.provider_type
+        : classifyProvider(host, String(src.institution || "")).type;
+      const type = sourcePoolTypeOverrides[host] || knownType;
       if (type === "official" || type === "archive" || type === "library") return 65;
       if (type === "news") return 55;
       if (type === "reference" && /islamansiklopedisi\.org\.tr/.test(host)) return 48;
@@ -692,7 +695,10 @@ Deno.serve(async (req: Request) => {
                 parsed.searchParams.has("q") || parsed.searchParams.has("query")) continue;
             const provider = providerForHost(host);
             const classification = classifyProvider(host, provider?.institution || host);
-            const type = sourcePoolTypeOverrides[host] || provider?.provider_type || classification.type;
+            const knownType = provider?.provider_type && provider.provider_type !== "unknown"
+              ? provider.provider_type
+              : classification.type;
+            const type = sourcePoolTypeOverrides[host] || knownType;
             if (!["official","archive","library","news","reference"].includes(type)) continue;
             const root = sourceRootDomain(host);
             if (!root || candidates.has(root)) continue;
