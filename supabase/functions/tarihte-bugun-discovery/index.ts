@@ -151,18 +151,144 @@ Deno.serve(async (req: Request) => {
       ttk: {queries:0,records:0,failures:0},
       devlet_arsivleri: {queries:0,records:0,failures:0},
       tbmm: {queries:0,records:0,failures:0},
+      provider_pool: {queries:0,records:0,failures:0},
     };
 
     const sourceCache = new Map<string, number>();
     const discoveredProviderDomains = new Set<string>();
+    const sourcePoolDomainsUsed = new Set<string>();
     let newSourceProviders = 0;
+
+    const { data: sourceProviderRows, error: sourceProviderLoadError } = await db
+      .from("source_providers")
+      .select("domain,institution,provider_type,discovery_status,discovery_count")
+      .in("discovery_status", ["seeded", "observed", "candidate"]);
+    if (sourceProviderLoadError) throw sourceProviderLoadError;
+
+    const canonicalHost = (value: string) => String(value || "").toLowerCase().replace(/^www\d*\./, "");
+    const sourceProviderByDomain = new Map<string, any>();
+    for (const row of sourceProviderRows || []) {
+      sourceProviderByDomain.set(canonicalHost(row.domain), row);
+    }
+    const sourcePoolPriority: Record<string, number> = {
+      "devletarsivleri.gov.tr": 120,
+      "katalog.devletarsivleri.gov.tr": 118,
+      "arsiv.ttk.gov.tr": 116,
+      "ttk.gov.tr": 115,
+      "tbmm.gov.tr": 114,
+      "www5.tbmm.gov.tr": 113,
+      "dijital-kutuphane.mkutup.gov.tr": 110,
+      "ayk.gov.tr": 108,
+      "tdk.gov.tr": 92,
+      "loc.gov": 108,
+      "archives.gov": 106,
+      "history.state.gov": 104,
+      "treaties.un.org": 103,
+      "un.org": 100,
+      "trumanlibrary.gov": 99,
+      "fdrlibrary.org": 98,
+      "ndl.go.jp": 97,
+      "europeana.eu": 95,
+      "presidency.ucsb.edu": 90,
+      "na.gov.pk": 82,
+      "aa.com.tr": 88,
+      "dawn.com": 80,
+      "reuters.com": 86,
+      "apnews.com": 86,
+      "bbc.com": 84,
+      "bbc.co.uk": 84,
+      "theguardian.com": 82,
+      "france24.com": 80,
+      "dw.com": 80,
+      "aljazeera.com": 80
+    };
+    const sourcePoolTypeOverrides: Record<string, string> = {
+      "treaties.un.org": "official",
+      "un.org": "official",
+      "presidency.ucsb.edu": "archive",
+      "history.state.gov": "official",
+      "archives.gov": "archive",
+      "loc.gov": "archive",
+      "europeana.eu": "archive",
+      "ndl.go.jp": "archive",
+      "aa.com.tr": "news",
+      "dawn.com": "news",
+      "reuters.com": "news",
+      "apnews.com": "news",
+      "bbc.com": "news",
+      "bbc.co.uk": "news",
+      "theguardian.com": "news",
+      "france24.com": "news",
+      "dw.com": "news",
+      "aljazeera.com": "news"
+    };
+    function getProviderDomains(isTurkish: boolean) {
+      const rows = (sourceProviderRows || []).filter((row: any) => {
+        const domain = canonicalHost(row.domain);
+        const type = sourcePoolTypeOverrides[domain] || row.provider_type;
+        const trustedCandidate = row.discovery_status === "candidate" && Boolean(sourcePoolPriority[domain]);
+        const active = row.discovery_status === "seeded" || row.discovery_status === "observed" || trustedCandidate;
+        return active && ["official", "archive", "news", "library"].includes(type) &&
+          !/wikipedia|wikimedia|google|openlibrary|facebook|instagram|youtube|reddit/i.test(domain);
+      });
+      const turkishPriority = new Set([
+        "devletarsivleri.gov.tr","katalog.devletarsivleri.gov.tr","arsiv.ttk.gov.tr",
+        "ttk.gov.tr","tbmm.gov.tr","www5.tbmm.gov.tr","dijital-kutuphane.mkutup.gov.tr",
+        "ayk.gov.tr","tdk.gov.tr","aa.com.tr"
+      ]);
+      const globalPriority = new Set([
+        "loc.gov","archives.gov","history.state.gov","treaties.un.org","un.org",
+        "trumanlibrary.gov","fdrlibrary.org","ndl.go.jp","europeana.eu",
+        "presidency.ucsb.edu","reuters.com","apnews.com","bbc.com","bbc.co.uk",
+        "theguardian.com","dawn.com","france24.com","dw.com","aljazeera.com"
+      ]);
+      return rows.map((row: any) => {
+        const domain = canonicalHost(row.domain);
+        const type = sourcePoolTypeOverrides[domain] || row.provider_type;
+        const typeWeight = type === "official" ? 30 : type === "archive" ? 26 : type === "library" ? 23 : 18;
+        const scopeWeight = isTurkish
+          ? (turkishPriority.has(domain) ? 150 : globalPriority.has(domain) ? 35 : 0)
+          : (globalPriority.has(domain) ? 115 : turkishPriority.has(domain) ? 25 : 0);
+        const seededWeight = row.discovery_status === "seeded" ? 12 : 0;
+        const observedWeight = Math.min(8, Math.log10(Number(row.discovery_count || 1) + 1) * 2);
+        return { domain: row.domain, score: (sourcePoolPriority[domain] || 0) + typeWeight + scopeWeight + seededWeight + observedWeight };
+      }).sort((a: any, b: any) => b.score - a.score)
+        .slice(0, 14).map((row: any) => row.domain);
+    }
+    function providerForHost(host: string) {
+      const normalized = canonicalHost(host);
+      const exact = sourceProviderByDomain.get(normalized);
+      if (exact) return exact;
+      for (const [domain, row] of sourceProviderByDomain.entries()) {
+        if (normalized.endsWith("." + domain)) return row;
+      }
+      return null;
+    }
+    function sourceRootDomain(host: string) {
+      const parts = canonicalHost(host).split(".").filter(Boolean);
+      const suffixes = new Set(["com.tr","gov.tr","org.tr","edu.tr","co.uk","com.au","co.nz","co.jp","com.pk","org.pk","gov.pk"]);
+      const lastTwo = parts.slice(-2).join(".");
+      return parts.length >= 3 && suffixes.has(lastTwo) ? parts.slice(-3).join(".") : lastTwo;
+    }
+    function sourceQuality(src: any) {
+      let host = "";
+      try { host = canonicalHost(new URL(String(src.url || "")).hostname); } catch { return 0; }
+      if (/wikipedia|wikimedia/.test(host)) return 0;
+      const provider = providerForHost(host);
+      const type = sourcePoolTypeOverrides[host] || provider?.provider_type || classifyProvider(host, String(src.institution || "")).type;
+      if (type === "official" || type === "archive" || type === "library") return 65;
+      if (type === "news") return 55;
+      if (type === "reference" && /islamansiklopedisi\.org\.tr/.test(host)) return 48;
+      if (type === "catalog") return 25;
+      return 0;
+    }
     function classifyProvider(domain: string, institution: string) {
       const text = (domain + " " + institution).toLocaleLowerCase("en-US");
       if (/islamansiklopedisi\.org\.tr|tdv isl[aâ]m ansiklopedisi/.test(text)) return { type: "reference", status: "observed" };
       if (/wikipedia|wikimedia/.test(text)) return { type: "reference", status: "observed" };
-      if (/\.gov(?:\.|$)|\.gov\.tr$|\.mil(?:\.|$)|\.edu(?:\.|$)|\.edu\.tr$|\.int$|tbmm|tubitak|tusas|devlet arsiv|bakanlik|resmî|resmi/.test(text)) return { type: "official", status: "observed" };
+      if (/un\.org|treaties\.un\.org|\.gov(?:\.|$)|\.gov\.tr$|\.mil(?:\.|$)|\.edu(?:\.|$)|\.edu\.tr$|\.int$|tbmm|tubitak|tusas|devlet arsiv|bakanlik|resmî|resmi/.test(text)) return { type: "official", status: "observed" };
       if (/archive|arsiv|library|kutuphane|kütüphane|loc\.gov|europeana|ndl\.go\.jp|archives\.gov/.test(text)) return { type: "archive", status: "observed" };
-      if (/aa\.com\.tr|reuters|apnews|bbc\.|dawn\.com|guardian|nytimes|hurriyet|milliyet|sabah\.com|trthaber/.test(text)) return { type: "news", status: "observed" };
+      if (/aa\.com\.tr|reuters|apnews|bbc\.|dawn\.com|guardian|nytimes|hurriyet|milliyet|sabah\.com|trthaber|france24|\.dw\.com|aljazeera|washingtonpost|thehindu|abc\.net\.au/.test(text)) return { type: "news", status: "observed" };
       if (/openlibrary|google\.com|books\.googleapis|catalog|katalog/.test(text)) return { type: "catalog", status: "observed" };
       return { type: "unknown", status: "candidate" };
     }
@@ -175,15 +301,16 @@ Deno.serve(async (req: Request) => {
           domain.includes("..") || /(^|\.)(bit\.ly|tinyurl\.com|t\.co|goo\.gl|facebook\.com|instagram\.com|x\.com|twitter\.com)$/.test(domain)) return;
       const classification = classifyProvider(domain, institution);
       const { data: existing, error: lookupError } = await db.from("source_providers")
-        .select("id,discovery_count,discovery_status").eq("domain", domain).maybeSingle();
+        .select("id,discovery_count,discovery_status,provider_type").eq("domain", domain).maybeSingle();
       if (lookupError) throw lookupError;
       if (existing) {
         const { error } = await db.from("source_providers").update({
           institution,
           last_seen_at: new Date().toISOString(),
           discovery_count: Number(existing.discovery_count || 0) + 1,
-          provider_type: classification.type,
-          discovery_status: existing.discovery_status === "seeded" ? "seeded" : classification.status,
+          provider_type: existing.provider_type && existing.provider_type !== "unknown" ? existing.provider_type : classification.type,
+          discovery_status: existing.discovery_status === "seeded" ? "seeded" :
+            (existing.discovery_status === "observed" && existing.provider_type && existing.provider_type !== "unknown" ? "observed" : classification.status),
         }).eq("id", existing.id);
         if (error) throw error;
       } else {
@@ -355,14 +482,15 @@ Deno.serve(async (req: Request) => {
     }
 
     async function searchOfficialInstitutionIndex(
-      key: "ttk" | "devlet_arsivleri" | "tbmm",
+      key: "ttk" | "devlet_arsivleri" | "tbmm" | "provider_pool",
       domains: string[],
       institution: string,
       text: string,
       eventYear: number,
     ) {
       const stats = officialIndexStats[key];
-      if (stats.queries >= 3) return [];
+      const queryLimit = key === "provider_pool" ? 60 : 3;
+      if (stats.queries >= queryLimit) return [];
       const normalize = (value: string) => archiveNormalize(value);
       const terms = [...new Set(normalize(text).split(" ")
         .filter((word) => word.length >= 4 && !/^\d+$/.test(word) &&
@@ -375,7 +503,7 @@ Deno.serve(async (req: Request) => {
       try {
         const response = await fetch(endpoint, {
           headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)"},
-          signal: AbortSignal.timeout(9000),
+          signal: AbortSignal.timeout(6500),
         });
         if (!response.ok) { stats.failures++; return []; }
         const html = await response.text();
@@ -411,18 +539,21 @@ Deno.serve(async (req: Request) => {
           const titleMatches = terms.filter(term => normalizedTitle.split(" ").includes(term));
           if (titleMatches.length < 2 && !(titleMatches.length === 1 && titleMatches[0].length >= 9)) continue;
           seen.add(target);
+          const host = canonicalHost(parsed.hostname);
+          const matchedProvider = providerForHost(host);
+          if (key === "provider_pool") sourcePoolDomainsUsed.add(host);
           results.push({
-            institution,
+            institution: matchedProvider?.institution || institution || host,
             title,
             url: target,
             notes: [
-              "Kurumun kendi alan adındaki doğrudan kayıt/sayfa bağlantısı, alan adıyla sınırlandırılmış indeks aramasında bulundu.",
+              "Kaynak havuzunda öncelik verilen sağlayıcının kendi alan adındaki doğrudan sayfa bağlantısı, alan adıyla sınırlandırılmış indeks aramasında bulundu.",
               "Arama konusu: " + text + " (" + eventYear + ").",
-              "Bu sonuç katalog API'sinden alınmış doğrulanmış belge değildir; başlık eşleşmesi ve sayfa içeriği ayrıca incelenmelidir.",
+              "Bu sonuç otomatik indeks eşleşmesidir; sayfanın tam içeriği ve olayla ilişkisi editör tarafından ayrıca incelenmelidir.",
               "Genel arama/katalog ana sayfası değil, doğrudan sonuç sayfası bağlantısıdır."
             ].join("\n")
           });
-          if (results.length >= 3) break;
+          if (results.length >= (key === "provider_pool" ? 6 : 3)) break;
         }
         stats.records += results.length;
         return results;
@@ -508,7 +639,7 @@ Deno.serve(async (req: Request) => {
 
     async function searchGdeltNews(text: string, eventYear: number) {
       const terms = archiveSearchTerms(text).slice(0, 3);
-      if (terms.length < 2 || gdeltQueries >= 4) return [];
+      if (terms.length < 2 || gdeltQueries >= 8) return [];
       const query = terms.map(term => '"' + term.replace(/["\\]/g, "") + '"').join(" ");
       const endpoint = "https://api.gdeltproject.org/api/v2/doc/doc?query=" +
         encodeURIComponent(query) + "&mode=ArtList&format=json&maxrecords=8&sort=HybridRel&timespan=3m";
@@ -516,7 +647,7 @@ Deno.serve(async (req: Request) => {
       try {
         const response = await fetch(endpoint, {
           headers: { accept: "application/json", "user-agent": "TarihteBugunArchive/7.0 (source discovery)" },
-          signal: AbortSignal.timeout(9000),
+          signal: AbortSignal.timeout(6500),
         });
         if (!response.ok) return [];
         const data = await response.json();
@@ -714,13 +845,38 @@ Deno.serve(async (req: Request) => {
       const [eventsFeed, birthsFeed, deathsFeed] = await Promise.all([
         eventsResponse.json(), birthsResponse.json(), deathsResponse.json(),
       ]);
-      const items = Array.isArray(eventsFeed.events) ? eventsFeed.events.slice(0, 30) : [];
+      const items = Array.isArray(eventsFeed.events) ? eventsFeed.events.slice(0, 75) : [];
       const births = Array.isArray(birthsFeed.births) ? birthsFeed.births.slice(0, 25) : [];
       const deaths = Array.isArray(deathsFeed.deaths) ? deathsFeed.deaths.slice(0, 25) : [];
       found = items.length;
       peopleFound = births.length + deaths.length;
 
-      for (const item of items) {
+      // Kaynak havuzu artık pasif bir kayıt listesi değil, olay başına çalışan araştırma önceliğidir.
+      const providerSearchResults: any[][] = Array.from({ length: items.length }, () => []);
+      const providerSearchIndexes = items.map((_item: any, index: number) => index).slice(0, 60);
+      let providerSearchCursor = 0;
+      const providerSearchWorkers = Array.from({ length: 8 }, async () => {
+        while (providerSearchCursor < providerSearchIndexes.length) {
+          const itemIndex = providerSearchIndexes[providerSearchCursor++];
+          const candidate = items[itemIndex];
+          const candidateText = String(candidate?.text || "").trim();
+          const candidateYear = Number(candidate?.year);
+          if (!candidateText || !Number.isFinite(candidateYear)) continue;
+          const candidatePageTitle = Array.isArray(candidate.pages)
+            ? String(candidate.pages[0]?.title || "").replaceAll("_", " ").trim()
+            : "";
+          const searchText = candidatePageTitle || candidateText;
+          const domains = getProviderDomains(isTurkishHistoryText(candidateText));
+          if (!domains.length) continue;
+          providerSearchResults[itemIndex] = await searchOfficialInstitutionIndex(
+            "provider_pool", domains, "Kaynak havuzu", searchText, candidateYear
+          );
+        }
+      });
+      await Promise.all(providerSearchWorkers);
+
+      let eventsAwaitingSources = 0;
+      for (const [itemIndex, item] of items.entries()) {
         const text = String(item.text || "").trim();
         const eventYear = Number(item.year);
         if (!text || !Number.isFinite(eventYear)) continue;
@@ -732,7 +888,8 @@ Deno.serve(async (req: Request) => {
         if (removed) continue;
 
         const { data: existing } = await db.from("historical_events")
-          .select("id").eq("discovery_key", key).maybeSingle();
+          .select("id,is_published,quality_score,source_count,independent_source_count")
+          .eq("discovery_key", key).maybeSingle();
 
         const scopeText = text.toLocaleLowerCase("tr-TR");
         const countryScope = isTurkishHistoryText(text) ? "turkiye" : "world";
@@ -742,15 +899,7 @@ Deno.serve(async (req: Request) => {
         const pageTitle = Array.isArray(item.pages) ? String(item.pages[0]?.title || "").replaceAll("_", " ").trim() : "";
         const tdvRelevant = isTurkishHistoryText(text) || /islam|islâm|muslim|müslüman|osmanli|ottoman|selcuk|selçuk|halife|halifelik|vakif|vakıf|medrese|cami|tekke|tarikat|sultan|padişah|padi\u015fah/i.test(text);
         if (tdvRelevant && tdvQueries < 5) sourceRecords.push(...await searchTdvEncyclopedia(pageTitle || text, eventYear));
-        if (isTurkishHistoryText(text)) {
-          const queryText = pageTitle || text;
-          const officialResults = await Promise.all([
-            searchOfficialInstitutionIndex("ttk", ["arsiv.ttk.gov.tr","ttk.gov.tr"], "Türk Tarih Kurumu Arşivi", queryText, eventYear),
-            searchOfficialInstitutionIndex("devlet_arsivleri", ["devletarsivleri.gov.tr","katalog.devletarsivleri.gov.tr"], "T.C. Cumhurbaşkanlığı Devlet Arşivleri Başkanlığı", queryText, eventYear),
-            searchOfficialInstitutionIndex("tbmm", ["tbmm.gov.tr","www5.tbmm.gov.tr"], "Türkiye Büyük Millet Meclisi — Tutanak Arşivi", queryText, eventYear),
-          ]);
-          sourceRecords.push(...officialResults.flat());
-        }
+        sourceRecords.push(...(providerSearchResults[itemIndex] || []));
         if (locQueries < 2) sourceRecords.push(...await searchLibraryOfCongress(pageTitle || text, eventYear));
         if (added < 4) {
           const extendedResults = await Promise.all([
@@ -760,14 +909,42 @@ Deno.serve(async (req: Request) => {
           ]);
           sourceRecords.push(...extendedResults.flat());
         }
-        if (gdeltQueries < 4) {
+        if (gdeltQueries < 8) {
           sourceRecords.push(...await searchGdeltNews(text, eventYear));
         }
 
-        const sourceIds: number[] = [];
+        const uniqueSourceMap = new Map<string, any>();
         for (const src of sourceRecords) {
+          if (typeof src.url === "string" && src.url.startsWith("https://")) uniqueSourceMap.set(src.url, src);
+        }
+        const uniqueSourceRecords = [...uniqueSourceMap.values()];
+        const sourceIds: number[] = [];
+        for (const src of uniqueSourceRecords) {
           sourceIds.push(await getSource(src.institution, src.title, src.url, src.notes, src.archiveIdentifier || null));
         }
+
+        const qualityByDomain = new Map<string, number>();
+        for (const src of uniqueSourceRecords) {
+          const score = sourceQuality(src);
+          if (score < 45) continue;
+          try {
+            const root = sourceRootDomain(new URL(src.url).hostname);
+            qualityByDomain.set(root, Math.max(qualityByDomain.get(root) || 0, score));
+          } catch (_) { /* Invalid URLs were excluded above. */ }
+        }
+        const independentSourceCount = qualityByDomain.size;
+        const bestSourceQuality = Math.max(0, ...qualityByDomain.values());
+        const computedQualityScore = bestSourceQuality
+          ? Math.min(100, bestSourceQuality + Math.min(3, Math.max(0, independentSourceCount - 1)) * 14 +
+              (independentSourceCount >= 3 ? 6 : 0))
+          : 0;
+        const qualityScore = Math.max(Number(existing?.quality_score || 0), computedQualityScore);
+        const sourceCount = Math.max(Number(existing?.source_count || 0), uniqueSourceRecords.length);
+        const independentCount = Math.max(Number(existing?.independent_source_count || 0), independentSourceCount);
+        const alreadyPublished = Boolean(existing?.is_published);
+        // Tek güvenilir ve doğrudan kaynak yayıma aday olmak için yeterlidir.
+        // İki kaynak zorunlu değildir; çoklu bağımsız kaynaklar kalite puanını yükseltir.
+        const publishable = alreadyPublished || qualityScore >= 48;
 
         let eventId = existing?.id ?? null;
         if (!eventId) {
@@ -776,17 +953,33 @@ Deno.serve(async (req: Request) => {
               event_date: runDate,
               country_scope: countryScope,
               headline: text.length > 180 ? text.slice(0, 177) + "…" : text,
-              body: eventYear + " yılında: " + text + "\n\nBu tarihî kayıt otomatik tarih taramasında keşfedilmiştir. İlgili kaynak ve arşiv bağlantıları haberin altında okuyucunun incelemesine sunulmuştur.",
+              body: eventYear + " yılında: " + text + "\n\n" +
+                (publishable
+                  ? "Bu tarihî kayıt otomatik keşif ve kaynak araştırmasında bulundu. Aşağıdaki doğrudan kaynak bağlantıları editör incelemesi için eklenmiştir."
+                  : "Bu kayıt otomatik tarih keşfinde aday olarak bulundu. İlgili ve güvenilir bir kaynak bağlantısı henüz bulunamadığı için editör incelemesinde beklemektedir."),
               category: "Tarihî olay",
               verification_status: "pending",
               issue_id: issueId,
-              is_published: true,
+              is_published: publishable,
               is_suppressed: false,
               discovery_key: key,
+              source_count: sourceCount,
+              independent_source_count: independentCount,
+              quality_score: qualityScore,
             }).select("id").single();
           if (eventError) throw eventError;
           eventId = event.id;
           added++;
+        } else {
+          const evidenceUpdate: Record<string, unknown> = {
+            source_count: sourceCount,
+            independent_source_count: independentCount,
+            quality_score: qualityScore,
+          };
+          if (publishable) evidenceUpdate.is_published = true;
+          const { error: evidenceError } = await db.from("historical_events")
+            .update(evidenceUpdate).eq("id", eventId);
+          if (evidenceError) throw evidenceError;
         }
 
         for (const sourceId of sourceIds) {
@@ -794,7 +987,8 @@ Deno.serve(async (req: Request) => {
             .upsert({ event_id: eventId, source_id: sourceId }, { onConflict: "event_id,source_id", ignoreDuplicates: true });
           if (linkError) throw linkError;
         }
-        if (eventId) publicationEventIds.push(Number(eventId));
+        if (eventId && publishable) publicationEventIds.push(Number(eventId));
+        if (!publishable) eventsAwaitingSources++;
       }
 
       // Kaynak bağlantıları kurulan otomatik keşif haberlerini doğrulama kuyruğunda bekletme.
@@ -982,7 +1176,7 @@ Deno.serve(async (req: Request) => {
         events_found: found,
         events_added: added,
         people_found: peopleFound,
-        message: "Otomatik takvim keşfinden " + added + " yeni olay ve " + peopleAdded + " kişi kaydı. Resmî arşiv/kütüphane katalog bağlantıları iliştirildi; " + locQueries + " Library of Congress SRU katalog sorgusu çalıştırıldı; " + locCatalogRecordsRetrieved + " gerçek katalog kaydı ve katalog üstverisi alındı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " katalog kaydı; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kitap künyesi; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " katalog kaydı. LOC boş sonuç: " + locEmptyResults + ", HTTP/erişim hatası: " + locHttpFailures + ", geçersiz URL: " + locInvalidUrls + (locLastError ? ", son hata: " + locLastError : "") + ". Arşiv görseli: " + archiveAdded + ". Kaynak bağlantıları haber kartlarına eklendi; " + publicationEventIds.length + " keşif haberi otomatik yayımlandı. Kaynak sağlayıcı havuzu: " + discoveredProviderDomains.size + " alan adı görüldü, " + newSourceProviders + " yeni sağlayıcı kaydedildi. Yeni sağlayıcılar otomatik olarak aday/kurum türüyle sınıflandırılır; Wikipedia/Wikimedia yalnızca referans keşfi olarak işaretlenir. Doğrulama durumu ayrıca korunur. Kurum alan adı araması: " + JSON.stringify(officialIndexStats) + ".",
+        message: "Otomatik keşif: " + added + " yeni olay adayı, " + publicationEventIds.length + " yayımlanabilir kayıt, " + eventsAwaitingSources + " kaynak bekleyen aday ve " + peopleAdded + " kişi kaydı. Aktif kaynak havuzunda " + sourceProviderRows.length + " sağlayıcı bulundu; " + officialIndexStats.provider_pool.queries + " alan adı kısıtlı havuz aramasıyla " + officialIndexStats.provider_pool.records + " doğrudan sayfa adayı bulundu. Havuz dışı GDELT: " + gdeltQueries + " sorgu / " + gdeltArticles + " haber adayı. " + locQueries + " Library of Congress SRU sorgusu; " + locCatalogRecordsRetrieved + " katalog kaydı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " kayıt; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kayıt; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " kayıt. Kaynak havuzuna " + discoveredProviderDomains.size + " alan adı eklendi/güncellendi; " + newSourceProviders + " yeni sağlayıcı kaydedildi. Aynı alan adındaki çoklu sayfalar tek bağımsız kaynak sayılır; tek güvenilir kaynaklı adaylar yayımlanabilir, kaynak bekleyenler editör kuyruğunda kalır. Kurum arama istatistikleri: " + JSON.stringify(officialIndexStats) + ".",
         finished_at: new Date().toISOString(),
       }).eq("id", run.id);
 
@@ -1002,8 +1196,13 @@ Deno.serve(async (req: Request) => {
         people_added: peopleAdded,
         archive_items_added: archiveAdded,
         issue_id: issueId,
-        publication: "auto_published",
+        publication: "source_quality_ranked",
         published_events: publicationEventIds.length,
+        events_awaiting_sources: eventsAwaitingSources,
+        source_pool_provider_count: (sourceProviderRows || []).length,
+        provider_pool_queries: officialIndexStats.provider_pool.queries,
+        provider_pool_results: officialIndexStats.provider_pool.records,
+        provider_pool_domains_used: [...sourcePoolDomainsUsed],
         source_provider_domains_seen: discoveredProviderDomains.size,
         source_providers_added: newSourceProviders,
         gdelt_news_queries: gdeltQueries,
