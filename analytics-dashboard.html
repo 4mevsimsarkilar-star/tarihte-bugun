@@ -92,6 +92,8 @@
 .gsc-connect-row strong{font:700 14px "Source Serif 4";color:#493b2a}
 .gsc-connect-row small{margin-top:4px;font:12px "Source Serif 4";color:#695a43}
 .gsc-connect-row button,.gsc-client-row button,.gsc-properties-wrap>button{padding:9px 13px;border:1px solid #783d2e;background:#783d2e;color:#fff4df;font:600 12px "Source Serif 4";cursor:pointer}
+.gsc-header-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.gsc-header-buttons button[hidden]{display:none}
 .gsc-connect-row button:disabled,.gsc-client-row button:disabled,.gsc-properties-wrap>button:disabled{opacity:.55;cursor:not-allowed}
 .gsc-setup{margin-top:13px;padding:12px;background:#f8f1e3;border:1px solid #d4c5a5}
 .gsc-setup>label{display:block;margin-bottom:6px;font:700 12px "Source Serif 4";color:#493b2a}
@@ -180,7 +182,7 @@
 <p class="gsc-lead">Google aramalarından gelen tıklama, gösterim ve arama sorguları.</p>
 <div class="gsc-connect-row">
   <div><strong id="gsc-connection-state">Kalıcı Google bağlantısı kontrol ediliyor…</strong><small id="gsc-connection-note">Bağlantı kurulduğunda raporlar bu sayfa açıldığında otomatik yenilenir.</small></div>
-  <button id="gsc-connect" type="button">Google hesabını kalıcı bağla</button>
+  <div class="gsc-header-buttons"><button id="gsc-connect" type="button">Google hesabını kalıcı bağla</button><button id="gsc-refresh" type="button" hidden>Raporu yenile</button></div>
 </div>
 <details class="gsc-setup" id="gsc-setup">
   <summary>Bir defalık bağlantı ayarları</summary>
