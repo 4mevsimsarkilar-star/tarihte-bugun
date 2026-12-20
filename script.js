@@ -80,7 +80,7 @@ function renderDateDisplay(value){
  }
 }
 function syncCalendarTypeControl(){
- if(calendarTypeButton)calendarTypeButton.textContent="TAKVİM TÜRLERİ ▾";
+ if(calendarTypeButton)calendarTypeButton.textContent=calendarTypeLabels[selectedCalendarType].toLocaleUpperCase("tr-TR")+" ▾";
  calendarTypeMenu?.querySelectorAll("[data-calendar-type]").forEach(button=>{
   const active=button.dataset.calendarType===selectedCalendarType;
   button.classList.toggle("active",active);
