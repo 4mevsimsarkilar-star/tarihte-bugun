@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase=createClient("https://milxvgtcxyfeowhfhvej.supabase.co","sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG");
 const $=id=>document.getElementById(id),status=$("status"),dashboard=$("dashboard"),period=$("period");
 const fmt=n=>new Intl.NumberFormat("tr-TR").format(Number(n||0));
-let loading=false,latestAnalytics=null;
+let loading=false,latestAnalytics=null,trackingStartedAt=null;
 document.addEventListener("click",event=>{
  const button=event.target.closest(".analytics-info");
  if(button){const tip=$(button.getAttribute("aria-controls")),opening=button.getAttribute("aria-expanded")!=="true";
@@ -13,7 +13,7 @@ document.addEventListener("click",event=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".analytics-info[aria-expanded='true']").forEach(b=>{b.setAttribute("aria-expanded","false");const t=$(b.getAttribute("aria-controls"));if(t)t.hidden=true;});});
 function ensureInfoButtons(){
  const descriptions={
-  "Tekil ziyaretçi":"GitHub Pages ve tarihtebugun.online ziyaretleri birlikte gösterilir. Aynı kişi iki alan adını da kullanırsa farklı tarayıcı kimlikleri nedeniyle iki kez sayılabilir.",
+  "Tekil ziyaretçi":"Bu sayı kişi değil, anonim tarayıcı kimliğidir. GitHub Pages ve tarihtebugun.online farklı tarayıcı depoları kullandığından aynı kişi iki alan adını da ziyaret ederse iki kez sayılabilir.",
   "Şu anda sitede":"Son 60 saniyede gazetemizde etkin olan farklı tarayıcıları gösterir. Yaklaşık 10 saniyede bir yenilenir.",
   "Son 30 dakikada":"Son yarım saat içinde en az bir sayfa açan farklı tarayıcıların sayısıdır.",
   "Ölçümde ilk kez görülen tarayıcılar":"Bu ölçüm sisteminde seçilen dönem içinde ilk kez kaydedilen tarayıcıları gösterir. Ölçüm kurulmadan önceki ziyaret geçmişi bilinemez.",
@@ -82,11 +82,11 @@ function renderTopPages(items){
   return '<div class="analytics-bar-row analytics-page-row"><span title="'+pathSafe+'">'+safe+'</span><div class="analytics-bar-track"><div class="analytics-bar-fill" style="width:'+Math.max(0,Math.min(100,item.views/max*100))+'%"></div></div><strong>'+fmt(item.views)+'</strong><small>'+fmt(item.visitors)+' tekil ziyaretçi</small></div>';
  }).join("");
 }
-function renderChart(rows,days){
+function renderChart(rows,days,trackingStart=null){
  const svg=$("trend-chart"),title=$("trend-title");
  const map=new Map((rows||[]).map(row=>[String(row.local_day||row.day||""),Number(row.visitors||0)]));
  const today=new Date();today.setHours(12,0,0,0);
- const start=new Date(today);start.setDate(start.getDate()-Math.max(1,days)+1);
+ const start=new Date(today);start.setDate(start.getDate()-Math.max(1,days)+1);if(trackingStart){const first=new Date(trackingStart);if(!Number.isNaN(first.getTime())){first.setHours(12,0,0,0);if(first>start)start.setTime(first.getTime());}}
  const full=[];
  for(let d=new Date(start);d<=today;d.setDate(d.getDate()+1)){
   const key=dateKey(d);full.push({key,date:new Date(d),visitors:map.get(key)||0});
@@ -407,6 +407,7 @@ async function load(){
  try{
   const {data,error}=await supabase.rpc("get_site_analytics",{days});
   if(error)throw error;const d=data||{};latestAnalytics=d;
+  if(!trackingStartedAt){const first=await supabase.from("site_analytics_events").select("created_at").in("site_host",["4mevsimsarkilar-star.github.io","tarihtebugun.online","www.tarihtebugun.online"]).eq("event_type","pageview").order("created_at",{ascending:true}).limit(1).maybeSingle();if(!first.error&&first.data?.created_at)trackingStartedAt=first.data.created_at;}
   set("pageviews",fmt(d.pageviews));set("visitors",fmt(d.visitors));
   set("views-per-visitor",d.visitors?(Number(d.pageviews)/Number(d.visitors)).toLocaleString("tr-TR",{maximumFractionDigits:2}):"0");
   set("period-label",days===365?"12 ay":days+" gün");
@@ -415,7 +416,7 @@ async function load(){
   set("reading-time",Number(d.avg_reading_seconds||0).toLocaleString("tr-TR")+" sn");set("scroll-depth",Number(d.avg_scroll_percent||0).toLocaleString("tr-TR")+"%");
   set("growth-pageviews",d.growth_pageviews===null?"Önceki dönemde veri yok":(d.growth_pageviews>0?"+":"")+d.growth_pageviews+"%");
   set("growth-visitors",d.growth_visitors===null?"Önceki dönemde veri yok":(d.growth_visitors>0?"+":"")+d.growth_visitors+"%");
-  renderChart(d.daily_views||[],days);
+  renderChart(d.daily_views||[],days,trackingStartedAt);
   renderTopPages(d.top_pages||[]);
   renderBars($("sources"),d.top_sources||[],"source","visitors");
   renderBars($("devices"),d.devices||[],"device_type","visitors");
@@ -426,7 +427,12 @@ async function load(){
   const daysTR=["","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
   renderBars($("weekdays"),(d.weekday_visitors||[]).map(x=>({...x,day:daysTR[x.local_weekday??x.weekday]||"Bilinmiyor"})),"day","visitors");
   renderBars($("downloads"),d.downloads||[],"file","downloads");
-  say("Otomatik güncellendi: "+new Date().toLocaleTimeString("tr-TR")+" · Canlı sayılar 10 saniyede bir yenilenir.");
+  const startLabel=trackingStartedAt?new Date(trackingStartedAt).toLocaleDateString("tr-TR",{day:"2-digit",month:"long",year:"numeric"}):"bilinmiyor";
+  const daily=(d.daily_views||[]).map(x=>({day:String(x.local_day||x.day||""),visitors:Number(x.visitors||0)}));
+  const sorted=daily.map(x=>x.visitors).sort((a,b)=>a-b);const median=sorted.length?sorted[Math.floor(sorted.length/2)]:0;
+  const peak=daily.reduce((best,x)=>x.visitors>best.visitors?x:best,{day:"",visitors:0});
+  const anomaly=peak.visitors>=50&&median>0&&peak.visitors>=median*5?" · Uyarı: "+peak.day+" tarihinde olağandışı artış var; mevcut kayıtlar bunun gerçek okur mu otomatik trafik mi olduğunu ayırt edemiyor.":"";
+  say("Otomatik güncellendi: "+new Date().toLocaleTimeString("tr-TR")+" · Ölçüm başlangıcı: "+startLabel+". Seçilen dönemden önceki günler grafikte sıfır gösterilmez."+anomaly);
  }catch(error){say("Analiz verileri alınamadı: "+error.message,true);}
  finally{loading=false;$("refresh").disabled=false;}
 }
