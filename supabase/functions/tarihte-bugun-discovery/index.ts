@@ -1118,7 +1118,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         const key = Number.isFinite(year) ? year + "|" + title : title;
         if (!uniqueEvents.has(key)) uniqueEvents.set(key,event);
       }
-      const items = [...uniqueEvents.values()].slice(0, 75);
+      const items = [...uniqueEvents.values()].slice(0, 90);
       const births = Array.isArray(birthsFeed.births) ? birthsFeed.births.slice(0, 25) : [];
       const deaths = Array.isArray(deathsFeed.deaths) ? deathsFeed.deaths.slice(0, 25) : [];
       found = items.length;
