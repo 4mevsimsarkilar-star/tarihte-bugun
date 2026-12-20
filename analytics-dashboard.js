@@ -179,39 +179,33 @@ async function loadLiveStream(){
 }
 
 
-let gscAccessToken=null;
 let gscSites=[];
 let latestGscData=null;
-let gscTokenClient=null;
-const GSC_SCOPE="https://www.googleapis.com/auth/webmasters.readonly";
-const GSC_CLIENT_STORAGE="tb_gsc_oauth_client_id";
+let gscConnected=false;
+const GSC_PROPERTIES_STORAGE="tb_gsc_selected_properties";
+const GSC_FUNCTION_URL="https://milxvgtcxyfeowhfhvej.supabase.co/functions/v1/google-search-console";
+const GSC_PUBLISHABLE_KEY="sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG";
 function gscSay(message,isError=false){
  const el=$("gsc-connection-state");
  if(el)el.textContent=message;
  const note=$("gsc-connection-note");
- if(note&&isError)note.textContent="Ayrıntı: "+message;
+ if(note&&isError)note.textContent=message;
 }
-function loadGoogleIdentity(){
- if(window.google?.accounts?.oauth2)return Promise.resolve();
- return new Promise((resolve,reject)=>{
-  let script=document.querySelector("script[data-google-identity]");
-  if(script){
-   script.addEventListener("load",resolve,{once:true});
-   script.addEventListener("error",()=>reject(new Error("Google izin penceresi yüklenemedi.")),{once:true});
-   return;
-  }
-  script=document.createElement("script");
-  script.src="https://accounts.google.com/gsi/client";
-  script.async=true;script.defer=true;script.dataset.googleIdentity="1";
-  script.onload=resolve;
-  script.onerror=()=>reject(new Error("Google izin penceresi yüklenemedi."));
-  document.head.append(script);
+async function gscApi(action,payload={}){
+ const {data:{session},error:sessionError}=await supabase.auth.getSession();
+ if(sessionError||!session?.access_token)throw new Error("Yönetici oturumu sona erdi. Yeniden giriş yapın.");
+ const response=await fetch(GSC_FUNCTION_URL,{
+  method:"POST",
+  headers:{
+   "Content-Type":"application/json",
+   apikey:GSC_PUBLISHABLE_KEY,
+   Authorization:"Bearer "+session.access_token
+  },
+  body:JSON.stringify({action,...payload})
  });
-}
-function gscGetClientId(){
- const value=String($("gsc-client-id")?.value||"").trim();
- if(value)localStorage.setItem(GSC_CLIENT_STORAGE,value);
- return value||localStorage.getItem(GSC_CLIENT_STORAGE)||"";
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"Google Search Console bağlantısı kurulamadı ("+response.status+").");
+ return data;
 }
 function gscDatePacific(date){
  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
@@ -226,22 +220,17 @@ function gscPeriod(){
  const start=new Date(end);start.setUTCDate(start.getUTCDate()-days+1);
  return {startDate:start.toISOString().slice(0,10),endDate:end.toISOString().slice(0,10),days};
 }
-async function gscApi(path,method="GET",body=null){
- if(!gscAccessToken)throw new Error("Google oturumu sona erdi. Yeniden bağlanın.");
- const response=await fetch("https://www.googleapis.com/webmasters/v3/"+path,{
-  method,
-  headers:{Authorization:"Bearer "+gscAccessToken,...(body?{"Content-Type":"application/json"}:{})},
-  ...(body?{body:JSON.stringify(body)}:{})
- });
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.error?.message||("Google Search Console hata kodu: "+response.status));
- return data;
-}
 function gscMatchesSite(siteUrl){
  return siteUrl==="sc-domain:tarihtebugun.online"||
   siteUrl==="https://tarihtebugun.online/"||
   siteUrl==="https://www.tarihtebugun.online/"||
   siteUrl==="https://4mevsimsarkilar-star.github.io/tarihte-bugun/";
+}
+function gscSelectedProperties(){
+ return [...$("gsc-properties").querySelectorAll("input:checked")].map(x=>x.value);
+}
+function saveGscSelectedProperties(){
+ localStorage.setItem(GSC_PROPERTIES_STORAGE,JSON.stringify(gscSelectedProperties()));
 }
 function renderGscSites(){
  const host=$("gsc-properties");host.replaceChildren();
@@ -249,61 +238,37 @@ function renderGscSites(){
  if(!relevant.length){
   gscSay("Google hesabında Tarihte Bugün için Search Console mülkü bulunamadı.",true);
   $("gsc-properties-wrap").hidden=true;
-  $("gsc-connection-note").textContent="Search Console'da tarihtebugun.online alan adı mülküne veya GitHub Pages adresine bu Google hesabına tam erişim ekleyin.";
   return;
  }
+ let saved=[];
+ try{saved=JSON.parse(localStorage.getItem(GSC_PROPERTIES_STORAGE)||"[]");if(!Array.isArray(saved))saved=[];}catch{saved=[];}
  const preferred=relevant.filter(x=>x.siteUrl==="sc-domain:tarihtebugun.online"||x.siteUrl==="https://4mevsimsarkilar-star.github.io/tarihte-bugun/");
+ const useSaved=saved.some(value=>relevant.some(site=>site.siteUrl===value));
  relevant.forEach(site=>{
   const label=document.createElement("label");label.className="gsc-property-option";
   const input=document.createElement("input");input.type="checkbox";input.value=site.siteUrl;
-  input.checked=preferred.includes(site)||relevant.length===1;
+  input.checked=useSaved?saved.includes(site.siteUrl):(preferred.includes(site)||relevant.length===1);
   const name=document.createElement("span");name.textContent=site.siteUrl+" · "+(site.permissionLevel||"erişim var");
-  input.addEventListener("change",()=>{$("gsc-load-report").disabled=!host.querySelector("input:checked");});
+  input.addEventListener("change",()=>{$("gsc-load-report").disabled=!host.querySelector("input:checked");saveGscSelectedProperties();});
   label.append(input,name);host.append(label);
  });
  $("gsc-properties-wrap").hidden=false;
  $("gsc-load-report").disabled=!host.querySelector("input:checked");
- gscSay("Google hesabı bağlandı. Raporlanacak mülkleri seçin.");
+ saveGscSelectedProperties();
 }
 function connectGoogleSearchConsole(){
  const button=$("gsc-connect");
- const clientId=gscGetClientId();
- if(!clientId){
-  $("gsc-client-id").focus();
-  gscSay("Önce Google OAuth Client ID girip Kaydet düğmesine basın.",true);
-  return;
- }
- if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)){
-  gscSay("Google OAuth Client ID biçimi geçerli görünmüyor.",true);return;
- }
- if(!window.google?.accounts?.oauth2){
-  gscSay("Google izin penceresi hazırlanıyor. Birkaç saniye sonra yeniden tıklayın.");
-  loadGoogleIdentity().catch(error=>gscSay(error.message||"Google izin penceresi yüklenemedi.",true));
-  return;
- }
- button.disabled=true;button.textContent="Google onayı bekleniyor…";
- try{
-  gscTokenClient=window.google.accounts.oauth2.initTokenClient({
-   client_id:clientId,
-   scope:GSC_SCOPE,
-   include_granted_scopes:true,
-   callback:async response=>{
-    try{
-     if(response.error)throw new Error(response.error_description||response.error);
-     gscAccessToken=response.access_token;
-     gscSay("Google hesabı doğrulandı; Search Console mülkleri alınıyor…");
-     const data=await gscApi("sites");
-     gscSites=data.siteEntry||[];
-     renderGscSites();
-    }catch(error){gscSay(error.message||"Google Search Console mülkleri alınamadı.",true);}
-    finally{button.disabled=false;button.textContent="Google hesabını bağla / yenile";}
-   }
-  });
-  gscTokenClient.requestAccessToken({prompt:""});
- }catch(error){
+ button.disabled=true;button.textContent="Google bağlantısı açılıyor…";
+ gscSay("Google hesabı kalıcı olarak bağlanmak üzere açılıyor…");
+ gscApi("start").then(data=>{
+  if(!data.authorizationUrl)throw new Error("Google yetkilendirme adresi oluşturulamadı.");
+  location.assign(data.authorizationUrl);
+ }).catch(error=>{
   gscSay(error.message||"Google bağlantısı başlatılamadı.",true);
-  button.disabled=false;button.textContent="Google hesabını bağla / yenile";
- }
+  $("gsc-setup").hidden=false;
+  $("gsc-setup").open=true;
+  button.disabled=false;button.textContent="Google hesabını kalıcı bağla";
+ });
 }
 function mergeGscRows(responses){
  const map=new Map();
@@ -325,6 +290,7 @@ function mergeGscRows(responses){
   position:row.impressions?row.weightedPosition/row.impressions:0
  }));
 }
+
 function renderGscTable(id,rows,firstTitle){
  const host=$(id);host.replaceChildren();
  if(!rows.length){empty(host,"Bu tarih aralığında Google arama verisi bulunamadı.");return;}
@@ -344,24 +310,14 @@ function renderGscTable(id,rows,firstTitle){
  table.append(body);wrap.append(table);host.append(wrap);
 }
 async function loadSearchConsoleReport(){
- if(!gscAccessToken){gscSay("Önce Google hesabını bağlayın.",true);return;}
- const properties=[...$("gsc-properties").querySelectorAll("input:checked")].map(x=>x.value);
- if(!properties.length){gscSay("En az bir Search Console mülkü seçin.",true);return;}
+ if(!gscConnected){gscSay("Google Search Console henüz kalıcı olarak bağlanmadı.");return;}
+ const properties=gscSelectedProperties();
+ if(!properties.length){gscSay("En az bir Search Console mülkü seçin.",true);$("gsc-properties-wrap").open=true;return;}
  const button=$("gsc-load-report");button.disabled=true;button.textContent="Google verileri alınıyor…";
  const {startDate,endDate,days}=gscPeriod();
  try{
-  const requests=properties.map(async siteUrl=>{
-   const encoded=encodeURIComponent(siteUrl);
-   const common={startDate,endDate,dataState:"final",rowLimit:250};
-   const [summary,queries,pages,daily]=await Promise.all([
-    gscApi("sites/"+encoded+"/searchAnalytics/query","POST",common),
-    gscApi("sites/"+encoded+"/searchAnalytics/query","POST",{...common,dimensions:["query"]}),
-    gscApi("sites/"+encoded+"/searchAnalytics/query","POST",{...common,dimensions:["page"]}),
-    gscApi("sites/"+encoded+"/searchAnalytics/query","POST",{...common,dimensions:["date"]})
-   ]);
-   return {summary,queries,pages,daily};
-  });
-  const all=await Promise.all(requests);
+  const result=await gscApi("report",{properties,startDate,endDate});
+  const all=result.reports||[];
   const summary=mergeGscRows(all.map(x=>x.summary));
   const total=summary[0]||{clicks:0,impressions:0,ctr:0,position:0};
   const queryRows=mergeGscRows(all.map(x=>x.queries)).sort((a,b)=>b.clicks-a.clicks);
@@ -373,45 +329,61 @@ async function loadSearchConsoleReport(){
   $("gsc-impressions").textContent=hasSearchData?fmt(total.impressions):"—";
   $("gsc-ctr").textContent=hasSearchData?(total.ctr*100).toLocaleString("tr-TR",{maximumFractionDigits:2})+"%":"—";
   $("gsc-position").textContent=hasSearchData?total.position.toLocaleString("tr-TR",{maximumFractionDigits:1}):"—";
-  $("gsc-period-note").textContent=startDate+" – "+endDate+" · "+properties.length+" mülk birleştirildi. Google verilerindeki son 3 günlük gecikme nedeniyle rapora dahil edilmedi.";
+  $("gsc-period-note").textContent=startDate+" – "+endDate+" · "+properties.length+" mülk. Son 3 gün Google veri gecikmesi nedeniyle hariç.";
   renderGscTable("gsc-queries",queryRows,"Arama sorgusu");
   renderGscTable("gsc-pages",pageRows,"Sayfa");
   renderBars($("gsc-daily"),dailyRows.map(row=>({date:row.keys[0],clicks:row.clicks})),"date","clicks");
   $("gsc-report").hidden=false;
   if(!hasSearchData){
-   gscSay("Google bağlantısı başarılı; ancak seçilen tarih aralığında Search Console henüz raporlanabilir veri döndürmedi.");
-   $("gsc-connection-note").textContent="Google hesabı bu oturumda doğrulandı. Google mülkleri listelendi; ancak seçilen dönem için Google henüz rapor satırı vermedi. Sayısal değerler veri gelene kadar gösterilmez.";
+   gscSay("Google bağlantısı hazır. Seçilen dönemde henüz rapor verisi yok.");
+   $("gsc-connection-note").textContent="Bağlantı kalıcıdır. Google veri üretmeye başladığında raporlar burada kendiliğinden görünür.";
   }else{
-   gscSay("Search Console verileri Google'dan başarıyla alındı.");
-   $("gsc-connection-note").textContent="Search Console verileri Google'dan alındı; aşağıdaki rapor seçtiğiniz mülklerin toplamını gösterir.";
+   gscSay("Google arama raporları güncellendi.");
+   $("gsc-connection-note").textContent="Google Search Console bağlantısı kalıcı olarak kayıtlı.";
   }
  }catch(error){
   gscSay(error.message||"Search Console verileri alınamadı.",true);
+  if(/yeniden kurun|kalıcı olarak bağlanmadı|refresh token/i.test(error.message||"")){
+   gscConnected=false;$("gsc-connect").hidden=false;$("gsc-setup").hidden=false;
+  }
  }finally{
-  button.disabled=!gscAccessToken;button.textContent="Seçilen mülklerin verilerini getir";
+  button.disabled=false;button.textContent="Raporu yenile";
  }
 }
-function initSearchConsole(){
- loadGoogleIdentity().catch(()=>{});
- const clientInput=$("gsc-client-id");
- const saved=localStorage.getItem(GSC_CLIENT_STORAGE)||"";
- if(saved){
-  clientInput.value=saved;
-  gscSay("Google erişim oturumu bu sayfada henüz açılmadı.");
-  $("gsc-connection-note").textContent="OAuth Client ID kayıtlı. Güvenlik nedeniyle Google erişim anahtarı sayfa yenilendiğinde saklanmaz; Search Console raporunu görüntülemek veya yenilemek için Google hesabını yeniden bağlayın.";
- }else{
-  gscSay("Google hesabı bu tarayıcıda henüz bağlanmadı.");
- }
- $("gsc-save-client").addEventListener("click",()=>{
-  const value=clientInput.value.trim();
-  if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(value)){gscSay("Geçerli bir Google OAuth Client ID girin.",true);return;}
-  localStorage.setItem(GSC_CLIENT_STORAGE,value);
-  gscSay("OAuth Client ID bu yönetici tarayıcısına kaydedildi. Şimdi Google hesabını bağlayın.");
- });
- $("gsc-connect").addEventListener("click",connectGoogleSearchConsole);
+async function initSearchConsole(){
+ const button=$("gsc-connect");
+ button.hidden=false;button.textContent="Google hesabını kalıcı bağla";
+ button.addEventListener("click",connectGoogleSearchConsole);
  $("gsc-load-report").addEventListener("click",loadSearchConsoleReport);
+ const params=new URLSearchParams(location.search);
+ const callbackError=params.get("gsc_error");
+ if(params.has("gsc_connected")||callbackError){
+  history.replaceState({},document.title,location.pathname+location.hash);
+  if(callbackError)gscSay("Google bağlantısı tamamlanamadı: "+callbackError,true);
+ }
+ gscSay("Kalıcı Google bağlantısı kontrol ediliyor…");
+ try{
+  const result=await gscApi("status");
+  if(!result.connected){
+   gscConnected=false;
+   gscSay("Google Search Console bağlantısı henüz kurulmadı.");
+   $("gsc-setup").hidden=false;
+   button.hidden=false;
+   return;
+  }
+  gscConnected=true;gscSites=result.sites||[];
+  $("gsc-setup").hidden=true;
+  button.hidden=true;
+  renderGscSites();
+  await loadSearchConsoleReport();
+ }catch(error){
+  gscConnected=false;
+  gscSay("Google bağlantısı için tek seferlik sunucu ayarı gerekiyor.",true);
+  $("gsc-connection-note").textContent=error.message||"Bağlantı durumu denetlenemedi.";
+  $("gsc-setup").hidden=false;
+  button.hidden=false;
+ }
 }
-
 async function load(){
  if(loading)return;loading=true;$("refresh").disabled=true;
  const days=Number(period.value)||30;
@@ -468,8 +440,7 @@ $("customer-report").addEventListener("click",event=>{
  const url=new URL("customer-report.html",location.href);url.hash=encoded;const opened=window.open(url.toString(),"_blank");
  if(!opened){say("Yeni sekme engellendi; rapor bu sekmede açılıyor.");location.assign(url.toString());}
 });
-period.addEventListener("change",()=>{load();if(gscAccessToken&&latestGscData)loadSearchConsoleReport();});
+period.addEventListener("change",()=>{load();if(gscConnected)loadSearchConsoleReport();});
 $("logout").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("admin-login.html");});
 ensureInfoButtons();
-initSearchConsole();
-if(await guard()){await load();await loadLiveStream();setInterval(load,10000);setInterval(loadLiveStream,10000);}
+if(await guard()){initSearchConsole();await load();await loadLiveStream();setInterval(load,10000);setInterval(loadLiveStream,10000);}
