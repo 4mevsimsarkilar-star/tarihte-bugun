@@ -95,7 +95,9 @@
 .gsc-connect-row small[data-error="true"]{color:#9b3328}
 .gsc-connect-row small{display:none}
 .gsc-connect-row button,.gsc-client-row button,.gsc-properties-wrap>button{padding:9px 13px;border:1px solid #783d2e;background:#783d2e;color:#fff4df;font:600 12px "Source Serif 4";cursor:pointer}
-.gsc-header-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.gsc-header-buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gsc-console-link{display:inline-block;padding:9px 13px;border:1px solid #783d2e;background:#f8f1e3;color:#783d2e;text-decoration:none;font:600 12px "Source Serif 4";text-align:center}
+.gsc-console-link:hover{background:#e5d8bd}
 .gsc-header-buttons button[hidden]{display:none}
 .gsc-connect-row button:disabled,.gsc-client-row button:disabled,.gsc-properties-wrap>button:disabled{opacity:.55;cursor:not-allowed}
 .gsc-setup{margin-top:13px;padding:12px;background:#f8f1e3;border:1px solid #d4c5a5}
@@ -188,7 +190,7 @@
 <p class="gsc-lead">Google arama trafiği ve performansı.</p>
 <div class="gsc-connect-row">
   <div><strong id="gsc-connection-state">Google bağlantısı kontrol ediliyor…</strong><small id="gsc-connection-note" hidden></small></div>
-  <div class="gsc-header-buttons"><button id="gsc-connect" type="button">Google hesabını kalıcı bağla</button><button id="gsc-refresh" type="button" hidden>Raporu yenile</button></div>
+  <div class="gsc-header-buttons"><a class="gsc-console-link" href="https://search.google.com/search-console/about" target="_blank" rel="noopener noreferrer">Google Search Console'da ayrıntılı analiz</a><button id="gsc-connect" type="button">Google hesabını kalıcı bağla</button><button id="gsc-refresh" type="button" hidden>Raporu yenile</button></div>
 </div>
 <details class="gsc-setup" id="gsc-setup">
   <summary>Bağlantı bilgisi</summary>
