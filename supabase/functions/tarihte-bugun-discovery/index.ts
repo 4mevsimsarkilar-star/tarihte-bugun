@@ -531,44 +531,51 @@ Deno.serve(async (req: Request) => {
       if (stats.queries >= queryLimit) return [];
       const normalize = (value: string) => archiveNormalize(value);
       const terms = [...new Set(normalize(text).split(" ")
-        .filter((word) => word.length >= 4 && !/^\d+$/.test(word) &&
+        .filter((word) => word.length >= 4 && !/^\\d+$/.test(word) &&
           !["tarih","tarihi","yilinda","oldu","olan","icin","bir","the","and","from","with"].includes(word)))].slice(0, 5);
       if (terms.length < 2) return [];
       const siteQuery = domains.map((domain) => "site:" + domain).join(" OR ");
       const query = siteQuery + " " + terms.join(" ") + " " + eventYear;
-      const endpoint = "https://www.google.com/search?gbv=1&num=10&q=" + encodeURIComponent(query);
       stats.queries++;
-      try {
-        const response = await fetch(endpoint, {
-          headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)"},
-          signal: AbortSignal.timeout(4500),
-        });
-        if (!response.ok) { stats.failures++; return []; }
-        const html = await response.text();
-        const decode = (value: string) => value.replace(/<[^>]*>/g," ")
-          .replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
-          .replace(/&lt;/g,"<").replace(/&gt;/g,">")
-          .replace(/&#(\d+);/g,(_m,n)=>String.fromCodePoint(Number(n)))
-          .replace(/&#x([0-9a-f]+);/gi,(_m,n)=>String.fromCodePoint(parseInt(n,16)))
-          .replace(/\s+/g," ").trim();
-        const anchors = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
+
+      const decode = (value: string) => value.replace(/<[^>]*>/g," ")
+        .replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
+        .replace(/&lt;/g,"<").replace(/&gt;/g,">")
+        .replace(/&#(\\d+);/g,(_m,n)=>String.fromCodePoint(Number(n)))
+        .replace(/&#x([0-9a-f]+);/gi,(_m,n)=>String.fromCodePoint(parseInt(n,16)))
+        .replace(/\\s+/g," ").trim();
+
+      const parseResults = (html: string, engine: "google" | "duckduckgo") => {
+        const anchors = html.match(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi) || [];
         const seen = new Set<string>();
-        const results:any[] = [];
+        const results: any[] = [];
         for (const anchor of anchors) {
-          if (!/<h3\b/i.test(anchor)) continue;
-          const href = /href="([^"]+)"/i.exec(anchor)?.[1];
-          const rawTitle = /<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(anchor)?.[1];
+          const isGoogleResult = engine === "google" && /<h3\\b/i.test(anchor);
+          const isDuckResult = engine === "duckduckgo" && /class=["'][^"']*result__a[^"']*["']/i.test(anchor);
+          if (!isGoogleResult && !isDuckResult) continue;
+          const href = /href=["']([^"']+)["']/i.exec(anchor)?.[1];
+          const rawTitle = engine === "google"
+            ? /<h3\\b[^>]*>([\\s\\S]*?)<\\/h3>/i.exec(anchor)?.[1]
+            : anchor.replace(/^<a\\b[^>]*>/i,"").replace(/<\\/a>$/i,"");
           if (!href || !rawTitle) continue;
           let target = decode(href);
           try {
-            if (target.startsWith("/url?")) {
+            if (engine === "google" && target.startsWith("/url?")) {
               const wrapped = new URL("https://www.google.com" + target);
               target = wrapped.searchParams.get("q") || wrapped.searchParams.get("url") || "";
+            } else if (engine === "duckduckgo" && target.startsWith("//")) {
+              const wrapped = new URL("https:" + target);
+              if (wrapped.hostname.endsWith("duckduckgo.com")) {
+                target = wrapped.searchParams.get("uddg") || wrapped.searchParams.get("u") || "";
+              }
+            } else if (engine === "duckduckgo" && target.startsWith("/l/?")) {
+              const wrapped = new URL("https://html.duckduckgo.com" + target);
+              target = wrapped.searchParams.get("uddg") || "";
             }
             const parsed = new URL(target);
             if (parsed.protocol !== "https:" || !domains.some(domain => parsed.hostname.toLowerCase() === domain || parsed.hostname.toLowerCase().endsWith("." + domain))) continue;
             parsed.hash = "";
-            if (parsed.pathname === "/" || /\/(arama|search|login|giris|uyelik)(\/|$)/i.test(parsed.pathname)) continue;
+            if (parsed.pathname === "/" || /\\/(arama|search|login|giris|uyelik)(\\/|$)/i.test(parsed.pathname)) continue;
             target = parsed.toString();
           } catch { continue; }
           if (seen.has(target)) continue;
@@ -577,7 +584,7 @@ Deno.serve(async (req: Request) => {
           const titleMatches = terms.filter(term => normalizedTitle.split(" ").includes(term));
           if (titleMatches.length < 2 && !(titleMatches.length === 1 && titleMatches[0].length >= 9)) continue;
           seen.add(target);
-          const host = canonicalHost(parsed.hostname);
+          const host = canonicalHost(new URL(target).hostname);
           const matchedProvider = providerForHost(host);
           if (key === "provider_pool") sourcePoolDomainsUsed.add(host);
           results.push({
@@ -585,17 +592,53 @@ Deno.serve(async (req: Request) => {
             title,
             url: target,
             notes: [
-              "Kaynak havuzunda öncelik verilen sağlayıcının kendi alan adındaki doğrudan sayfa bağlantısı, alan adıyla sınırlandırılmış indeks aramasında bulundu.",
+              "Kaynak havuzunda öncelik verilen sağlayıcının kendi alan adındaki doğrudan sayfa bağlantısı, " + (engine === "google" ? "Google" : "DuckDuckGo") + " alan adıyla sınırlandırılmış aramasında bulundu.",
               "Arama konusu: " + text + " (" + eventYear + ").",
               "Bu sonuç otomatik indeks eşleşmesidir; sayfanın tam içeriği ve olayla ilişkisi editör tarafından ayrıca incelenmelidir.",
               "Genel arama/katalog ana sayfası değil, doğrudan sonuç sayfası bağlantısıdır."
-            ].join("\n")
+            ].join("\\n")
           });
           if (results.length >= (key === "provider_pool" ? 6 : 3)) break;
         }
-        stats.records += results.length;
         return results;
-      } catch (_) { stats.failures++; return []; }
+      };
+
+      try {
+        const endpoint = "https://www.google.com/search?gbv=1&num=10&q=" + encodeURIComponent(query);
+        const response = await fetch(endpoint, {
+          headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)"},
+          signal: AbortSignal.timeout(4500),
+        });
+        if (response.ok) {
+          const results = parseResults(await response.text(), "google");
+          if (results.length) {
+            stats.records += results.length;
+            return results;
+          }
+        } else {
+          stats.failures++;
+        }
+      } catch (_) {
+        stats.failures++;
+      }
+
+      // Google index pages can be rate-limited from serverless regions; use a second independent public index.
+      try {
+        const endpoint = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
+        const response = await fetch(endpoint, {
+          headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)"},
+          signal: AbortSignal.timeout(4500),
+        });
+        if (response.ok) {
+          const results = parseResults(await response.text(), "duckduckgo");
+          stats.records += results.length;
+          return results;
+        }
+        stats.failures++;
+      } catch (_) {
+        stats.failures++;
+      }
+      return [];
     }
 
     async function searchTdvEncyclopedia(text: string, eventYear: number) {
@@ -903,7 +946,7 @@ Deno.serve(async (req: Request) => {
           const candidatePageTitle = Array.isArray(candidate.pages)
             ? String(candidate.pages[0]?.title || "").replaceAll("_", " ").trim()
             : "";
-          const searchText = candidatePageTitle || candidateText;
+          const searchText = candidatePageTitle ? candidatePageTitle + " " + candidateText : candidateText;
           const domains = getProviderDomains(isTurkishHistoryText(candidateText));
           if (!domains.length) continue;
           providerSearchResults[itemIndex] = await searchOfficialInstitutionIndex(
