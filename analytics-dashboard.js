@@ -263,7 +263,7 @@ function renderGscSites(){
  $("gsc-load-report").disabled=!host.querySelector("input:checked");
  gscSay("Google hesabı bağlandı. Raporlanacak mülkleri seçin.");
 }
-async function connectGoogleSearchConsole(){
+function connectGoogleSearchConsole(){
  const button=$("gsc-connect");
  const clientId=gscGetClientId();
  if(!clientId){
@@ -271,12 +271,16 @@ async function connectGoogleSearchConsole(){
   gscSay("Önce Google OAuth Client ID girip Kaydet düğmesine basın.",true);
   return;
  }
- if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)){
+ if(!/^[\\w-]+\\.apps\\.googleusercontent\\.com$/.test(clientId)){
   gscSay("Google OAuth Client ID biçimi geçerli görünmüyor.",true);return;
  }
- button.disabled=true;button.textContent="Google açılıyor…";
+ if(!window.google?.accounts?.oauth2){
+  gscSay("Google izin penceresi hazırlanıyor. Birkaç saniye sonra yeniden tıklayın.");
+  loadGoogleIdentity().catch(error=>gscSay(error.message||"Google izin penceresi yüklenemedi.",true));
+  return;
+ }
+ button.disabled=true;button.textContent="Google onayı bekleniyor…";
  try{
-  await loadGoogleIdentity();
   gscTokenClient=window.google.accounts.oauth2.initTokenClient({
    client_id:clientId,
    scope:GSC_SCOPE,
@@ -379,6 +383,7 @@ async function loadSearchConsoleReport(){
  }
 }
 function initSearchConsole(){
+ loadGoogleIdentity().catch(()=>{});
  const clientInput=$("gsc-client-id");
  const saved=localStorage.getItem(GSC_CLIENT_STORAGE)||"";
  if(saved)clientInput.value=saved;
