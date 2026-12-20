@@ -553,7 +553,7 @@ async function loadPublishedDate(dateValue){
     if(issueResult.error)console.warn("Sayı bilgisi yüklenemedi:",issueResult.error);
     const issue=issueResult.data||null;
     const [eventResult,peopleResult,archiveResult,readerResult,memberVisualResult,editorialResult,periodHistoryResult,dailyContentResult,specialDayResult]=await Promise.all([
-      db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).eq("is_published",true).order("created_at",{ascending:true}),
+      db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,source_count,independent_source_count,quality_score,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).eq("is_published",true).order("quality_score",{ascending:false}).order("created_at",{ascending:true}),
       db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name"),
       issue ? db.from("archive_items").select("id,event_id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null}),
       db.from("reader_submissions").select("id,nickname,title,body,category,created_at,user_id").eq("status","approved").order("created_at",{ascending:false}),
