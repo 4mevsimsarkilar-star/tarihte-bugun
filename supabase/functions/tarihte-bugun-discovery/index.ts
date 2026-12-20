@@ -553,22 +553,22 @@ Deno.serve(async (req: Request) => {
       const parseResults = (html: string, engine: "bing" | "duckduckgo" | "google") => {
         const candidates: Array<{href:string; rawTitle:string; context:string}> = [];
         if (engine === "bing") {
-          const blocks = html.match(/<li\\b[^>]*class=["'][^"']*\\bb_algo\\b[^"']*["'][^>]*>[\\s\\S]*?<\\/li>/gi) || [];
+          const blocks = html.match(/<li\b[^>]*class=["'][^"']*\bb_algo\b[^"']*["'][^>]*>[\s\S]*?<\/li>/gi) || [];
           for (const block of blocks) {
-            const h2 = /<h2\\b[^>]*>([\\s\\S]*?)<\\/h2>/i.exec(block)?.[1] || "";
-            const href = /<h2\\b[^>]*>[\\s\\S]*?<a\\b[^>]*href=["']([^"']+)["']/i.exec(block)?.[1] || "";
+            const h2 = /<h2\b[^>]*>([\s\S]*?)<\/h2>/i.exec(block)?.[1] || "";
+            const href = /<h2\b[^>]*>[\s\S]*?<a\b[^>]*href=["']([^"']+)["']/i.exec(block)?.[1] || "";
             if (href && h2) candidates.push({href,rawTitle:h2,context:block});
           }
         } else {
-          const anchors = html.match(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi) || [];
+          const anchors = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
           for (const anchor of anchors) {
             const isDuckResult = engine === "duckduckgo" && /class=["'][^"']*result__a[^"']*["']/i.test(anchor);
-            const isGoogleResult = engine === "google" && /<h3\\b/i.test(anchor);
+            const isGoogleResult = engine === "google" && /<h3\b/i.test(anchor);
             if (!isDuckResult && !isGoogleResult) continue;
             const href = /href=["']([^"']+)["']/i.exec(anchor)?.[1] || "";
             const rawTitle = engine === "google"
-              ? /<h3\\b[^>]*>([\\s\\S]*?)<\\/h3>/i.exec(anchor)?.[1] || ""
-              : anchor.replace(/^<a\\b[^>]*>/i,"").replace(/<\\/a>$/i,"");
+              ? /<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(anchor)?.[1] || ""
+              : anchor.replace(/^<a\b[^>]*>/i,"").replace(/<\/a>$/i,"");
             if (href && rawTitle) candidates.push({href,rawTitle,context:anchor});
           }
         }
@@ -598,7 +598,7 @@ Deno.serve(async (req: Request) => {
             const parsed = new URL(target);
             if (parsed.protocol !== "https:" || !domains.some(domain => parsed.hostname.toLowerCase() === domain || parsed.hostname.toLowerCase().endsWith("." + domain))) continue;
             parsed.hash = "";
-            if (parsed.pathname === "/" || /\\/(arama|search|login|giris|uyelik)(\\/|$)/i.test(parsed.pathname)) continue;
+            if (parsed.pathname === "/" || /\/(arama|search|login|giris|uyelik)(\/|$)/i.test(parsed.pathname)) continue;
             target = parsed.toString();
           } catch { continue; }
           if (seen.has(target)) continue;
@@ -622,7 +622,7 @@ Deno.serve(async (req: Request) => {
               "Arama sonucu bağlamında eşleşen terimler: " + titleMatches.join(", ") + ".",
               "Bu sonuç otomatik indeks eşleşmesidir; sayfanın tam içeriği ve olayla ilişkisi editör tarafından ayrıca incelenmelidir.",
               "Genel arama/katalog ana sayfası değil, doğrudan sonuç sayfası bağlantısıdır."
-            ].join("\\n")
+            ].join("\n")
           });
           if (results.length >= (key === "provider_pool" ? 6 : 3)) break;
         }
