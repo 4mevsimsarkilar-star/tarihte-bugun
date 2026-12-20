@@ -82,7 +82,7 @@ function renderTopPages(items){
   return '<div class="analytics-bar-row analytics-page-row"><span title="'+pathSafe+'">'+safe+'</span><div class="analytics-bar-track"><div class="analytics-bar-fill" style="width:'+Math.max(0,Math.min(100,item.views/max*100))+'%"></div></div><strong>'+fmt(item.views)+'</strong><small>'+fmt(item.visitors)+' tekil ziyaretçi</small></div>';
  }).join("");
 }
-function renderChart(rows,days,trackingStart=null){
+function renderChart(rows,days,trackingStart=null,monthlyRows=[]){
  const svg=$("trend-chart"),title=$("trend-title");
  const map=new Map((rows||[]).map(row=>[String(row.local_day||row.day||""),Number(row.visitors||0)]));
  const today=new Date();today.setHours(12,0,0,0);
@@ -93,14 +93,12 @@ function renderChart(rows,days,trackingStart=null){
  }
  let buckets;
  if(days>90){
-  buckets=[];
-  const monthCursor=new Date(start);monthCursor.setDate(1);
-  while(monthCursor<=today){
-   const d=new Date(monthCursor);monthCursor.setMonth(monthCursor.getMonth()+1);
-   const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
-   const group=full.filter(x=>x.date.getFullYear()===d.getFullYear()&&x.date.getMonth()===d.getMonth());
-   if(group.length)buckets.push({key,label:d.toLocaleDateString("tr-TR",{month:"short"}),visitors:group.reduce((sum,x)=>sum+x.visitors,0),detail:d.toLocaleDateString("tr-TR",{month:"long",year:"numeric"})});
-  }
+  buckets=(monthlyRows||[]).map(row=>{
+   const key=String(row.local_month||"");
+   const [year,month]=key.split("-").map(Number);
+   const d=new Date(year,month-1,1,12);
+   return {key,label:d.toLocaleDateString("tr-TR",{month:"short"}),visitors:Number(row.visitors||0),detail:d.toLocaleDateString("tr-TR",{month:"long",year:"numeric"})};
+  }).filter(x=>Number.isFinite(x.visitors)&&x.key);
   title.textContent="Aylık tekil ziyaretçiler";
  }else{
   buckets=full.map(x=>({...x,label:days<=7?x.date.toLocaleDateString("tr-TR",{weekday:"short"}):x.date.toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"}),detail:x.date.toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}));
@@ -140,7 +138,7 @@ function set(id,value){const el=$(id);if(el)el.textContent=value;}
 
 async function loadLiveStream(){
  const chart=$("live-stream-chart"),updated=$("live-stream-updated");if(!chart)return;
- const now=new Date(),from=new Date(now.getTime()-60*60*1000),activeFrom=new Date(now.getTime()-2*60*1000);
+ const now=new Date(),from=new Date(now.getTime()-60*60*1000),activeFrom=new Date(now.getTime()-60*1000);
  try{
   const {data,error}=await supabase.from("site_analytics_events").select("visitor_id,page_path,event_type,created_at,site_host").gte("created_at",from.toISOString()).in("site_host",["4mevsimsarkilar-star.github.io","tarihtebugun.online","www.tarihtebugun.online"]).in("event_type",["pageview","heartbeat","engagement"]);
   if(error)throw error;
@@ -390,7 +388,13 @@ function initSearchConsole(){
  loadGoogleIdentity().catch(()=>{});
  const clientInput=$("gsc-client-id");
  const saved=localStorage.getItem(GSC_CLIENT_STORAGE)||"";
- if(saved)clientInput.value=saved;
+ if(saved){
+  clientInput.value=saved;
+  gscSay("Google erişim oturumu bu sayfada henüz açılmadı.");
+  $("gsc-connection-note").textContent="OAuth Client ID kayıtlı. Güvenlik nedeniyle Google erişim anahtarı sayfa yenilendiğinde saklanmaz; Search Console raporunu görüntülemek veya yenilemek için Google hesabını yeniden bağlayın.";
+ }else{
+  gscSay("Google hesabı bu tarayıcıda henüz bağlanmadı.");
+ }
  $("gsc-save-client").addEventListener("click",()=>{
   const value=clientInput.value.trim();
   if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(value)){gscSay("Geçerli bir Google OAuth Client ID girin.",true);return;}
@@ -416,7 +420,7 @@ async function load(){
   set("reading-time",Number(d.avg_reading_seconds||0).toLocaleString("tr-TR")+" sn");set("scroll-depth",Number(d.avg_scroll_percent||0).toLocaleString("tr-TR")+"%");
   set("growth-pageviews",d.growth_pageviews===null?"Önceki dönemde veri yok":(d.growth_pageviews>0?"+":"")+d.growth_pageviews+"%");
   set("growth-visitors",d.growth_visitors===null?"Önceki dönemde veri yok":(d.growth_visitors>0?"+":"")+d.growth_visitors+"%");
-  renderChart(d.daily_views||[],days,trackingStartedAt);
+  renderChart(d.daily_views||[],days,trackingStartedAt,d.monthly_visitors||[]);
   renderTopPages(d.top_pages||[]);
   renderBars($("sources"),d.top_sources||[],"source","visitors");
   renderBars($("devices"),d.devices||[],"device_type","visitors");
