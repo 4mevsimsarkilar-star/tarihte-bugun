@@ -36,12 +36,16 @@ function gregorianToJulianParts(date){
  return {day:d-Math.floor((153*e+2)/5)+1,month:e+3-12*Math.floor(e/10),year:c-4800+Math.floor(e/10)};
 }
 function rumiDateParts(date){
+ const selectedDate=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);
  const reformDate=new Date(1917,2,1,12);
- const base= new Date(date.getFullYear(),date.getMonth(),date.getDate(),12)<reformDate
+ const beforeReform=selectedDate<reformDate;
+ const base=beforeReform
   ? gregorianToJulianParts(date)
   : {day:date.getDate(),month:date.getMonth()+1,year:date.getFullYear()};
  const monthIndex=(base.month+9)%12;
- const year=base.year-(base.month>=3?584:585);
+ const year=beforeReform
+  ? base.year-(base.month>=3?584:585)
+  : base.year-584;
  return {day:base.day,month:rumiMonthNames[monthIndex],monthIndex,year,key:String(year)+"|"+monthIndex};
 }
 function calendarDateParts(date,type=selectedCalendarType){
