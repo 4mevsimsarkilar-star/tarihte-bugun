@@ -86,11 +86,11 @@
 #live-stream-chart .live-hit:focus{outline:none;fill:#fff8;stroke:#783d2e;stroke-width:2}
 #live-stream-chart .live-chart-tooltip{position:absolute;z-index:5;pointer-events:none;padding:7px 10px;background:#49382b;color:#fff8e9;border:1px solid #c6ad80;border-radius:4px;box-shadow:0 3px 10px #30231535;font:600 12px 'Source Serif 4';white-space:nowrap}
 
-.gsc-lead{margin:0 0 13px;color:#695a43;font:13px/1.5 "Source Serif 4",serif}
-.gsc-connect-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;background:#e5d8bd;border:1px solid #c3b18e}
+.gsc-lead{margin:0 0 9px;color:#695a43;font:13px/1.5 "Source Serif 4",serif}
+.gsc-connect-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 0;background:transparent;border:0;border-bottom:1px solid #c3b18e}
 .gsc-connect-row strong,.gsc-connect-row small{display:block}
-.gsc-connect-row strong{font:700 14px "Source Serif 4";color:#493b2a}
-.gsc-connect-row small{margin-top:4px;font:12px "Source Serif 4";color:#695a43}
+.gsc-connect-row strong{font:700 13px "Source Serif 4";color:#493b2a}
+.gsc-connect-row small{display:none}
 .gsc-connect-row button,.gsc-client-row button,.gsc-properties-wrap>button{padding:9px 13px;border:1px solid #783d2e;background:#783d2e;color:#fff4df;font:600 12px "Source Serif 4";cursor:pointer}
 .gsc-header-buttons{display:flex;gap:8px;flex-wrap:wrap}
 .gsc-header-buttons button[hidden]{display:none}
@@ -106,7 +106,7 @@
 .gsc-help li{margin:5px 0}
 .gsc-help a{color:#783d2e;text-decoration:underline}
 .gsc-help code{overflow-wrap:anywhere;font-size:11px}
-.gsc-properties-wrap{margin-top:13px;padding:12px;background:#f8f1e3;border:1px solid #d4c5a5}
+.gsc-properties-wrap{margin-top:9px;padding:7px 0;background:transparent;border:0;border-bottom:1px solid #d4c5a5}
 .gsc-properties{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .gsc-property-option{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #c3b18e;background:#fffaf0;font:12px "Source Serif 4";overflow-wrap:anywhere}
 .gsc-property-option input{accent-color:#783d2e}
@@ -128,8 +128,11 @@
 .gsc-setup ol{padding-left:20px;margin:9px 0 0}
 .gsc-setup li{margin:7px 0;font:12px/1.5 "Source Serif 4";color:#695a43}
 .gsc-setup code{overflow-wrap:anywhere;font-size:11px}
-.gsc-properties-wrap>summary{padding-bottom:8px}
-@media(max-width:650px){.gsc-results-grid{grid-template-columns:1fr}.gsc-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.gsc-connect-row{align-items:flex-start}.gsc-connect-row button{width:100%}}
+.gsc-properties-wrap>summary{padding:4px 0;color:#695a43;font-weight:600}
+.gsc-properties-wrap:not([open]) .gsc-properties{display:none}
+.gsc-empty-state{margin:8px 0 12px;padding:12px 14px;background:#e5d8bd;border-left:3px solid #b79a69;color:#695a43;font:13px/1.5 "Source Serif 4",serif}
+.gsc-results-grid[hidden],.gsc-daily[hidden],.gsc-empty-state[hidden]{display:none}
+@media(max-width:800px){.gsc-results-grid{grid-template-columns:1fr}.gsc-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.gsc-connect-row{align-items:center}.gsc-connect-row button{width:auto}}
 </style>
 </head>
 <body><div class="paper"><main class="analytics-wrap">
@@ -179,28 +182,18 @@
 <section class="analytics-panel"><h2>İndirilen dosyalar</h2><div id="downloads"></div></section>
 <section class="analytics-panel" id="search-console-panel">
 <h2>Google arama raporları</h2>
-<p class="gsc-lead">Google aramalarından gelen tıklama, gösterim ve arama sorguları.</p>
+<p class="gsc-lead">Google arama trafiği ve performansı.</p>
 <div class="gsc-connect-row">
-  <div><strong id="gsc-connection-state">Kalıcı Google bağlantısı kontrol ediliyor…</strong><small id="gsc-connection-note">Bağlantı kurulduğunda raporlar bu sayfa açıldığında otomatik yenilenir.</small></div>
+  <div><strong id="gsc-connection-state">Google bağlantısı kontrol ediliyor…</strong><small id="gsc-connection-note" hidden></small></div>
   <div class="gsc-header-buttons"><button id="gsc-connect" type="button">Google hesabını kalıcı bağla</button><button id="gsc-refresh" type="button" hidden>Raporu yenile</button></div>
 </div>
 <details class="gsc-setup" id="gsc-setup">
-  <summary>Bir defalık bağlantı ayarları</summary>
-  <p class="gsc-small">Bu ayarlar yalnızca ilk bağlantıda gerekir. Google izni bir kez verildikten sonra erişim anahtarı güvenli şekilde Supabase Vault'ta saklanır; her açılışta yeniden onay istenmez.</p>
-  <ol>
-    <li>Google Cloud Console'da OAuth istemci kimliğinizin <strong>Yetkili yönlendirme URI'leri</strong> bölümüne şu adresi ekleyin:
-      <code>https://milxvgtcxyfeowhfhvej.supabase.co/functions/v1/google-search-console/callback</code>
-    </li>
-    <li>Önceden açığa çıkan Client Secret yerine Google Cloud'da OAuth istemcisine yeni bir <strong>Add Secret</strong> oluşturun. Yeni değeri Supabase'in <a href="https://supabase.com/dashboard/project/milxvgtcxyfeowhfhvej/functions/secrets" target="_blank" rel="noopener noreferrer">Edge Functions → Secrets</a> bölümünde <code>GOOGLE_CLIENT_SECRET</code> adıyla kaydedin. Bu değeri bu sayfaya veya GitHub'a yazmayın. Yeni bağlantının çalıştığını doğruladıktan sonra eski açığa çıkmış secret'i devre dışı bırakın.</li>
-    <li>Google Auth Platform → Hedef Kitle bölümünde uygulama hâlâ <strong>Test</strong> durumundaysa yetki 7 gün sonra sona erebilir. Sürekli kullanım için yayın durumunu <strong>Üretimde</strong> yapın; Google bu izin için doğrulama isteyebilir.</li>
-    <li>Ardından <strong>Google hesabını kalıcı bağla</strong> düğmesine bir kez basıp Search Console okuma iznini onaylayın.</li>
-  </ol>
+  <summary>Bağlantı bilgisi</summary>
+  <p class="gsc-small">Google Search Console verilerini görüntülemek için yönetici hesabınızla Google bağlantısını kurun.</p>
 </details>
 <details id="gsc-properties-wrap" class="gsc-properties-wrap" hidden>
-  <summary>Raporlanacak Search Console mülkleri</summary>
-  <p class="gsc-small">Raporun hangi Search Console adreslerinden alınacağını seçin. Seçiminiz bu yönetici tarayıcısında hatırlanır.</p>
+  <summary id="gsc-properties-summary">Rapor mülkleri</summary>
   <div id="gsc-properties" class="gsc-properties"></div>
-  <button id="gsc-load-report" type="button" disabled>Raporu yenile</button>
 </details>
 <div id="gsc-report" hidden>
   <div class="gsc-summary">
@@ -210,11 +203,12 @@
     <div><small>Ortalama konum</small><strong id="gsc-position">—</strong></div>
   </div>
   <p id="gsc-period-note" class="gsc-small"></p>
-  <div class="gsc-results-grid">
+  <p id="gsc-empty-state" class="gsc-empty-state" hidden>Seçilen dönemde henüz Google arama verisi yok.</p>
+  <div class="gsc-results-grid" id="gsc-results-grid">
     <section><h3>En çok aranan sorgular</h3><div id="gsc-queries"></div></section>
     <section><h3>Google'dan en çok ziyaret alan sayfalar</h3><div id="gsc-pages"></div></section>
   </div>
-  <section class="gsc-daily"><h3>Günlük Google arama trafiği</h3><div id="gsc-daily"></div></section>
+  <section class="gsc-daily" id="gsc-daily-wrap"><h3>Günlük Google arama trafiği</h3><div id="gsc-daily"></div></section>
 </div>
 </section>
 <section class="analytics-panel"><h2>Ülke ve şehir dağılımı</h2><p>IP adresi kaydetmediğimiz için bu bilgiler şu anda toplanmıyor. Gizlilik ve veri işleme tercihi belirlenmeden konum takibi açılmayacak.</p></section>
