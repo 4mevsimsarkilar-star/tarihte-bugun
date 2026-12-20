@@ -852,31 +852,6 @@ async function loadPublishedDate(dateValue){
         }));
         if(ev.source_url)sourceItems.push({label:ev.source_name||"Kaynak kaydı",url:ev.source_url,note:""});
         const uniqueSources=[...new Map(sourceItems.map(item=>[item.url,item])).values()];
-        const qualityScore=Number(ev.quality_score||0);
-        const independentSources=Number(ev.independent_source_count||0);
-        const evidenceStatus=document.createElement("div");
-        const isMultiSource=qualityScore>=80&&independentSources>=2;
-        const isSingleSource=qualityScore>=48&&independentSources>=1;
-        evidenceStatus.className="event-evidence-status "+(isMultiSource?"is-strong":isSingleSource?"is-single":"is-pending");
-        const evidenceIcon=document.createElement("span");
-        evidenceIcon.className="event-evidence-icon";
-        evidenceIcon.setAttribute("aria-hidden","true");
-        evidenceIcon.textContent=isMultiSource?"✓":isSingleSource?"•":"!";
-        const evidenceCopy=document.createElement("span");
-        evidenceCopy.className="event-evidence-copy";
-        const evidenceLabel=document.createElement("strong");
-        evidenceLabel.textContent=isMultiSource
-          ?"BAĞIMSIZ KAYNAKLAR KARŞILAŞTIRILDI"
-          :isSingleSource
-            ?"DOĞRUDAN KAYNAK BULUNDU"
-            :uniqueSources.length
-              ?"KAYNAK BAĞLANTILARI VAR • DOĞRULAMA BEKLİYOR"
-              :"KAYNAK BAĞLANTISI BULUNAMADI • İNCELEME GEREKLİ";
-        const evidenceMeta=document.createElement("small");
-        evidenceMeta.textContent=uniqueSources.length+" gösterilebilir bağlantı · "+independentSources+" bağımsız doğrulama";
-        evidenceCopy.append(evidenceLabel,evidenceMeta);
-        evidenceStatus.append(evidenceIcon,evidenceCopy);
-        if(uniqueSources.length)card.append(evidenceStatus);
         if(uniqueSources.length){
           const sourcePanel=document.createElement("div");sourcePanel.className="event-sources";
           const sourceButton=document.createElement("button");sourceButton.type="button";sourceButton.className="event-sources-toggle";sourceButton.setAttribute("aria-expanded","false");
