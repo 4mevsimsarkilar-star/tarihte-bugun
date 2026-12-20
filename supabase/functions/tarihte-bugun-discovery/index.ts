@@ -315,7 +315,7 @@ Deno.serve(async (req: Request) => {
       const genericDescription = /arama bağlantısı|katalog araması|genel arama sayfası|search results page|discovery-only|yalnızca keşif/i.test(notes);
       if (searchPage || genericDescription) return 0;
       if (/otomatik indeks eşleşmesidir/.test(notes)) return 0;
-      if (/wikipedia sayfasındaki dış kaynak dipnotlarından bulundu/.test(notes) &&
+      if (/wikipedia .*dipnotlarından (?:bulundu|seçildi)/i.test(notes) &&
           (!/olay yılına ait tarih ifadesi de bulundu/.test(notes) || !/ayırt edici terimler eşleşti/.test(notes))) return 0;
       // Catalog records are useful discovery leads, but not event corroboration.
       const catalogRecord = /internet archive|open library|google books|sru katalog|katalog kaydı|catalog record/i.test(institution) ||
