@@ -192,9 +192,9 @@ function gscSay(message,isError=false){
 function gscConnectionStatus(connected,detail=""){
  const el=$("gsc-connection-state");
  if(el){
-  el.textContent=connected?"Google bağlantısı: Bağlı":"Google bağlantısı: Bağlı değil";
-  el.classList.toggle("gsc-status-connected",connected);
-  el.classList.toggle("gsc-status-disconnected",!connected);
+  el.textContent=connected===null?"Google bağlantısı kontrol ediliyor…":connected?"Google bağlantısı: Bağlı":"Google bağlantısı: Bağlı değil";
+  el.classList.toggle("gsc-status-connected",connected===true);
+  el.classList.toggle("gsc-status-disconnected",connected===false);
  }
  gscSay(detail);
 }
@@ -378,7 +378,7 @@ $("gsc-refresh").addEventListener("click",loadSearchConsoleReport);
   history.replaceState({},document.title,location.pathname+location.hash);
   if(callbackError)gscSay("Google bağlantısı tamamlanamadı: "+callbackError,true);
  }
- gscConnectionStatus(false,"Google bağlantısı kontrol ediliyor…");
+ gscConnectionStatus(null,"");
  try{
   const result=await gscApi("status");
   if(!result.connected){
