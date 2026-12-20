@@ -305,8 +305,13 @@ Deno.serve(async (req: Request) => {
         /\/(search|arama|catalog|catalogue|advancedsearch|searchresults|results|sru|query)(\/|$)/i.test(path) ||
         parsed.searchParams.has("q") || parsed.searchParams.has("query");
       const notes = String(src.notes || "").toLocaleLowerCase("tr-TR");
+      const institution = String(src.institution || "").toLocaleLowerCase("tr-TR");
       const genericDescription = /arama bağlantısı|katalog araması|genel arama sayfası|search results page|discovery-only|yalnızca keşif/i.test(notes);
       if (searchPage || genericDescription) return 0;
+      // Catalog records are useful discovery leads, but not event corroboration.
+      const catalogRecord = /internet archive|open library|google books|sru katalog|katalog kaydı|catalog record/i.test(institution) ||
+        /katalog kaydı|katalog üstverisi|katalog sonucu|advanced search api|search api|sru katalog sonucu/i.test(notes);
+      if (catalogRecord) return 25;
       const provider = providerForHost(host);
       const type = sourcePoolTypeOverrides[host] || provider?.provider_type || classifyProvider(host, String(src.institution || "")).type;
       if (type === "official" || type === "archive" || type === "library") return 65;
@@ -1009,7 +1014,6 @@ Deno.serve(async (req: Request) => {
             independent_source_count: independentCount,
             quality_score: qualityScore,
           };
-          if (publishable) evidenceUpdate.is_published = true;
           const { error: evidenceError } = await db.from("historical_events")
             .update(evidenceUpdate).eq("id", eventId);
           if (evidenceError) throw evidenceError;
@@ -1047,13 +1051,13 @@ Deno.serve(async (req: Request) => {
           ? Math.min(100, allBestSourceQuality + Math.min(3, Math.max(0, allIndependentCount - 1)) * 14 +
               (allIndependentCount >= 3 ? 6 : 0))
           : 0;
-        const finalQualityScore = Math.max(Number(existing?.quality_score || 0), allComputedQuality);
+        const finalQualityScore = allComputedQuality;
         const finalPublishable = alreadyPublished || finalQualityScore >= 48;
         const { error: evidenceUpdateError } = await db.from("historical_events").update({
           source_count: linkedSourceIds.length,
-          independent_source_count: Math.max(Number(existing?.independent_source_count || 0), allIndependentCount),
+          independent_source_count: allIndependentCount,
           quality_score: finalQualityScore,
-          ...(finalPublishable ? { is_published: true } : {}),
+          is_published: finalPublishable,
         }).eq("id", eventId);
         if (evidenceUpdateError) throw evidenceUpdateError;
 
