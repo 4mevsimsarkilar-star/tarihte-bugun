@@ -244,6 +244,9 @@
 .share-trigger{min-width:0;width:auto!important;height:auto!important;padding:5px 9px!important;font-size:11px!important;white-space:nowrap}
 .share-menu{position:absolute;z-index:1000;top:calc(100% + 5px);left:0;min-width:178px;display:flex;flex-direction:column;padding:5px;background:#f5ecd9;border:1px solid #a99570;box-shadow:0 5px 14px rgba(35,25,15,.2)}
 .share-menu[hidden]{display:none}
+.share-intro{margin:5px 7px 8px;padding:8px 9px;border-bottom:1px solid rgba(169,149,112,.55);color:#493b2a;font:600 12px/1.45 "Source Serif 4",Georgia,serif;max-width:290px}
+.share-menu-url{display:block;margin:0 7px 8px;padding:0 2px;color:#783d2e;font:600 11px/1.35 "Source Serif 4",Georgia,serif;overflow-wrap:anywhere;text-decoration:underline}
+
 .share-menu-item{display:block;width:100%;padding:8px 10px;border:0;border-bottom:1px solid rgba(169,149,112,.35);background:transparent;color:#29251f;text-align:left;text-decoration:none;font:600 12px "Source Serif 4";cursor:pointer}
 .share-menu-item:last-child{border-bottom:0}
 .share-menu-item:hover{background:#783d2e;color:#fff4df}
