@@ -683,17 +683,17 @@ Deno.serve(async (req: Request) => {
         const articleHtml = String(data?.parse?.text || "");
         if (!articleHtml) return [];
 
-        const referenceBlocks = articleHtml.match(/<li\\b[^>]*id=["']cite_note-[^"']+["'][^>]*>[\\s\\S]*?<\\/li>/gi) || [];
+        const referenceBlocks = articleHtml.match(/<li\b[^>]*id=["']cite_note-[^"']+["'][^>]*>[\s\S]*?<\/li>/gi) || [];
         wikipediaReferenceStats.linksFound += referenceBlocks.length;
         if (!referenceBlocks.length) return [];
 
         const normalizeText = (value:string) => value
-          .replace(/<script\\b[\\s\\S]*?<\\/script>/gi," ")
-          .replace(/<style\\b[\\s\\S]*?<\\/style>/gi," ")
+          .replace(/<script\b[\s\S]*?<\/script>/gi," ")
+          .replace(/<style\b[\s\S]*?<\/style>/gi," ")
           .replace(/<[^>]+>/g," ")
           .replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"')
           .replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">")
-          .replace(/\\s+/g," ").trim();
+          .replace(/\s+/g," ").trim();
         const genericTerms = new Set([
           "united","states","space","force","forces","american","america","air","military","armed",
           "world","history","historical","department","government","president","national","international",
@@ -722,16 +722,16 @@ Deno.serve(async (req: Request) => {
           const citationRelevant = titleInCitation || matchedCitationTerms.length >= 1;
           if (!citationRelevant) continue;
 
-          const linkMatches = [...block.matchAll(/href=["'](https:\\/\\/[^"'#]+)["']/gi)];
+          const linkMatches = [...block.matchAll(/href=["'](https:\/\/[^"'#]+)["']/gi)];
           for (const match of linkMatches) {
             const raw = String(match[1] || "").replace(/&amp;/g,"&").trim();
             if (!raw.startsWith("https://")) continue;
             try {
               const parsed = new URL(raw);
               const host = canonicalHost(parsed.hostname);
-              if (/wikipedia|wikimedia|youtube|facebook|instagram|twitter|x\\.com|tiktok|pinterest|google\\./i.test(host)) continue;
+              if (/wikipedia|wikimedia|youtube|facebook|instagram|twitter|x\.com|tiktok|pinterest|google\./i.test(host)) continue;
               if (!parsed.pathname || parsed.pathname === "/" ||
-                  /\\/(search|arama|login|signin|register|tag|category)(\\/|$)/i.test(parsed.pathname) ||
+                  /\/(search|arama|login|signin|register|tag|category)(\/|$)/i.test(parsed.pathname) ||
                   parsed.searchParams.has("q") || parsed.searchParams.has("query")) continue;
               const provider = providerForHost(host);
               const classification = classifyProvider(host, provider?.institution || host);
@@ -769,12 +769,12 @@ Deno.serve(async (req: Request) => {
             });
             if (!pageResponse.ok) return null;
             const contentType = String(pageResponse.headers.get("content-type") || "");
-            if (!/text\\/html|application\\/xhtml/i.test(contentType)) return null;
+            if (!/text\/html|application\/xhtml/i.test(contentType)) return null;
             wikipediaReferenceStats.pagesFetched++;
             const html = (await pageResponse.text()).slice(0,450000);
-            const titleHtml = /<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i.exec(html)?.[1] || "";
-            const description = /<meta\\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']*)["'][^>]*>/i.exec(html)?.[1] ||
-              /<meta\\b[^>]*content=["']([^"']*)["'][^>]*(?:name|property)=["'](?:description|og:description)["']/i.exec(html)?.[1] || "";
+            const titleHtml = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] || "";
+            const description = /<meta\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']*)["'][^>]*>/i.exec(html)?.[1] ||
+              /<meta\b[^>]*content=["']([^"']*)["'][^>]*(?:name|property)=["'](?:description|og:description)["']/i.exec(html)?.[1] || "";
             const textContent = normalizeText(html).slice(0,45000);
             const pageTitleText = normalizeText(titleHtml);
             const normalizedPage = archiveNormalize(pageTitleText + " " + description + " " + textContent);
@@ -799,7 +799,7 @@ Deno.serve(async (req: Request) => {
                 "Hedef sayfanın başlık/açıklama/metin alanında olayla ilgili ayırt edici terimler eşleşti: " + matched.join(", ") + ".",
                 "Hedef sayfada olay yılına ait tarih ifadesi de bulundu: " + eventYear + ".",
                 "Kaynak bağlantısı otomatik içerik ve yıl eşleşmesiyle aday olarak eklendi; editör kontrolü önerilir."
-              ].join("\\n")
+              ].join("\n")
             };
           } catch (_) { return null; }
         }));
