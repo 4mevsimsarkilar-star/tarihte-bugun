@@ -895,3 +895,6 @@ body{position:relative;background:#756b58}
   .event-evidence-copy strong{font-size:8px}
   .event-evidence-copy small{font-size:10px}
 }
+
+/* Belge bulunmayan tarih sayılarında boş arşiv bölümünü gösterme. */
+.witness[hidden]{display:none!important}
