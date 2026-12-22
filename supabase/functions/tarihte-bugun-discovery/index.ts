@@ -145,6 +145,9 @@ Deno.serve(async (req: Request) => {
     let openLibraryRecords = 0;
     let gdeltQueries = 0;
     let gdeltArticles = 0;
+    let bingNewsRssQueries = 0;
+    let bingNewsRssArticles = 0;
+    let bingNewsRssFailures = 0;
     let tdvQueries = 0;
     let tdvArticles = 0;
     const officialIndexStats: Record<string, {
@@ -692,6 +695,108 @@ Deno.serve(async (req: Request) => {
       return [...uniqueResults.values()];
     }
 
+    async function searchBingNewsRss(text: string, eventYear: number) {
+      const terms = archiveSearchTerms(text).slice(0, 4);
+      if (terms.length < 2) return [];
+      const query = terms.join(" ") + " " + eventYear;
+      const locale = isTurkishHistoryText(text) ? "tr-TR" : "en-US";
+      const endpoint = "https://www.bing.com/news/search?q=" + encodeURIComponent(query) +
+        "&format=RSS&setmkt=" + encodeURIComponent(locale);
+      bingNewsRssQueries++;
+
+      const decodeXml = (value: string) => value
+        .replace(/^<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>$/i, "$1")
+        .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+        .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+        .replace(/&#(\\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
+        .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)))
+        .replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+
+      const field = (block: string, tag: string) => {
+        const escaped = tag.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\    async function searchWikipediaReferenceSources(candidate: any, candidateText: string, eventYear: number) {");
+        const match = new RegExp("<" + escaped + "\\b[^>]*>([\\s\\S]*?)</" + escaped + "\\s*>", "i").exec(block);
+        return match ? decodeXml(match[1]) : "";
+      };
+
+      try {
+        const response = await fetch(endpoint, {
+          headers: {
+            accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+            "user-agent": "Mozilla/5.0 (compatible; TarihteBugunNewsResearch/1.0)",
+          },
+          signal: AbortSignal.timeout(5500),
+        });
+        if (!response.ok) {
+          bingNewsRssFailures++;
+          return [];
+        }
+
+        const xml = (await response.text()).slice(0, 1200000);
+        const itemBlocks = xml.match(/<item\\b[^>]*>[\\s\\S]*?<\\/item>/gi) || [];
+        const eventTerms = terms.map(archiveNormalize);
+        const results: any[] = [];
+        const seen = new Set<string>();
+
+        for (const block of itemBlocks) {
+          const title = field(block, "title");
+          const description = field(block, "description");
+          const rawLink = field(block, "link");
+          const sourceMatch = /<(?:[A-Za-z0-9_-]+:)?source\\b[^>]*>([\\s\\S]*?)<\\/(?:[A-Za-z0-9_-]+:)?source\\s*>/i.exec(block);
+          const publisherName = sourceMatch ? decodeXml(sourceMatch[1]) : "";
+          if (!title || !rawLink) continue;
+
+          let target = rawLink;
+          try {
+            const wrapped = new URL(rawLink);
+            if (/^(?:www\\.)?bing\\.com$/i.test(wrapped.hostname) && /\\/news\\/apiclick\\.aspx$/i.test(wrapped.pathname)) {
+              target = wrapped.searchParams.get("url") || wrapped.searchParams.get("u") || rawLink;
+            }
+            const parsed = new URL(target);
+            if (parsed.protocol !== "https:" || !parsed.hostname) continue;
+            const host = canonicalHost(parsed.hostname);
+            if (/bing\\.com|msn\\.com|google\\.|duckduckgo\\.com|wikipedia\\.org|wikimedia\\.org|facebook\\.com|instagram\\.com|youtube\\.com|tiktok\\.com|x\\.com|twitter\\.com|reddit\\.com|pinterest\\./i.test(host)) continue;
+            parsed.hash = "";
+            target = parsed.toString();
+          } catch (_) {
+            continue;
+          }
+
+          if (seen.has(target)) continue;
+          const content = archiveNormalize(title + " " + description);
+          const matched = eventTerms.filter((term) => term.length >= 4 && content.includes(term));
+          if (matched.length < 1 || (matched.length === 1 && matched[0].length < 7)) continue;
+
+          const host = canonicalHost(new URL(target).hostname);
+          const known = providerForHost(host);
+          const inferred = classifyProvider(host, publisherName || host);
+          const institution = known?.institution || publisherName || sourceRootDomain(host);
+          seen.add(target);
+          results.push({
+            institution,
+            title: title.slice(0, 240),
+            url: target,
+            notes: [
+              "Bing News RSS haber akışında bulunan doğrudan yayıncı makalesidir.",
+              publisherName ? "Bing RSS yayıncı adı: " + publisherName + "." : "",
+              "İlgili tarihî olay: " + text + " (" + eventYear + ").",
+              "Haber başlığı/açıklamasında eşleşen konu terimleri: " + matched.join(", ") + ".",
+              "Yayıncı türü kurum adı ve alan adına göre sınıflandırılır; bu sınıflandırma haber içeriğinin tek başına doğrulandığı anlamına gelmez.",
+              "Bağlantı Bing yönlendirmesinden çıkarılmış yayıncı adresidir."
+            ].filter(Boolean).join("\\n")
+          });
+          if (inferred.type !== "unknown") {
+            // getSource() persists the same classification in the provider registry.
+          }
+        }
+
+        bingNewsRssArticles += results.length;
+        return results;
+      } catch (_) {
+        bingNewsRssFailures++;
+        return [];
+      }
+    }
+
     async function searchWikipediaReferenceSources(candidate: any, candidateText: string, eventYear: number) {
       const pageTitle = Array.isArray(candidate?.pages)
         ? String(candidate.pages[0]?.title || "").replaceAll("_", " ").trim()
@@ -1136,15 +1241,13 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
             : "";
           const searchText = candidatePageTitle ? candidatePageTitle + " " + candidateText : candidateText;
           const domains = getProviderDomains(isTurkishHistoryText(candidateText));
-          if (!domains.length) continue;
-          const [indexedSources, gdeltSources] = await Promise.all([
+          const [indexedSources, gdeltSources, bingNewsSources] = await Promise.all([
             searchOfficialInstitutionIndex("provider_pool", domains, "Açık web kaynak araştırması", searchText, candidateYear),
             searchGdeltNews(searchText, candidateYear),
+            searchBingNewsRss(searchText, candidateYear),
           ]);
-          // Direct open-web publisher pages and GDELT articles are the primary
-          // discovery routes. Wikipedia remains only the event discovery feed,
-          // not a mandatory page-fetch stage for every candidate.
-          providerSearchResults[itemIndex] = [...indexedSources, ...gdeltSources];
+          // The pool guides reputation; it does not block open-web discovery.
+          providerSearchResults[itemIndex] = [...indexedSources, ...gdeltSources, ...bingNewsSources];
         }
       });
       await Promise.all(providerSearchWorkers);
@@ -1482,7 +1585,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         events_found: found,
         events_added: added,
         people_found: peopleFound,
-        message: "Otomatik keşif: " + added + " yeni olay adayı, " + publicationEventIds.length + " yayımlanabilir kayıt, " + eventsAwaitingSources + " kaynak bekleyen aday ve " + peopleAdded + " kişi kaydı. TR/EN/DE tarih akışlarından " + found + " olay adayı toplandı. Aktif kaynak havuzunda " + sourceProviderRows.length + " sağlayıcı bulundu; " + officialIndexStats.provider_pool.queries + " havuz araması, doğrudan sonuç " + officialIndexStats.provider_pool.records + ". Bing " + officialIndexStats.provider_pool.bingResults + " sonuç/" + officialIndexStats.provider_pool.bingFailures + " hata; DuckDuckGo " + officialIndexStats.provider_pool.ddgResults + " sonuç/" + officialIndexStats.provider_pool.ddgFailures + " hata; Google " + officialIndexStats.provider_pool.googleResults + " sonuç/" + officialIndexStats.provider_pool.googleFailures + " hata. Havuz dışı GDELT: " + gdeltQueries + " sorgu / " + gdeltArticles + " haber adayı. " + locQueries + " Library of Congress SRU sorgusu; " + locCatalogRecordsRetrieved + " katalog kaydı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " kayıt; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kayıt; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " kayıt. Kaynak havuzuna " + discoveredProviderDomains.size + " alan adı eklendi/güncellendi; " + newSourceProviders + " yeni sağlayıcı kaydedildi. Aynı alan adındaki çoklu sayfalar tek bağımsız kaynak sayılır; tek güvenilir kaynaklı adaylar yayımlanabilir, kaynak bekleyenler editör incelemesinde kalır. Kurum arama istatistikleri: " + JSON.stringify(officialIndexStats) + ".",
+        message: "Otomatik keşif: " + added + " yeni olay adayı, " + publicationEventIds.length + " yayımlanabilir kayıt, " + eventsAwaitingSources + " kaynak bekleyen aday ve " + peopleAdded + " kişi kaydı. TR/EN/DE tarih akışlarından " + found + " olay adayı toplandı. Aktif kaynak havuzunda " + sourceProviderRows.length + " sağlayıcı bulundu; " + officialIndexStats.provider_pool.queries + " açık web araması, doğrudan sonuç " + officialIndexStats.provider_pool.records + ". Bing HTML " + officialIndexStats.provider_pool.bingResults + " sonuç/" + officialIndexStats.provider_pool.bingFailures + " hata; DuckDuckGo " + officialIndexStats.provider_pool.ddgResults + " sonuç/" + officialIndexStats.provider_pool.ddgFailures + " hata; Google " + officialIndexStats.provider_pool.googleResults + " sonuç/" + officialIndexStats.provider_pool.googleFailures + " hata. Bing News RSS: " + bingNewsRssQueries + " sorgu / " + bingNewsRssArticles + " makale / " + bingNewsRssFailures + " hata. GDELT: " + gdeltQueries + " sorgu / " + gdeltArticles + " haber adayı. " + locQueries + " Library of Congress SRU sorgusu; " + locCatalogRecordsRetrieved + " katalog kaydı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " kayıt; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kayıt; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " kayıt. Kaynak havuzuna " + discoveredProviderDomains.size + " alan adı eklendi/güncellendi; " + newSourceProviders + " yeni sağlayıcı kaydedildi. Aynı alan adındaki çoklu sayfalar tek bağımsız kaynak sayılır; tek güvenilir kaynaklı adaylar yayımlanabilir, kaynak bekleyenler editör incelemesinde kalır. Kurum arama istatistikleri: " + JSON.stringify(officialIndexStats) + ".",
         finished_at: new Date().toISOString(),
       }).eq("id", run.id);
 
@@ -1514,6 +1617,9 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         source_providers_added: newSourceProviders,
         gdelt_news_queries: gdeltQueries,
         gdelt_news_articles_added: gdeltArticles,
+        bing_news_rss_queries: bingNewsRssQueries,
+        bing_news_rss_articles_added: bingNewsRssArticles,
+        bing_news_rss_failures: bingNewsRssFailures,
         tdv_encyclopedia_queries: tdvQueries,
         tdv_encyclopedia_articles_added: tdvArticles,
         archive_catalogs: ["Devlet Arşivleri (alan adıyla sınırlandırılmış doğrudan sayfa taraması)", "Türk Tarih Kurumu Arşivi (alan adıyla sınırlandırılmış doğrudan sayfa taraması)", "TBMM (alan adıyla sınırlandırılmış doğrudan sayfa taraması)", "Library of Congress", "Europeana"],
