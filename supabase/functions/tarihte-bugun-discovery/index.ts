@@ -294,7 +294,7 @@ Deno.serve(async (req: Request) => {
     }
     function sourceRootDomain(host: string) {
       const parts = canonicalHost(host).split(".").filter(Boolean);
-      const suffixes = new Set(["com.tr","gov.tr","org.tr","edu.tr","co.uk","gov.uk","com.au","gov.au","co.nz","govt.nz","co.jp","com.pk","org.pk","gov.pk"]);
+      const suffixes = new Set(["com.tr","gov.tr","org.tr","edu.tr","co.uk","gov.uk","org.uk","ac.uk","com.au","net.au","org.au","edu.au","gov.au","co.nz","govt.nz","co.jp","go.jp","co.kr","or.kr","com.pk","org.pk","gov.pk","com.br","com.mx","com.ar","com.sg","com.my","com.ph","co.in","gov.in","org.in","com.cn","com.hk","com.tw"]);
       const lastTwo = parts.slice(-2).join(".");
       return parts.length >= 3 && suffixes.has(lastTwo) ? parts.slice(-3).join(".") : lastTwo;
     }
@@ -334,10 +334,11 @@ Deno.serve(async (req: Request) => {
     function classifyProvider(domain: string, institution: string) {
       const text = (domain + " " + institution).toLocaleLowerCase("en-US");
       if (/islamansiklopedisi\.org\.tr|tdv isl[aâ]m ansiklopedisi/.test(text)) return { type: "reference", status: "observed" };
+      if (/nature\.com|science\.org|sciencemag\.org|jstor\.org|springer\.com|tandfonline\.com|wiley\.com|cambridge\.org|oxfordacademic\.com|academic\.oup\.com|sagepub\.com|frontiersin\.org|pnas\.org|ncbi\.nlm\.nih\.gov|pubmed\.ncbi\.nlm\.nih\.gov/.test(text)) return { type: "library", status: "observed" };
       if (/wikipedia|wikimedia/.test(text)) return { type: "reference", status: "observed" };
       if (/un\.org|treaties\.un\.org|\.gov(?:\.|$)|\.gov\.tr$|\.mil(?:\.|$)|\.edu(?:\.|$)|\.edu\.tr$|\.int$|tbmm|tubitak|tusas|devlet arsiv|bakanlik|resmî|resmi/.test(text)) return { type: "official", status: "observed" };
       if (/archive|arsiv|library|kutuphane|kütüphane|loc\.gov|europeana|ndl\.go\.jp|archives\.gov/.test(text)) return { type: "archive", status: "observed" };
-      if (/aa\.com\.tr|reuters|apnews|bbc\.|dawn\.com|guardian|nytimes|hurriyet|milliyet|sabah\.com|trthaber|france24|\.dw\.com|aljazeera|washingtonpost|thehindu|abc\.net\.au/.test(text)) return { type: "news", status: "observed" };
+      if (/aa\.com\.tr|reuters|apnews|bbc\.|dawn\.com|guardian|nytimes|hurriyet|milliyet|sabah\.com|trthaber|france24|\.dw\.com|aljazeera|washingtonpost|thehindu|abc\.net\.au|cnn\.com|cbsnews\.com|nbcnews\.com|npr\.org|pbs\.org|usatoday\.com|latimes\.com|politico\.com|axios\.com|bloomberg\.com|ft\.com|economist\.com|afp\.com|euronews\.com|sky\.com|cbc\.ca|rte\.ie|japantimes\.co\.jp|nhk\.or\.jp|yonhapnews\.co\.kr|xinhuanet\.com|voanews\.com|rferl\.org|thetimes\.com|telegraph\.co\.uk|independent\.co\.uk|lemonde\.fr|elpais\.com|spiegel\.de|zeit\.de|faz\.net|tagesschau\.de|haberturk\.com|sozcu\.com\.tr|cumhuriyet\.com\.tr|t24\.com\.tr|bianet\.org|diken\.com\.tr|birgun\.net|yenisafak\.com/.test(text)) return { type: "news", status: "observed" };
       if (/openlibrary|google\.com|books\.googleapis|catalog|katalog/.test(text)) return { type: "catalog", status: "observed" };
       return { type: "unknown", status: "candidate" };
     }
@@ -345,7 +346,7 @@ Deno.serve(async (req: Request) => {
       let parsed: URL;
       try { parsed = new URL(sourceUrl); } catch { return; }
       if (parsed.protocol !== "https:" || !parsed.hostname) return;
-      const domain = parsed.hostname.toLowerCase().replace(/^www\./, "");
+      const domain = sourceRootDomain(parsed.hostname);
       if (!/^(?=.{4,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(domain) ||
           domain.includes("..") || /(^|\.)(bit\.ly|tinyurl\.com|t\.co|goo\.gl|facebook\.com|instagram\.com|x\.com|twitter\.com)$/.test(domain)) return;
       const classification = classifyProvider(domain, institution);
@@ -538,14 +539,15 @@ Deno.serve(async (req: Request) => {
       eventYear: number,
     ) {
       const stats = officialIndexStats[key];
-      if (!domains.length) return [];
       const normalize = (value: string) => archiveNormalize(value);
       const terms = [...new Set(normalize(text).split(" ")
         .filter((word) => word.length >= 4 && !/^\d+$/.test(word) &&
           !["tarih","tarihi","yilinda","oldu","olan","icin","bir","the","and","from","with"].includes(word)))].slice(0, 5);
       if (terms.length < 2) return [];
-      const siteQuery = domains.map((domain) => "site:" + domain).join(" OR ");
-      const query = siteQuery + " " + terms.join(" ") + " " + eventYear;
+      // Search the open web. The source pool guides reputation scoring, not query scope.
+      const query = terms.slice(0, 4).map((term, index) =>
+        index < 2 ? '"' + term + '"' : term
+      ).join(" ") + " " + eventYear;
       stats.queries++;
 
       const decode = (value: string) => value.replace(/<[^>]*>/g," ")
@@ -612,7 +614,9 @@ Deno.serve(async (req: Request) => {
               }
             }
             const parsed = new URL(target);
-            if (parsed.protocol !== "https:" || !domains.some(domain => parsed.hostname.toLowerCase() === domain || parsed.hostname.toLowerCase().endsWith("." + domain))) continue;
+            if (parsed.protocol !== "https:" || !parsed.hostname) continue;
+            const host = canonicalHost(parsed.hostname);
+            if (/google\.|bing\.com|duckduckgo\.com|facebook\.com|instagram\.com|youtube\.com|youtu\.be|tiktok\.com|x\.com|twitter\.com|pinterest\.|reddit\.com|wikipedia\.org|wikimedia\.org|t\.co|bit\.ly/i.test(host)) continue;
             parsed.hash = "";
             if (parsed.pathname === "/" || /\/(arama|search|login|giris|uyelik)(\/|$)/i.test(parsed.pathname)) continue;
             target = parsed.toString();
@@ -627,16 +631,22 @@ Deno.serve(async (req: Request) => {
           seen.add(target);
           const host = canonicalHost(new URL(target).hostname);
           const matchedProvider = providerForHost(host);
-          if (key === "provider_pool") sourcePoolDomainsUsed.add(host);
+          const poolMatch = domains.some((domain) => {
+            const normalizedDomain = canonicalHost(domain);
+            return host === normalizedDomain || host.endsWith("." + normalizedDomain);
+          });
+          if (poolMatch) sourcePoolDomainsUsed.add(host);
           results.push({
-            institution: matchedProvider?.institution || institution || host,
+            institution: matchedProvider?.institution || sourceRootDomain(host),
             title,
             url: target,
             notes: [
-              "Kaynak havuzunda öncelik verilen sağlayıcının kendi alan adındaki doğrudan sayfa bağlantısı, " + engine.toUpperCase() + " alan adıyla sınırlandırılmış aramasında bulundu.",
+              poolMatch
+                ? "Kaynak havuzunda kayıtlı yayıncının doğrudan sayfası."
+                : "Kaynak havuzu dışında açık web aramasıyla keşfedilen doğrudan yayıncı sayfası.",
+              "Yayıncı/kurum türü alan adı ve kurum adına göre sınıflandırılır; bu sınıflandırma tek başına haber içeriğini doğrulamaz.",
               "Arama konusu: " + text + " (" + eventYear + ").",
               "Arama sonucu bağlamında eşleşen terimler: " + titleMatches.join(", ") + ".",
-              "Bu bağlantı kaynak havuzundaki yayıncının kendi alan adında bulundu; yayıncı/kurum güvenilirliği kaynak türüne göre puanlanır.",
               "Genel arama/katalog ana sayfası değil, doğrudan sonuç sayfası bağlantısıdır."
             ].join("\n")
           });
@@ -655,8 +665,8 @@ Deno.serve(async (req: Request) => {
         stats[queryKey]++;
         try {
           const response = await fetch(base + encodeURIComponent(query), {
-            headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/2.0)"},
-            signal: AbortSignal.timeout(3500),
+            headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/3.0)"},
+            signal: AbortSignal.timeout(5000),
           });
           if (!response.ok) {
             stats.failures++;
@@ -875,7 +885,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
 
     async function searchGdeltNews(text: string, eventYear: number) {
       const terms = archiveSearchTerms(text).slice(0, 3);
-      if (terms.length < 2 || gdeltQueries >= 12) return [];
+      if (terms.length < 2) return [];
       const query = terms.slice(0, 2).map(term => '"' + term.replace(/["\\]/g, "") + '"').join(" ");
       const endpoint = "https://api.gdeltproject.org/api/v2/doc/doc?query=" +
         encodeURIComponent(query) + "&mode=ArtList&format=json&maxrecords=20&sort=HybridRel&timespan=1y";
@@ -1114,7 +1124,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
       const providerSearchResults: any[][] = Array.from({ length: items.length }, () => []);
       const providerSearchIndexes = items.map((_item: any, index: number) => index);
       let providerSearchCursor = 0;
-      const providerSearchWorkers = Array.from({ length: 10 }, async () => {
+      const providerSearchWorkers = Array.from({ length: 8 }, async () => {
         while (providerSearchCursor < providerSearchIndexes.length) {
           const itemIndex = providerSearchIndexes[providerSearchCursor++];
           const candidate = items[itemIndex];
@@ -1127,11 +1137,12 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
           const searchText = candidatePageTitle ? candidatePageTitle + " " + candidateText : candidateText;
           const domains = getProviderDomains(isTurkishHistoryText(candidateText));
           if (!domains.length) continue;
-          const [indexedSources, citedSources] = await Promise.all([
-            searchOfficialInstitutionIndex("provider_pool", domains, "Kaynak havuzu", searchText, candidateYear),
+          const [indexedSources, citedSources, gdeltSources] = await Promise.all([
+            searchOfficialInstitutionIndex("provider_pool", domains, "Açık web kaynak araştırması", searchText, candidateYear),
             searchWikipediaReferenceSources(candidate, searchText, candidateYear),
+            searchGdeltNews(searchText, candidateYear),
           ]);
-          providerSearchResults[itemIndex] = [...indexedSources, ...citedSources];
+          providerSearchResults[itemIndex] = [...indexedSources, ...citedSources, ...gdeltSources];
         }
       });
       await Promise.all(providerSearchWorkers);
@@ -1170,10 +1181,6 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
           ]);
           sourceRecords.push(...extendedResults.flat());
         }
-        if (gdeltQueries < 12) {
-          sourceRecords.push(...await searchGdeltNews(text, eventYear));
-        }
-
         const uniqueSourceMap = new Map<string, any>();
         for (const src of sourceRecords) {
           if (typeof src.url === "string" && src.url.startsWith("https://")) uniqueSourceMap.set(src.url, src);
