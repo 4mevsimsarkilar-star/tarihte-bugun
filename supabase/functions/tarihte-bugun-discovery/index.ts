@@ -110,6 +110,9 @@ Deno.serve(async (req: Request) => {
 
     const runDate = /^\d{4}-\d{2}-\d{2}$/.test(payload.date || "") ? payload.date : istanbulDate();
     const [year, month, day] = runDate.split("-").map(Number);
+    const batchOffset = Math.max(0, Math.floor(Number(payload.offset) || 0));
+    const batchLimit = Math.min(20, Math.max(5, Math.floor(Number(payload.limit) || 15)));
+    const requestedRunId = Math.max(0, Math.floor(Number(payload.run_id) || 0));
     const { data: issueExisting } = await db.from("issues").select("id,status")
       .eq("issue_date", runDate).maybeSingle();
     let issueId = issueExisting?.id ?? null;
@@ -121,10 +124,24 @@ Deno.serve(async (req: Request) => {
       issueId = issue.id;
     }
 
-    const { data: run, error: runError } = await db.from("automation_runs")
-      .insert({ run_date: runDate, status: "running", message: "Otomatik takvim keşif kayıtları taranıyor; resmî arşiv katalogları için kaynak adayları hazırlanıyor." })
-      .select("id").single();
-    if (runError) throw runError;
+    let run: any;
+    let previousAdded = 0;
+    let previousPeopleFound = 0;
+    if (requestedRunId > 0) {
+      const { data: existingRun, error: existingRunError } = await db.from("automation_runs")
+        .select("id,run_date,status,events_added,people_found")
+        .eq("id", requestedRunId).eq("run_date", runDate).single();
+      if (existingRunError || !existingRun) throw new Error("Devam eden otomasyon kaydı bulunamadı.");
+      run = existingRun;
+      previousAdded = Number(existingRun.events_added || 0);
+      previousPeopleFound = Number(existingRun.people_found || 0);
+    } else {
+      const { data: newRun, error: runError } = await db.from("automation_runs")
+        .insert({ run_date: runDate, status: "running", events_found: 0, events_added: 0, people_found: 0, message: "Otomatik tarih ve kaynak araştırması başlatıldı." })
+        .select("id,run_date,events_added,people_found").single();
+      if (runError) throw runError;
+      run = newRun;
+    }
 
     let found = 0;
     let added = 0;
@@ -316,7 +333,9 @@ Deno.serve(async (req: Request) => {
       const notes = String(src.notes || "").toLocaleLowerCase("tr-TR");
       const institution = String(src.institution || "").toLocaleLowerCase("tr-TR");
       const genericDescription = /arama bağlantısı|katalog araması|genel arama sayfası|search results page|discovery-only|yalnızca keşif/i.test(notes);
-      if (searchPage || genericDescription) return 0;
+      const contextOnly = notes.includes("[context_only]");
+      const aggregator = /(^|\.)(msn|yahoo|aol)\.(com|net)$/i.test(host);
+      if (searchPage || genericDescription || contextOnly || aggregator) return 0;
       if (/wikipedia .*dış kaynak bağlantıları arasından aday olarak seçildi/i.test(notes) &&
           (!/olay yılına ait tarih ifadesi de bulundu/.test(notes) || !/ayırt edici terimler eşleşti/.test(notes))) return 0;
       // Catalog records are useful discovery leads, but not event corroboration.
@@ -339,9 +358,10 @@ Deno.serve(async (req: Request) => {
       if (/islamansiklopedisi\.org\.tr|tdv isl[aâ]m ansiklopedisi/.test(text)) return { type: "reference", status: "observed" };
       if (/nature\.com|science\.org|sciencemag\.org|jstor\.org|springer\.com|tandfonline\.com|wiley\.com|cambridge\.org|oxfordacademic\.com|academic\.oup\.com|sagepub\.com|frontiersin\.org|pnas\.org|ncbi\.nlm\.nih\.gov|pubmed\.ncbi\.nlm\.nih\.gov/.test(text)) return { type: "library", status: "observed" };
       if (/wikipedia|wikimedia/.test(text)) return { type: "reference", status: "observed" };
-      if (/un\.org|treaties\.un\.org|\.gov(?:\.|$)|\.gov\.tr$|\.mil(?:\.|$)|\.edu(?:\.|$)|\.edu\.tr$|\.int$|tbmm|tubitak|tusas|devlet arsiv|bakanlik|resmî|resmi/.test(text)) return { type: "official", status: "observed" };
+      if (/europa\.eu|eeas|dvidshub|\.mil(?:\.|$)|\.gov(?:\.|$)|\.gov\.tr$|\.int$|un\.org|treaties\.un\.org|tbmm|tubitak|tusas|devlet arsiv|bakanlik|resmî|resmi/.test(text)) return { type: "official", status: "observed" };
+      if (/(^|\.)(msn|yahoo|aol)\.(com|net)$/.test(domain)) return { type: "unknown", status: "candidate" };
       if (/archive|arsiv|library|kutuphane|kütüphane|loc\.gov|europeana|ndl\.go\.jp|archives\.gov/.test(text)) return { type: "archive", status: "observed" };
-      if (/aa\.com\.tr|reuters|apnews|bbc\.|dawn\.com|guardian|nytimes|hurriyet|milliyet|sabah\.com|trthaber|france24|\.dw\.com|aljazeera|washingtonpost|thehindu|abc\.net\.au|cnn\.com|cbsnews\.com|nbcnews\.com|npr\.org|pbs\.org|usatoday\.com|latimes\.com|politico\.com|axios\.com|bloomberg\.com|ft\.com|economist\.com|afp\.com|euronews\.com|sky\.com|cbc\.ca|rte\.ie|japantimes\.co\.jp|nhk\.or\.jp|yonhapnews\.co\.kr|xinhuanet\.com|voanews\.com|rferl\.org|thetimes\.com|telegraph\.co\.uk|independent\.co\.uk|lemonde\.fr|elpais\.com|spiegel\.de|zeit\.de|faz\.net|tagesschau\.de|haberturk\.com|sozcu\.com\.tr|cumhuriyet\.com\.tr|t24\.com\.tr|bianet\.org|diken\.com\.tr|birgun\.net|yenisafak\.com/.test(text)) return { type: "news", status: "observed" };
+      if (/aa\.com\.tr|reuters|apnews|bbc\.|dawn\.com|guardian|nytimes|hurriyet|milliyet|sabah\.com|trthaber|france24|\.dw\.com|aljazeera|washingtonpost|thehindu|abc\.net\.au|cnn\.com|cbsnews\.com|nbcnews\.com|npr\.org|pbs\.org|usatoday\.com|latimes\.com|politico\.com|axios\.com|bloomberg\.com|ft\.com|economist\.com|afp\.com|euronews\.com|sky\.com|cbc\.ca|rte\.ie|japantimes\.co\.jp|nhk\.or\.jp|yonhapnews\.co\.kr|xinhuanet\.com|voanews\.com|rferl\.org|thetimes\.com|telegraph\.co\.uk|independent\.co\.uk|lemonde\.fr|elpais\.com|spiegel\.de|zeit\.de|faz\.net|tagesschau\.de|haberturk\.com|sozcu\.com\.tr|cumhuriyet\.com\.tr|t24\.com\.tr|bianet\.org|diken\.com\.tr|birgun\.net|yenisafak\.com|news-medical\.net|katv\.com|timesfreepress\.com|knoxnews\.com/.test(text)) return { type: "news", status: "observed" };
       if (/openlibrary|google\.com|books\.googleapis|catalog|katalog/.test(text)) return { type: "catalog", status: "observed" };
       return { type: "unknown", status: "candidate" };
     }
