@@ -704,16 +704,107 @@ Deno.serve(async (req: Request) => {
         "&format=RSS&setmkt=" + encodeURIComponent(locale);
       bingNewsRssQueries++;
 
-      const decodeXml = (value: string) => value
-        .replace(/^<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>$/i, "$1")
-        .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
-        .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-        .replace(/&#(\\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
+      const decodeXml = (value: string) => String(value || "")
+        .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, "$1")
+        .replace(/&amp;/g, "&")
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;|&apos;/g, "'")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
         .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)))
-        .replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
 
-      const field = (block: string, tag: string) => {
-        const escaped = tag.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\    async function searchWikipediaReferenceSources(candidate: any, candidateText: string, eventYear: number) {");
+      const xmlPatterns: Record<string, RegExp> = {
+        title: /<title\b[^>]*>([\s\S]*?)<\/title>/i,
+        description: /<description\b[^>]*>([\s\S]*?)<\/description>/i,
+        link: /<link\b[^>]*>([\s\S]*?)<\/link>/i,
+      };
+
+      try {
+        const response = await fetch(endpoint, {
+          headers: {
+            accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+            "user-agent": "Mozilla/5.0 (compatible; TarihteBugunNewsResearch/1.0)",
+          },
+          signal: AbortSignal.timeout(5500),
+        });
+        if (!response.ok) {
+          bingNewsRssFailures++;
+          return [];
+        }
+
+        const xml = (await response.text()).slice(0, 1200000);
+        const itemBlocks = xml.match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) || [];
+        const eventTerms = terms.map(archiveNormalize);
+        const results: any[] = [];
+        const seen = new Set<string>();
+
+        for (const block of itemBlocks) {
+          const readField = (name: string) => {
+            const match = xmlPatterns[name]?.exec(block);
+            return match ? decodeXml(match[1]) : "";
+          };
+          const title = readField("title");
+          const description = readField("description");
+          const rawLink = readField("link");
+          const sourceMatch = /<(?:[A-Za-z0-9_-]+:)?source\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_-]+:)?source\s*>/i.exec(block);
+          const publisherName = sourceMatch ? decodeXml(sourceMatch[1]) : "";
+          if (!title || !rawLink) continue;
+
+          let target = rawLink.trim();
+          try {
+            const wrapped = new URL(target);
+            if ((wrapped.hostname === "www.bing.com" || wrapped.hostname === "bing.com") &&
+                /\/news\/apiclick\.aspx$/i.test(wrapped.pathname)) {
+              target = wrapped.searchParams.get("url") || wrapped.searchParams.get("u") || target;
+            }
+            const parsed = new URL(target);
+            if (parsed.protocol !== "https:" || !parsed.hostname) continue;
+            const host = canonicalHost(parsed.hostname);
+            if (/^(?:www\.)?bing\.com$|^news\.google\.com$|^google\./i.test(host) ||
+                /wikipedia\.org|wikimedia\.org|facebook\.com|instagram\.com|youtube\.com|tiktok\.com|x\.com|twitter\.com|reddit\.com|pinterest\./i.test(host)) continue;
+            parsed.hash = "";
+            target = parsed.toString();
+          } catch (_) {
+            continue;
+          }
+
+          if (seen.has(target)) continue;
+          const content = archiveNormalize(title + " " + description);
+          const matched = eventTerms.filter((term) => term.length >= 4 && content.includes(term));
+          if (matched.length < 2 && !(matched.length === 1 && matched[0].length >= 9)) continue;
+
+          const host = canonicalHost(new URL(target).hostname);
+          const known = providerForHost(host);
+          const institution = known?.institution || publisherName || sourceRootDomain(host);
+          seen.add(target);
+          results.push({
+            institution,
+            title: title.slice(0, 240),
+            url: target,
+            notes: [
+              "Bing News RSS haber akışında bulunan doğrudan yayıncı makalesidir.",
+              publisherName ? "Bing RSS yayıncı adı: " + publisherName + "." : "",
+              "İlgili tarihî olay: " + text + " (" + eventYear + ").",
+              "Haber başlığı/açıklamasında eşleşen konu terimleri: " + matched.join(", ") + ".",
+              "Yayıncı türü kurum adı ve alan adına göre sınıflandırılır; bu sınıflandırma haber içeriğinin tek başına doğrulandığı anlamına gelmez.",
+              "Bağlantı Bing yönlendirmesinden çıkarılmış yayıncı adresidir."
+            ].filter(Boolean).join("\n")
+          });
+        }
+
+        bingNewsRssArticles += results.length;
+        return results;
+      } catch (_) {
+        bingNewsRssFailures++;
+        return [];
+      }
+    }
+
+    async function searchWikipediaReferenceSources(candidate: any, candidateText: string, eventYear: number) {");
         const match = new RegExp("<" + escaped + "\\b[^>]*>([\\s\\S]*?)</" + escaped + "\\s*>", "i").exec(block);
         return match ? decodeXml(match[1]) : "";
       };
