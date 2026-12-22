@@ -281,7 +281,7 @@ Deno.serve(async (req: Request) => {
         const observedWeight = Math.min(8, Math.log10(Number(row.discovery_count || 1) + 1) * 2);
         return { domain: row.domain, score: (sourcePoolPriority[domain] || 0) + typeWeight + scopeWeight + seededWeight + observedWeight };
       }).sort((a: any, b: any) => b.score - a.score)
-        .slice(0, 14).map((row: any) => row.domain);
+        .map((row: any) => row.domain);
     }
     function providerForHost(host: string) {
       const normalized = canonicalHost(host);
@@ -314,7 +314,6 @@ Deno.serve(async (req: Request) => {
       const institution = String(src.institution || "").toLocaleLowerCase("tr-TR");
       const genericDescription = /arama bağlantısı|katalog araması|genel arama sayfası|search results page|discovery-only|yalnızca keşif/i.test(notes);
       if (searchPage || genericDescription) return 0;
-      if (/otomatik indeks eşleşmesidir/.test(notes)) return 0;
       if (/wikipedia .*dış kaynak bağlantıları arasından aday olarak seçildi/i.test(notes) &&
           (!/olay yılına ait tarih ifadesi de bulundu/.test(notes) || !/ayırt edici terimler eşleşti/.test(notes))) return 0;
       // Catalog records are useful discovery leads, but not event corroboration.
@@ -539,8 +538,7 @@ Deno.serve(async (req: Request) => {
       eventYear: number,
     ) {
       const stats = officialIndexStats[key];
-      const queryLimit = key === "provider_pool" ? 24 : 3;
-      if (stats.queries >= queryLimit) return [];
+      if (!domains.length) return [];
       const normalize = (value: string) => archiveNormalize(value);
       const terms = [...new Set(normalize(text).split(" ")
         .filter((word) => word.length >= 4 && !/^\d+$/.test(word) &&
@@ -578,6 +576,17 @@ Deno.serve(async (req: Request) => {
               : anchor.replace(/^<a\b[^>]*>/i,"").replace(/<\/a>$/i,"");
             if (href && rawTitle) candidates.push({href,rawTitle,context:anchor});
           }
+        }
+
+        // Search providers change their HTML markup frequently. Read ordinary result
+        // anchors as a fallback in addition to engine-specific selectors.
+        const genericAnchors = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
+        for (const anchor of genericAnchors) {
+          const href = /href=["']([^"']+)["']/i.exec(anchor)?.[1] || "";
+          const heading = /<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/i.exec(anchor)?.[1] || "";
+          const visible = heading || anchor.replace(/^<a\b[^>]*>/i, "").replace(/<\/a>$/i, "");
+          const plain = decode(visible).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+          if (href && plain.length >= 12) candidates.push({ href, rawTitle: visible, context: anchor });
         }
 
         const seen = new Set<string>();
@@ -627,41 +636,50 @@ Deno.serve(async (req: Request) => {
               "Kaynak havuzunda öncelik verilen sağlayıcının kendi alan adındaki doğrudan sayfa bağlantısı, " + engine.toUpperCase() + " alan adıyla sınırlandırılmış aramasında bulundu.",
               "Arama konusu: " + text + " (" + eventYear + ").",
               "Arama sonucu bağlamında eşleşen terimler: " + titleMatches.join(", ") + ".",
-              "Bu sonuç otomatik indeks eşleşmesidir; sayfanın tam içeriği ve olayla ilişkisi editör tarafından ayrıca incelenmelidir.",
+              "Bu bağlantı kaynak havuzundaki yayıncının kendi alan adında bulundu; yayıncı/kurum güvenilirliği kaynak türüne göre puanlanır.",
               "Genel arama/katalog ana sayfası değil, doğrudan sonuç sayfası bağlantısıdır."
             ].join("\n")
           });
-          if (results.length >= (key === "provider_pool" ? 6 : 3)) break;
         }
         return results;
       };
 
       const engines: Array<"bing" | "duckduckgo" | "google"> = ["bing","duckduckgo","google"];
-      for (const engine of engines) {
-        const base = engine === "bing" ? "https://www.bing.com/search?count=10&q=" :
+      const engineResults = await Promise.all(engines.map(async (engine) => {
+        const queryKey = engine === "bing" ? "bingQueries" : engine === "duckduckgo" ? "ddgQueries" : "googleQueries";
+        const resultKey = engine === "bing" ? "bingResults" : engine === "duckduckgo" ? "ddgResults" : "googleResults";
+        const failureKey = engine === "bing" ? "bingFailures" : engine === "duckduckgo" ? "ddgFailures" : "googleFailures";
+        const base = engine === "bing" ? "https://www.bing.com/search?count=20&q=" :
           engine === "duckduckgo" ? "https://html.duckduckgo.com/html/?q=" :
-          "https://www.google.com/search?gbv=1&num=10&q=";
-        stats[engine === "bing" ? "bingQueries" : engine === "duckduckgo" ? "ddgQueries" : "googleQueries"]++;
+          "https://www.google.com/search?gbv=1&num=20&q=";
+        stats[queryKey]++;
         try {
           const response = await fetch(base + encodeURIComponent(query), {
-            headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/1.0)"},
-            signal: AbortSignal.timeout(2000),
+            headers: {accept:"text/html,application/xhtml+xml", "user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/2.0)"},
+            signal: AbortSignal.timeout(3500),
           });
           if (!response.ok) {
             stats.failures++;
-            stats[engine === "bing" ? "bingFailures" : engine === "duckduckgo" ? "ddgFailures" : "googleFailures"]++;
-            continue;
+            stats[failureKey]++;
+            return [];
           }
           const results = parseResults(await response.text(), engine);
           stats.records += results.length;
-          stats[engine === "bing" ? "bingResults" : engine === "duckduckgo" ? "ddgResults" : "googleResults"] += results.length;
-          if (results.length) return results;
+          stats[resultKey] += results.length;
+          return results;
         } catch (_) {
           stats.failures++;
-          stats[engine === "bing" ? "bingFailures" : engine === "duckduckgo" ? "ddgFailures" : "googleFailures"]++;
+          stats[failureKey]++;
+          return [];
+        }
+      }));
+      const uniqueResults = new Map<string, any>();
+      for (const batch of engineResults) {
+        for (const source of batch) {
+          if (!uniqueResults.has(source.url)) uniqueResults.set(source.url, source);
         }
       }
-      return [];
+      return [...uniqueResults.values()];
     }
 
     async function searchWikipediaReferenceSources(candidate: any, candidateText: string, eventYear: number) {
@@ -857,10 +875,10 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
 
     async function searchGdeltNews(text: string, eventYear: number) {
       const terms = archiveSearchTerms(text).slice(0, 3);
-      if (terms.length < 2 || gdeltQueries >= 4) return [];
+      if (terms.length < 2 || gdeltQueries >= 12) return [];
       const query = terms.slice(0, 2).map(term => '"' + term.replace(/["\\]/g, "") + '"').join(" ");
       const endpoint = "https://api.gdeltproject.org/api/v2/doc/doc?query=" +
-        encodeURIComponent(query) + "&mode=ArtList&format=json&maxrecords=8&sort=HybridRel&timespan=3m";
+        encodeURIComponent(query) + "&mode=ArtList&format=json&maxrecords=20&sort=HybridRel&timespan=1y";
       gdeltQueries++;
       try {
         const response = await fetch(endpoint, {
@@ -1086,7 +1104,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         const key = Number.isFinite(year) ? year + "|" + title : title;
         if (!uniqueEvents.has(key)) uniqueEvents.set(key,event);
       }
-      const items = [...uniqueEvents.values()].slice(0, 90);
+      const items = [...uniqueEvents.values()];
       const births = Array.isArray(birthsFeed.births) ? birthsFeed.births.slice(0, 25) : [];
       const deaths = Array.isArray(deathsFeed.deaths) ? deathsFeed.deaths.slice(0, 25) : [];
       found = items.length;
@@ -1094,9 +1112,9 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
 
       // Kaynak havuzu artık pasif bir kayıt listesi değil, olay başına çalışan araştırma önceliğidir.
       const providerSearchResults: any[][] = Array.from({ length: items.length }, () => []);
-      const providerSearchIndexes = items.map((_item: any, index: number) => index).slice(0, 24);
+      const providerSearchIndexes = items.map((_item: any, index: number) => index);
       let providerSearchCursor = 0;
-      const providerSearchWorkers = Array.from({ length: 8 }, async () => {
+      const providerSearchWorkers = Array.from({ length: 10 }, async () => {
         while (providerSearchCursor < providerSearchIndexes.length) {
           const itemIndex = providerSearchIndexes[providerSearchCursor++];
           const candidate = items[itemIndex];
@@ -1152,7 +1170,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
           ]);
           sourceRecords.push(...extendedResults.flat());
         }
-        if (gdeltQueries < 4) {
+        if (gdeltQueries < 12) {
           sourceRecords.push(...await searchGdeltNews(text, eventYear));
         }
 
