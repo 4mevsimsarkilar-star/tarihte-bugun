@@ -1137,12 +1137,14 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
           const searchText = candidatePageTitle ? candidatePageTitle + " " + candidateText : candidateText;
           const domains = getProviderDomains(isTurkishHistoryText(candidateText));
           if (!domains.length) continue;
-          const [indexedSources, citedSources, gdeltSources] = await Promise.all([
+          const [indexedSources, gdeltSources] = await Promise.all([
             searchOfficialInstitutionIndex("provider_pool", domains, "Açık web kaynak araştırması", searchText, candidateYear),
-            searchWikipediaReferenceSources(candidate, searchText, candidateYear),
             searchGdeltNews(searchText, candidateYear),
           ]);
-          providerSearchResults[itemIndex] = [...indexedSources, ...citedSources, ...gdeltSources];
+          // Direct open-web publisher pages and GDELT articles are the primary
+          // discovery routes. Wikipedia remains only the event discovery feed,
+          // not a mandatory page-fetch stage for every candidate.
+          providerSearchResults[itemIndex] = [...indexedSources, ...gdeltSources];
         }
       });
       await Promise.all(providerSearchWorkers);
