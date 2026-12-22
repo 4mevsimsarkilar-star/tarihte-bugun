@@ -1270,17 +1270,18 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         const key = Number.isFinite(year) ? year + "|" + title : title;
         if (!uniqueEvents.has(key)) uniqueEvents.set(key,event);
       }
-      const items = [...uniqueEvents.values()];
-      const births = Array.isArray(birthsFeed.births) ? birthsFeed.births.slice(0, 25) : [];
-      const deaths = Array.isArray(deathsFeed.deaths) ? deathsFeed.deaths.slice(0, 25) : [];
-      found = items.length;
+      const allItems = [...uniqueEvents.values()];
+      found = allItems.length;
+      const items = allItems.slice(batchOffset, batchOffset + batchLimit);
+      const births = batchOffset === 0 && Array.isArray(birthsFeed.births) ? birthsFeed.births.slice(0, 25) : [];
+      const deaths = batchOffset === 0 && Array.isArray(deathsFeed.deaths) ? deathsFeed.deaths.slice(0, 25) : [];
       peopleFound = births.length + deaths.length;
 
       // Kaynak havuzu artık pasif bir kayıt listesi değil, olay başına çalışan araştırma önceliğidir.
       const providerSearchResults: any[][] = Array.from({ length: items.length }, () => []);
       const providerSearchIndexes = items.map((_item: any, index: number) => index);
       let providerSearchCursor = 0;
-      const providerSearchWorkers = Array.from({ length: 8 }, async () => {
+      const providerSearchWorkers = Array.from({ length: 4 }, async () => {
         while (providerSearchCursor < providerSearchIndexes.length) {
           const itemIndex = providerSearchIndexes[providerSearchCursor++];
           const candidate = items[itemIndex];
@@ -1292,13 +1293,12 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
             : "";
           const searchText = candidatePageTitle ? candidatePageTitle + " " + candidateText : candidateText;
           const domains = getProviderDomains(isTurkishHistoryText(candidateText));
-          const [indexedSources, gdeltSources, bingNewsSources] = await Promise.all([
-            searchOfficialInstitutionIndex("provider_pool", domains, "Açık web kaynak araştırması", searchText, candidateYear),
+          const [gdeltSources, bingNewsSources] = await Promise.all([
             searchGdeltNews(searchText, candidateYear),
             searchBingNewsRss(searchText, candidateYear),
           ]);
-          // The pool guides reputation; it does not block open-web discovery.
-          providerSearchResults[itemIndex] = [...indexedSources, ...gdeltSources, ...bingNewsSources];
+          // Bing HTML scraping repeatedly returned no useful results; RSS and GDELT are the live news routes.
+          providerSearchResults[itemIndex] = [...gdeltSources, ...bingNewsSources];
         }
       });
       await Promise.all(providerSearchWorkers);
@@ -1328,8 +1328,8 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         const tdvRelevant = isTurkishHistoryText(text) || /islam|islâm|muslim|müslüman|osmanli|ottoman|selcuk|selçuk|halife|halifelik|vakif|vakıf|medrese|cami|tekke|tarikat|sultan|padişah|padi\u015fah/i.test(text);
         if (tdvRelevant && tdvQueries < 5) sourceRecords.push(...await searchTdvEncyclopedia(pageTitle || text, eventYear));
         sourceRecords.push(...(providerSearchResults[itemIndex] || []));
-        if (locQueries < 2) sourceRecords.push(...await searchLibraryOfCongress(pageTitle || text, eventYear));
-        if (added < 4) {
+        if (batchOffset === 0 && locQueries < 1) sourceRecords.push(...await searchLibraryOfCongress(pageTitle || text, eventYear));
+        if (batchOffset === 0 && added < 2) {
           const extendedResults = await Promise.all([
             searchInternetArchive(text, eventYear),
             searchGoogleBooks(text, eventYear),
@@ -1512,8 +1512,10 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         }
       }
 
-      await savePeople(births, "born");
-      await savePeople(deaths, "died");
+      if (batchOffset === 0) {
+        await savePeople(births, "born");
+        await savePeople(deaths, "died");
+      }
 
       // Her sayı için olayla eşleşen, lisansı kontrol edilmiş tek arşiv görseli bul.
       let archiveAdded = 0;
@@ -1524,7 +1526,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         .select("id").eq("issue_id", issueId).limit(1);
       if (archiveLookupError) throw archiveLookupError;
 
-      if (!archiveExisting?.length) {
+      if (batchOffset === 0 && !archiveExisting?.length) {
         const normalize = (value: string) => value.normalize("NFD")
           .replace(/[\u0300-\u036f]/g, "")
           .toLocaleLowerCase("en-US")
@@ -1631,11 +1633,45 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         }
       }
 
+      const nextOffset = batchOffset + items.length;
+      const totalAdded = previousAdded + added;
+      const totalPeopleFound = batchOffset === 0 ? peopleFound : previousPeopleFound;
+      if (nextOffset < found) {
+        const { error: progressError } = await db.from("automation_runs").update({
+          status: "running",
+          events_found: found,
+          events_added: totalAdded,
+          people_found: totalPeopleFound,
+          message: "Kaynak araştırması sürüyor: " + Math.min(nextOffset, found) + "/" + found + " olay işlendi. Sonraki bölüm kuyruğa alınıyor."
+        }).eq("id", run.id);
+        if (progressError) throw progressError;
+        const { data: queuedRequest, error: queueError } = await db.rpc("queue_tarihte_bugun_discovery_batch", {
+          p_date: runDate,
+          p_offset: nextOffset,
+          p_limit: batchLimit,
+          p_run_id: run.id
+        });
+        if (queueError) throw queueError;
+        return json({
+          ok: true,
+          status: "batch_queued",
+          date: runDate,
+          run_id: run.id,
+          batch_offset: batchOffset,
+          next_offset: nextOffset,
+          total_events: found,
+          batch_events: items.length,
+          events_added_this_batch: added,
+          total_events_added: totalAdded,
+          next_request_id: queuedRequest
+        });
+      }
+
       await db.from("automation_runs").update({
         status: "completed",
         events_found: found,
-        events_added: added,
-        people_found: peopleFound,
+        events_added: totalAdded,
+        people_found: totalPeopleFound,
         message: "Otomatik keşif: " + added + " yeni olay adayı, " + publicationEventIds.length + " yayımlanabilir kayıt, " + eventsAwaitingSources + " kaynak bekleyen aday ve " + peopleAdded + " kişi kaydı. TR/EN/DE tarih akışlarından " + found + " olay adayı toplandı. Aktif kaynak havuzunda " + sourceProviderRows.length + " sağlayıcı bulundu; " + officialIndexStats.provider_pool.queries + " açık web araması, doğrudan sonuç " + officialIndexStats.provider_pool.records + ". Bing HTML " + officialIndexStats.provider_pool.bingResults + " sonuç/" + officialIndexStats.provider_pool.bingFailures + " hata; DuckDuckGo " + officialIndexStats.provider_pool.ddgResults + " sonuç/" + officialIndexStats.provider_pool.ddgFailures + " hata; Google " + officialIndexStats.provider_pool.googleResults + " sonuç/" + officialIndexStats.provider_pool.googleFailures + " hata. Bing News RSS: " + bingNewsRssQueries + " sorgu / " + bingNewsRssArticles + " makale / " + bingNewsRssFailures + " hata. GDELT: " + gdeltQueries + " sorgu / " + gdeltArticles + " haber adayı. " + locQueries + " Library of Congress SRU sorgusu; " + locCatalogRecordsRetrieved + " katalog kaydı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " kayıt; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kayıt; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " kayıt. Kaynak havuzuna " + discoveredProviderDomains.size + " alan adı eklendi/güncellendi; " + newSourceProviders + " yeni sağlayıcı kaydedildi. Aynı alan adındaki çoklu sayfalar tek bağımsız kaynak sayılır; tek güvenilir kaynaklı adaylar yayımlanabilir, kaynak bekleyenler editör incelemesinde kalır. Kurum arama istatistikleri: " + JSON.stringify(officialIndexStats) + ".",
         finished_at: new Date().toISOString(),
       }).eq("id", run.id);
