@@ -345,7 +345,7 @@ Deno.serve(async (req: Request) => {
       let parsed: URL;
       let host = "";
       try {
-        parsed = new URL(String(src.url || ""));
+        parsed = new URL(String(src.url || src.source_url || ""));
         host = canonicalHost(parsed.hostname);
       } catch { return false; }
       if (parsed.protocol !== "https:" || /wikipedia|wikimedia|facebook|instagram|youtube|tiktok|x\.com|twitter|reddit|pinterest/i.test(host)) return false;
