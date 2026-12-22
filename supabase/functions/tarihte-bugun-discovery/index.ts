@@ -815,8 +815,7 @@ Deno.serve(async (req: Request) => {
           const publishedNearEventYear = Number.isFinite(publishedYear) && Math.abs(publishedYear - eventYear) <= 1;
           const enoughDistinctiveTerms = matched.length >= 2 ||
             (publishedNearEventYear && matched.length >= 1 && matched[0].length >= 6);
-          const dateOrStrongTitleEvidence = eventYearMentioned || publishedNearEventYear ||
-            titleMatched.length >= 2 || matched.length >= 3;
+          const dateOrStrongTitleEvidence = eventYearMentioned || publishedNearEventYear || matched.length >= 3;
           if (!enoughDistinctiveTerms || !dateOrStrongTitleEvidence) continue;
 
           const host = canonicalHost(new URL(target).hostname);
@@ -1537,7 +1536,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
           .replace(/&#160;/g, " ").replace(/&amp;/g, "&")
           .replace(/\s+/g, " ").trim();
 
-        for (const eventItem of items.slice(0, 18)) {
+        for (const eventItem of items.slice(0, 3)) {
           const eventText = String(eventItem.text || "").trim();
           const eventYear = Number(eventItem.year);
           if (!eventText || !Number.isFinite(eventYear)) continue;
@@ -1728,8 +1727,8 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
       await db.from("automation_runs").update({
         status: "failed",
         events_found: found,
-        events_added: added,
-        people_found: peopleFound,
+        events_added: previousAdded + added,
+        people_found: batchOffset === 0 ? peopleFound : previousPeopleFound,
         message: String(error?.message || error),
         finished_at: new Date().toISOString(),
       }).eq("id", run.id);
