@@ -741,6 +741,7 @@ Deno.serve(async (req: Request) => {
         title: /<title\b[^>]*>([\s\S]*?)<\/title>/i,
         description: /<description\b[^>]*>([\s\S]*?)<\/description>/i,
         link: /<link\b[^>]*>([\s\S]*?)<\/link>/i,
+        pubDate: /<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i,
       };
 
       try {
@@ -759,6 +760,15 @@ Deno.serve(async (req: Request) => {
         const xml = (await response.text()).slice(0, 1200000);
         const itemBlocks = xml.match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) || [];
         const eventTerms = terms.map(archiveNormalize);
+        const genericTerms = new Set([
+          "the","and","for","from","with","that","this","after","before","when","where","were","their",
+          "president","government","state","world","first","new","old","city","country","party","movement",
+          "official","news","today","plant","coal","area","near","people","year","study","report","history",
+          "tarih","tarihi","yilinda","oldu","olan","icin","bir","bugun","dunya","baskan","hukumet","devlet",
+          "ilk","yeni","eski","sehir","ulke","parti","hareket","resmi","haber","santral","komur","bolge",
+          "calisma","rapor","insan","kisiler","yili","yil","ve","ile","icin"
+        ]);
+        const distinctiveEventTerms = eventTerms.filter((term) => term.length >= 4 && !genericTerms.has(term));
         const results: any[] = [];
         const seen = new Set<string>();
 
@@ -770,6 +780,7 @@ Deno.serve(async (req: Request) => {
           const title = readField("title");
           const description = readField("description");
           const rawLink = readField("link");
+          const pubDate = readField("pubDate");
           const sourceMatch = /<(?:[A-Za-z0-9_-]+:)?source\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_-]+:)?source\s*>/i.exec(block);
           const publisherName = sourceMatch ? decodeXml(sourceMatch[1]) : "";
           if (!title || !rawLink) continue;
@@ -785,7 +796,8 @@ Deno.serve(async (req: Request) => {
             if (parsed.protocol !== "https:" || !parsed.hostname) continue;
             const host = canonicalHost(parsed.hostname);
             if (/^(?:www\.)?bing\.com$|^news\.google\.com$|^google\./i.test(host) ||
-                /wikipedia\.org|wikimedia\.org|facebook\.com|instagram\.com|youtube\.com|tiktok\.com|x\.com|twitter\.com|reddit\.com|pinterest\./i.test(host)) continue;
+                /wikipedia\.org|wikimedia\.org|facebook\.com|instagram\.com|youtube\.com|tiktok\.com|x\.com|twitter\.com|reddit\.com|pinterest\./i.test(host) ||
+                /\/(topic|topics|tag|tags|category|categories)(\/|$)/i.test(parsed.pathname)) continue;
             parsed.hash = "";
             target = parsed.toString();
           } catch (_) {
@@ -794,24 +806,36 @@ Deno.serve(async (req: Request) => {
 
           if (seen.has(target)) continue;
           const content = archiveNormalize(title + " " + description);
-          const matched = eventTerms.filter((term) => term.length >= 4 && content.includes(term));
-          if (matched.length < 2 && !(matched.length === 1 && matched[0].length >= 9)) continue;
+          const titleContent = archiveNormalize(title);
+          const matched = distinctiveEventTerms.filter((term) => content.includes(term));
+          const titleMatched = distinctiveEventTerms.filter((term) => titleContent.includes(term));
+          const yearPattern = new RegExp("(^|\\\\D)" + eventYear + "($|\\\\D)");
+          const eventYearMentioned = yearPattern.test(content);
+          const publishedYear = pubDate ? new Date(pubDate).getFullYear() : NaN;
+          const publishedNearEventYear = Number.isFinite(publishedYear) && Math.abs(publishedYear - eventYear) <= 1;
+          const enoughDistinctiveTerms = matched.length >= 2 ||
+            (publishedNearEventYear && matched.length >= 1 && matched[0].length >= 6);
+          const dateOrStrongTitleEvidence = eventYearMentioned || publishedNearEventYear ||
+            titleMatched.length >= 2 || matched.length >= 3;
+          if (!enoughDistinctiveTerms || !dateOrStrongTitleEvidence) continue;
 
           const host = canonicalHost(new URL(target).hostname);
           const known = providerForHost(host);
           const institution = known?.institution || publisherName || sourceRootDomain(host);
+          const isAggregator = /(^|\\.)(msn|yahoo|aol)\\.(com|net)$/i.test(host);
           seen.add(target);
           results.push({
             institution,
             title: title.slice(0, 240),
             url: target,
             notes: [
-              "Bing News RSS haber akışında bulunan doğrudan yayıncı makalesidir.",
+              "Bing News RSS akışında bulunan doğrudan yayıncı bağlantısıdır.",
               publisherName ? "Bing RSS yayıncı adı: " + publisherName + "." : "",
               "İlgili tarihî olay: " + text + " (" + eventYear + ").",
-              "Haber başlığı/açıklamasında eşleşen konu terimleri: " + matched.join(", ") + ".",
-              "Yayıncı türü kurum adı ve alan adına göre sınıflandırılır; bu sınıflandırma haber içeriğinin tek başına doğrulandığı anlamına gelmez.",
-              "Bağlantı Bing yönlendirmesinden çıkarılmış yayıncı adresidir."
+              "Eşleşen ayırt edici terimler: " + matched.join(", ") + ".",
+              pubDate ? "Yayın tarihi: " + pubDate + "." : "",
+              isAggregator ? "[CONTEXT_ONLY] Haber toplayıcı/aktarıcı alan adı; bağımsız doğrulama kaynağı sayılmaz." : "",
+              "Yayıncı türü ayrıca değerlendirilir; başlık eşleşmesi tek başına içeriğin kesin doğrulandığı anlamına gelmez."
             ].filter(Boolean).join("\n")
           });
         }
