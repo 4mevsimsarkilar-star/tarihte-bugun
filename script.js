@@ -308,7 +308,7 @@ music:[
 ["Allı Turnam","Bestekâr: Anonim • Güfte: Geleneksel halk türküsü","Gurbetteki kişinin özlemini turna imgesiyle anlatan, kuşaktan kuşağa aktarılan bir halk ezgisidir."]
 ],
 photo:[
-["Şeker Ahmet Paşa — Manzara","https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Ankara_Manzara_by_Seker_Ahmet_Pa%C5%9Fa_%281841-1907%29_0584.jpg/1280px-Ankara_Manzara_by_Seker_Ahmet_Pa%C5%9Fa_%281841-1907%29_0584.jpg","https://commons.wikimedia.org/wiki/File:Ankara_Manzara_by_Seker_Ahmet_Pa%C5%9Fa_%281841-1907%29_0584.jpg","Ankara Resim ve Heykel Müzesi • Fotoğraf: Dosseman • CC BY-SA 4.0"],
+["Koyunlu Manzara — Şeker Ahmed Paşa","https://upload.wikimedia.org/wikipedia/commons/9/92/Ahmed-Sheep.jpg","https://commons.wikimedia.org/wiki/File:Ahmed-Sheep.jpg","Şeker Ahmed Paşa (1841–1907) • Kamu malı (Public domain)"]
 ["Boğaz'dan bir görünüm","Bosphorus Istanbul","Istanbul Bosphorus panorama","Bosphorus waterfront"],
 ["Karadeniz yaylaları","Black Sea highlands Turkey","Rize highlands Turkey","Trabzon highlands"],
 ["Kapadokya","Cappadocia Turkey","Göreme fairy chimneys","Nevsehir Cappadocia"]
