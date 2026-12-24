@@ -244,7 +244,17 @@ Deno.serve(async (req: Request) => {
       "france24.com": 80,
       "dw.com": 80,
       "aljazeera.com": 80,
-      "nytimes.com": 78
+      "nytimes.com": 78,
+      "si.edu": 108,
+      "aydinlik.com.tr": 82,
+      "ulusal.com.tr": 80,
+      "kenthaber27.com": 70,
+      "sfgate.com": 76,
+      "timesunion.com": 76,
+      "indiatimes.com": 75,
+      "shoredailynews.com": 72,
+      "artdaily.com": 72,
+      "medievalists.net": 72
     };
     const sourcePoolTypeOverrides: Record<string, string> = {
       "treaties.un.org": "official",
@@ -274,7 +284,17 @@ Deno.serve(async (req: Request) => {
       "theguardian.com": "news",
       "france24.com": "news",
       "dw.com": "news",
-      "aljazeera.com": "news"
+      "aljazeera.com": "news",
+      "si.edu": "archive",
+      "aydinlik.com.tr": "news",
+      "ulusal.com.tr": "news",
+      "kenthaber27.com": "news",
+      "sfgate.com": "news",
+      "timesunion.com": "news",
+      "indiatimes.com": "news",
+      "shoredailynews.com": "news",
+      "artdaily.com": "news",
+      "medievalists.net": "news"
     };
     function getProviderDomains(isTurkish: boolean) {
       const rows = (sourceProviderRows || []).filter((row: any) => {
@@ -294,14 +314,17 @@ Deno.serve(async (req: Request) => {
         "devletarsivleri.gov.tr","katalog.devletarsivleri.gov.tr","arsiv.ttk.gov.tr",
         "ttk.gov.tr","tbmm.gov.tr","www5.tbmm.gov.tr","dijital-kutuphane.mkutup.gov.tr",
         "ayk.gov.tr","tdk.gov.tr","aa.com.tr","trthaber.com","islamansiklopedisi.org.tr",
-        "hurriyet.com.tr","milliyet.com.tr","ntv.com.tr"
+        "hurriyet.com.tr","milliyet.com.tr","ntv.com.tr",
+        "aydinlik.com.tr","ulusal.com.tr","kenthaber27.com"
       ]);
       const globalPriority = new Set([
         "loc.gov","archives.gov","history.state.gov","treaties.un.org","un.org",
         "trumanlibrary.gov","fdrlibrary.org","ndl.go.jp","europeana.eu",
         "presidency.ucsb.edu","nationalarchives.gov.uk","naa.gov.au","archives.govt.nz",
         "congress.gov","govinfo.gov","reuters.com","apnews.com","bbc.com","bbc.co.uk",
-        "theguardian.com","dawn.com","france24.com","dw.com","aljazeera.com","nytimes.com"
+        "theguardian.com","dawn.com","france24.com","dw.com","aljazeera.com","nytimes.com",
+        "si.edu","sfgate.com","timesunion.com","indiatimes.com","shoredailynews.com",
+        "artdaily.com","medievalists.net"
       ]);
       return rows.map((row: any) => {
         const domain = canonicalHost(row.domain);
@@ -414,8 +437,8 @@ Deno.serve(async (req: Request) => {
       if (/wikipedia|wikimedia/.test(text)) return { type: "reference", status: "observed" };
       if (/europa\.eu|eeas|dvidshub|\.mil(?:\.|$)|\.gov(?:\.|$)|\.gov\.tr$|\.int$|un\.org|treaties\.un\.org|tbmm|tubitak|tusas|devlet arsiv|bakanlik|resmî|resmi/.test(text)) return { type: "official", status: "observed" };
       if (/(^|\.)(msn|yahoo|aol)\.(com|net)$/.test(domain)) return { type: "unknown", status: "candidate" };
-      if (/archive|arsiv|library|kutuphane|kütüphane|loc\.gov|europeana|ndl\.go\.jp|archives\.gov/.test(text)) return { type: "archive", status: "observed" };
-      if (/aa\.com\.tr|reuters|apnews|bbc\.|dawn\.com|guardian|nytimes|hurriyet|milliyet|sabah\.com|trthaber|france24|\.dw\.com|aljazeera|washingtonpost|thehindu|abc\.net\.au|cnn\.com|cbsnews\.com|nbcnews\.com|npr\.org|pbs\.org|usatoday\.com|latimes\.com|politico\.com|axios\.com|bloomberg\.com|ft\.com|economist\.com|afp\.com|euronews\.com|sky\.com|cbc\.ca|rte\.ie|japantimes\.co\.jp|nhk\.or\.jp|yonhapnews\.co\.kr|xinhuanet\.com|voanews\.com|rferl\.org|thetimes\.com|telegraph\.co\.uk|independent\.co\.uk|lemonde\.fr|elpais\.com|spiegel\.de|zeit\.de|faz\.net|tagesschau\.de|welt\.de|br\.de|agerpres\.ro|business-review\.eu|balkaninsight\.com|businessinsider\.(com|de)|domradio\.de|haufe\.de|jezebel\.com|politicspa\.com|romania-insider\.com|theafricareport\.com|abc27\.com|badische-zeitung\.de|berliner-zeitung\.de|blick\.ch|chicagotribune\.com|csmonitor\.com|digitaljournal\.com|discovermagazine\.com|earth\.com|goerie\.com|ibtimes\.com|idahostatesman\.com|iflscience\.com|katholisch\.de|kcrw\.com|laist\.com|nationalreview\.com|newsday\.com|newswise\.com|northcountrypublicradio\.org|punchng\.com|qctimes\.com|rbb-online\.de|riverbender\.com|sandiegouniontribune\.com|stripes\.com|sueddeutsche\.de|tagblatt\.ch|theatlantic\.com|theroot\.com|time\.com|timesfreepress\.com|triblive\.com|vietnamplus\.vn|vnanet\.vn|washingtontimes\.com|tt\.com|haberturk\.com|sozcu\.com\.tr|cumhuriyet\.com\.tr|t24\.com\.tr|bianet\.org|diken\.com\.tr|birgun\.net|yenisafak\.com|news-medical\.net|katv\.com|knoxnews\.com/.test(text)) return { type: "news", status: "observed" };
+      if (/archive|arsiv|library|kutuphane|kütüphane|loc\.gov|europeana|ndl\.go\.jp|archives\.gov|si\.edu|airandspace/.test(text)) return { type: "archive", status: "observed" };
+      if (/aa\.com\.tr|reuters|apnews|bbc\.|dawn\.com|guardian|nytimes|hurriyet|milliyet|sabah\.com|trthaber|france24|\.dw\.com|aljazeera|washingtonpost|thehindu|abc\.net\.au|cnn\.com|cbsnews\.com|nbcnews\.com|npr\.org|pbs\.org|usatoday\.com|latimes\.com|politico\.com|axios\.com|bloomberg\.com|ft\.com|economist\.com|afp\.com|euronews\.com|sky\.com|cbc\.ca|rte\.ie|japantimes\.co\.jp|nhk\.or\.jp|yonhapnews\.co\.kr|xinhuanet\.com|voanews\.com|rferl\.org|thetimes\.com|telegraph\.co\.uk|independent\.co\.uk|lemonde\.fr|elpais\.com|spiegel\.de|zeit\.de|faz\.net|tagesschau\.de|welt\.de|br\.de|agerpres\.ro|business-review\.eu|balkaninsight\.com|businessinsider\.(com|de)|domradio\.de|haufe\.de|jezebel\.com|politicspa\.com|romania-insider\.com|theafricareport\.com|abc27\.com|aydinlik\.com\.tr|ulusal\.com\.tr|kenthaber27\.com|sfgate\.com|timesunion\.com|indiatimes\.com|shoredailynews\.com|artdaily\.com|medievalists\.net|badische-zeitung\.de|berliner-zeitung\.de|blick\.ch|chicagotribune\.com|csmonitor\.com|digitaljournal\.com|discovermagazine\.com|earth\.com|goerie\.com|ibtimes\.com|idahostatesman\.com|iflscience\.com|katholisch\.de|kcrw\.com|laist\.com|nationalreview\.com|newsday\.com|newswise\.com|northcountrypublicradio\.org|punchng\.com|qctimes\.com|rbb-online\.de|riverbender\.com|sandiegouniontribune\.com|stripes\.com|sueddeutsche\.de|tagblatt\.ch|theatlantic\.com|theroot\.com|time\.com|timesfreepress\.com|triblive\.com|vietnamplus\.vn|vnanet\.vn|washingtontimes\.com|tt\.com|haberturk\.com|sozcu\.com\.tr|cumhuriyet\.com\.tr|t24\.com\.tr|bianet\.org|diken\.com\.tr|birgun\.net|yenisafak\.com|news-medical\.net|katv\.com|knoxnews\.com/.test(text)) return { type: "news", status: "observed" };
       if (/openlibrary|google\.com|books\.googleapis|catalog|katalog/.test(text)) return { type: "catalog", status: "observed" };
       return { type: "unknown", status: "candidate" };
     }
@@ -598,9 +621,19 @@ Deno.serve(async (req: Request) => {
 
 
     function archiveSearchTerms(text: string) {
-      const stop = new Set(["tarih","yilinda","oldu","olan","icin","bir","the","and","for","from","with","that","this","after","before","turkiye","turkish"]);
-      return [...new Set(text.normalize("NFC").split(/[^A-Za-z0-9ÇĞİÖŞÜçğıöşü]+/)
-        .filter(w => w.length >= 4 && !/^\d+$/.test(w) && !stop.has(w.toLocaleLowerCase("tr-TR"))))]
+      const stop = new Set([
+        "tarih","tarihi","tarihte","yil","yili","yilinda","oldu","olan","olayi","olay","gun","bugun",
+        "icin","bir","the","and","for","from","with","that","this","after","before","turkiye","turk",
+        "turkish","buyuk","millet","meclis","meclisi","tbmm","devlet","devleti","bakan","bakanlik",
+        "bakanligi","gizli","oturum","oturumunda","basbakan","basbakani","hakkindaki","aciklama",
+        "aciklamalari","gorusme","gorusmeleri","konferans","konferansi","ulke","dunya","ilk","yeni",
+        "eski","resmi","haber","ve","ile","sirasinda","sonra","once","genel","baskan","hukumet",
+        "ulusal","milli","cumhuriyet","parlamento","kuruldu","kurulus","kabul","ilan","edildi",
+        "donem","yilinin","yillarinda"
+      ]);
+      const tokens = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i")
+        .toLocaleLowerCase("en-US").split(/[^a-z0-9]+/);
+      return [...new Set(tokens.filter(w => w.length >= 4 && !/^\d+$/.test(w) && !stop.has(w)))]
         .slice(0, 4);
     }
     function archiveNormalize(value: string) {
@@ -617,9 +650,7 @@ Deno.serve(async (req: Request) => {
     ) {
       const stats = officialIndexStats[key];
       const normalize = (value: string) => archiveNormalize(value);
-      const terms = [...new Set(normalize(text).split(" ")
-        .filter((word) => word.length >= 4 && !/^\d+$/.test(word) &&
-          !["tarih","tarihi","yilinda","oldu","olan","icin","bir","the","and","from","with"].includes(word)))].slice(0, 5);
+      const terms = archiveSearchTerms(text).slice(0, 5);
       if (terms.length < 2) return [];
       // Search the open web. The source pool guides reputation scoring, not query scope.
       const query = terms.slice(0, 4).map((term, index) =>
@@ -824,7 +855,11 @@ Deno.serve(async (req: Request) => {
           "official","news","today","plant","coal","area","near","people","year","study","report","history",
           "tarih","tarihi","yilinda","oldu","olan","icin","bir","bugun","dunya","baskan","hukumet","devlet",
           "ilk","yeni","eski","sehir","ulke","parti","hareket","resmi","haber","santral","komur","bolge",
-          "calisma","rapor","insan","kisiler","yili","yil","ve","ile","icin"
+          "calisma","rapor","insan","kisiler","yili","yil","ve","ile","icin",
+          "turkiye","turk","turkish","buyuk","millet","meclis","meclisi","tbmm","devlet",
+          "basbakan","basbakani","gizli","oturum","oturumunda","hakkindaki","aciklama",
+          "aciklamalari","gorusme","gorusmeleri","konferans","konferansi","ulke","baskan",
+          "hukumet","ulusal","milli","cumhuriyet","parlamento","resmi","sirasinda"
         ]);
         const distinctiveEventTerms = eventTerms.filter((term) => term.length >= 4 && !genericTerms.has(term));
         const results: any[] = [];
@@ -876,7 +911,7 @@ Deno.serve(async (req: Request) => {
           const publishedYear = pubDate ? new Date(pubDate).getFullYear() : NaN;
           const publishedNearEventYear = Number.isFinite(publishedYear) && Math.abs(publishedYear - eventYear) <= 1;
           const enoughDistinctiveTerms = matched.length >= 2 ||
-            (matched.length === 1 && titleMatched.length === 1 && matched[0].length >= 8);
+            (matched.length === 1 && titleMatched.length === 1 && matched[0].length >= 10);
           const dateOrStrongTitleEvidence = eventYearMentioned || publishedNearEventYear ||
             titleMatched.length >= 2 || matched.length >= 3;
           if (!enoughDistinctiveTerms || !dateOrStrongTitleEvidence) continue;
@@ -987,6 +1022,7 @@ Deno.serve(async (req: Request) => {
     }
 
     async function searchWikipediaReferenceSources(candidate: any, candidateText: string, eventYear: number) {
+      if (candidate?._skipWikipediaRefs) return [];
       const pageTitle = Array.isArray(candidate?.pages)
         ? String(candidate.pages[0]?.title || "").replaceAll("_", " ").trim()
         : "";
@@ -1077,7 +1113,8 @@ Deno.serve(async (req: Request) => {
             const hasYear=textContent.includes(String(eventYear))||description.includes(String(eventYear))||
               pageTitleText.includes(String(eventYear));
             const titleHasDistinctiveTerm=matched.some(term=>archiveNormalize(pageTitleText).includes(term));
-            const relevant=exactPageTitleMatch||matched.length>=2||(matched.length>=1&&titleHasDistinctiveTerm);
+            const relevant=exactPageTitleMatch||matched.length>=2||
+              (matched.length===1&&matched[0].length>=10&&titleHasDistinctiveTerm);
             if(!hasYear||!relevant)return null;
             wikipediaReferenceStats.matched++;
             return {
@@ -1375,7 +1412,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
       const monthName = monthNames[month - 1];
       if (!monthName || !day) return [];
       const pageUrl = "https://www.loc.gov/item/today-in-history/" + monthName + "-" + day;
-      const endpoint = pageUrl + "/?fo=json";
+      const endpoint = pageUrl + "?fo=json";
       locTodayInHistoryQueries++;
       try {
         const response = await fetch(endpoint, {
@@ -1402,7 +1439,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         collect(payload);
         let html = [...new Set(htmlParts)].sort((a,b)=>b.length-a.length)[0] || "";
         if (!html) {
-          const htmlResponse = await fetch(pageUrl + "/", {
+          const htmlResponse = await fetch(pageUrl, {
             headers: { accept: "text/html,application/xhtml+xml", "user-agent": "Mozilla/5.0 (compatible; TarihteBugunArchive/1.0)" },
             signal: AbortSignal.timeout(10000),
           });
@@ -1422,8 +1459,8 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
           .replace(/\s+/g, " ").trim();
         const headings = [...html.matchAll(/<h([2-4])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi)];
         const results: any[] = [];
-        const dateRegex = new RegExp("\\b(?:" + monthName + "|" + monthName.slice(0,3) + "\\\\.)\\s+" + day + "(?:st|nd|rd|th)?[,]?\\s+(1[0-9]{3}|20[0-9]{2})\\b", "i");
-        const reverseDateRegex = new RegExp("\\b" + day + "(?:st|nd|rd|th)?\\s+" + monthName + "\\s+(1[0-9]{3}|20[0-9]{2})\\b", "i");
+        const dateRegex = new RegExp("\\b(?:" + monthName + "|" + monthName.slice(0,3) + "\\\\.)\\s+" + day + "(?:st|nd|rd|th)?\\b", "i");
+        const reverseDateRegex = new RegExp("\\b" + day + "(?:st|nd|rd|th)?\\s+" + monthName + "\\b", "i");
         for (let index = 0; index < headings.length && results.length < 12; index++) {
           const heading = decode(headings[index][2]);
           if (!heading || /today in history|related|more|share|search|contents/i.test(heading)) continue;
@@ -1433,13 +1470,19 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
           const plain = decode(section).slice(0, 1800);
           const dateMatch = plain.match(dateRegex) || plain.match(reverseDateRegex);
           if (!dateMatch) continue;
-          const eventYear = Number(dateMatch[1]);
+          // Historical year may appear later in the editorial paragraph, not directly after the date.
+          const dateIndex = plain.toLocaleLowerCase("en-US").indexOf(monthName);
+          const dateTail = plain.slice(Math.max(0, dateIndex), Math.max(0, dateIndex) + 420);
+          const yearMatch = dateTail.match(/\b([1-9][0-9]{2,3})\b/);
+          if (!yearMatch) continue;
+          const eventYear = Number(yearMatch[1]);
           const detail = plain.slice(0, 1050);
           results.push({
             year: eventYear,
             text: heading + ". " + detail,
             pages: [{ title: heading }],
-            _wikiLang: "en",
+            _wikiLang: "loc",
+            _skipWikipediaRefs: true,
             _discoverySources: [{
               institution: "Library of Congress — Today in History",
               title: "Today in History — " + monthName[0].toUpperCase() + monthName.slice(1) + " " + day + ": " + heading,
