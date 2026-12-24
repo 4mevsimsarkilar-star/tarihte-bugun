@@ -1736,8 +1736,30 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
         const year = Number(event?.year);
         const title = String(event?.pages?.[0]?.title || event?.text || "").toLocaleLowerCase("en-US")
           .replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g," ").trim();
-        const key = Number.isFinite(year) ? year + "|" + title : title;
-        if (!uniqueEvents.has(key)) uniqueEvents.set(key,event);
+        const wikidataId = Array.isArray(event?.pages)
+          ? String(event.pages.find((page: any) => page?.wikibase_item)?.wikibase_item || "").trim()
+          : "";
+        // The same historic event appears in multiple language feeds. Wikidata QIDs
+        // identify that same event across TR/EN/DE, so process it only once per year.
+        const key = Number.isFinite(year)
+          ? year + "|" + (wikidataId ? "qid:" + wikidataId : title)
+          : (wikidataId ? "qid:" + wikidataId : title);
+        const previous = uniqueEvents.get(key);
+        if (!previous) {
+          uniqueEvents.set(key,event);
+        } else {
+          const pages = [
+            ...(Array.isArray(previous.pages) ? previous.pages : []),
+            ...(Array.isArray(event.pages) ? event.pages.map((page: any) => ({ ...page, _language: event._wikiLang })) : [])
+          ];
+          previous.pages = [...new Map(pages.filter((page: any) => page?.title)
+            .map((page: any) => [String(page.title).toLocaleLowerCase("en-US"), page])).values()];
+          const alternateTexts = [
+            ...(Array.isArray(previous._alternateTexts) ? previous._alternateTexts : []),
+            String(event?.text || "")
+          ].filter((value: string) => value && value !== String(previous.text || ""));
+          previous._alternateTexts = [...new Set(alternateTexts)];
+        }
       }
       allItems = [...uniqueEvents.values()];
       const candidateTitle = (item: any) => String(item?.pages?.[0]?.title || String(item?.text || "").split(/[.!?]/)[0] || "")
@@ -1801,9 +1823,10 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
           const candidateYear = Number(candidate?.year);
           if (!candidateText || !Number.isFinite(candidateYear)) continue;
           const candidatePageTitle = Array.isArray(candidate.pages)
-            ? String(candidate.pages[0]?.title || "").replaceAll("_", " ").trim()
+            ? candidate.pages.map((page: any) => String(page?.title || "").replaceAll("_", " ").trim()).filter(Boolean).join(" ")
             : "";
-          const searchText = candidatePageTitle ? candidatePageTitle + " " + candidateText : candidateText;
+          const alternateTexts = Array.isArray(candidate._alternateTexts) ? candidate._alternateTexts.join(" ") : "";
+          const searchText = [candidatePageTitle, candidateText, alternateTexts].filter(Boolean).join(" ").slice(0, 1800);
           const domains = getProviderDomains(isTurkishHistoryText(candidateText));
           const domainGroups = splitProviderDomains(domains);
           // TRT Haber ve TDV İslâm Ansiklopedisi eşit öncelikli kaynaklardır.
