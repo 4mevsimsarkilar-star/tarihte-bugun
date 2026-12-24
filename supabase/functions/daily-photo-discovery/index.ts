@@ -152,6 +152,7 @@ async function choosePhoto(date: string, usedUrls: Set<string>) {
   const dayNumber = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
   const start = ((dayNumber % works.length) + works.length) % works.length;
   const batchSize = 5;
+  const diagnostics = { categoriesChecked: 0, categoriesWithFiles: 0, pages: 0, noImageInfo: 0, badMime: 0, smallImages: 0, badLicense: 0, invalidUrls: 0, duplicates: 0, unreachable: 0, apiErrors: [] as string[] };
 
   for (let offset = 0; offset < works.length; offset += batchSize) {
     const batch = Array.from({ length: Math.min(batchSize, works.length - offset) }, (_, index) =>
@@ -166,23 +167,27 @@ async function choosePhoto(date: string, usedUrls: Set<string>) {
     }));
 
     for (const result of results.sort((a, b) => a.step - b.step)) {
+      diagnostics.categoriesChecked++;
+      diagnostics.pages += result.pages.length;
+      if (result.pages.length) diagnostics.categoriesWithFiles++;
+      if (result.error) diagnostics.apiErrors.push(result.work.category + ": " + result.error);
       for (const page of result.pages) {
         const info = Array.isArray(page.imageinfo) ? page.imageinfo[0] : null;
-        if (!info) continue;
+        if (!info) { diagnostics.noImageInfo++; continue; }
         const mime = String(info.mime || "").toLowerCase();
-        if (!acceptedMime.has(mime)) continue;
-        if (Number(info.width || 0) < 450 || Number(info.height || 0) < 300) continue;
+        if (!acceptedMime.has(mime)) { diagnostics.badMime++; continue; }
+        if (Number(info.width || 0) < 450 || Number(info.height || 0) < 300) { diagnostics.smallImages++; continue; }
 
         const meta = info.extmetadata || {};
         const license = cleanHtml(meta.LicenseShortName?.value || meta.UsageTerms?.value || "");
-        if (!allowedLicense.test(license)) continue;
+        if (!allowedLicense.test(license)) { diagnostics.badLicense++; continue; }
 
         const mediaUrl = String(info.thumburl || info.url || "");
         const sourceUrl = String(info.descriptionurl || "");
-        if (!mediaUrl.startsWith("https://") || !sourceUrl.startsWith("https://")) continue;
-        if (usedUrls.has(mediaUrl) || usedUrls.has(sourceUrl)) continue;
+        if (!mediaUrl.startsWith("https://") || !sourceUrl.startsWith("https://")) { diagnostics.invalidUrls++; continue; }
+        if (usedUrls.has(mediaUrl) || usedUrls.has(sourceUrl)) { diagnostics.duplicates++; continue; }
 
-        if (!await imageIsReachable(mediaUrl)) continue;
+        if (!await imageIsReachable(mediaUrl)) { diagnostics.unreachable++; continue; }
 
         const photographer = cleanHtml(meta.Credit?.value || meta.Artist?.value || "");
         const credit = result.work.artist + " • " + license +
@@ -207,7 +212,7 @@ async function choosePhoto(date: string, usedUrls: Set<string>) {
       }
     }
   }
-  throw new Error("Ankara Devlet Resim ve Heykel Müzesi koleksiyonundan yeni, lisansı uygun ve erişilebilir bir görsel bulunamadı. Eski kayıt korunuyor.");
+  throw new Error("Yeni görsel bulunamadı; eski kayıt korundu. Tanılama: " + JSON.stringify(diagnostics));
 }
 
 Deno.serve(async (req: Request) => {
