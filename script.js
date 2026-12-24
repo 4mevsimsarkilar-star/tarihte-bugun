@@ -308,7 +308,7 @@ music:[
 ["Allı Turnam","Bestekâr: Anonim • Güfte: Geleneksel halk türküsü","Gurbetteki kişinin özlemini turna imgesiyle anlatan, kuşaktan kuşağa aktarılan bir halk ezgisidir."]
 ],
 photo:[
-["Anadolu'dan bir manzara","Anatolia landscape Turkey","Turkey landscape village mountains","Anatolia countryside"],
+["Şeker Ahmet Paşa — Manzara","https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Ankara_Manzara_by_Seker_Ahmet_Pa%C5%9Fa_%281841-1907%29_0584.jpg/1280px-Ankara_Manzara_by_Seker_Ahmet_Pa%C5%9Fa_%281841-1907%29_0584.jpg","https://commons.wikimedia.org/wiki/File:Ankara_Manzara_by_Seker_Ahmet_Pa%C5%9Fa_%281841-1907%29_0584.jpg","Ankara Resim ve Heykel Müzesi • Fotoğraf: Dosseman • CC BY-SA 4.0"],
 ["Boğaz'dan bir görünüm","Bosphorus Istanbul","Istanbul Bosphorus panorama","Bosphorus waterfront"],
 ["Karadeniz yaylaları","Black Sea highlands Turkey","Rize highlands Turkey","Trabzon highlands"],
 ["Kapadokya","Cappadocia Turkey","Göreme fairy chimneys","Nevsehir Cappadocia"]
@@ -331,6 +331,12 @@ function setDailyText(id,value){const n=document.getElementById(id);if(n)n.textC
 async function loadDailyCommons(item,imageId,captionId,creditId){
 const img=document.getElementById(imageId),cap=document.getElementById(captionId),credit=document.getElementById(creditId);if(!img||!item)return;
 img.dataset.managed="false";img.hidden=true;img.removeAttribute("src");img.alt=item[0];if(cap)cap.textContent=item[0];if(credit)credit.textContent="Fotoğraf arşivi taranıyor…";
+const curatedImage=String(item[1]||"");
+if(/^https:\/\//i.test(curatedImage)){
+ img.src=curatedImage;img.alt=item[0];img.hidden=false;img.dataset.fullsrc=curatedImage;img.dataset.caption=item[0];img.tabIndex=0;img.setAttribute("role","button");img.setAttribute("aria-label",item[0]+" görselini büyüt");
+ if(credit){credit.textContent=item[3]||"";if(item[2]){const source=document.createElement("a");source.href=item[2];source.target="_blank";source.rel="noopener noreferrer";source.textContent="Görsel kaynağı";source.style.marginLeft="5px";credit.append(" · ",source);}}
+ return;
+}
 const terms=item.slice(1).filter(Boolean);
 try{
 let selected=null;
