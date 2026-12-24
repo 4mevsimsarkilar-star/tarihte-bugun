@@ -308,7 +308,9 @@ Deno.serve(async (req: Request) => {
           ? (turkishPriority.has(domain) ? 150 : globalPriority.has(domain) ? 35 : 0)
           : (globalPriority.has(domain) ? 115 : turkishPriority.has(domain) ? 25 : 0);
         const seededWeight = row.discovery_status === "seeded" ? 12 : 0;
-        const observedWeight = Math.min(8, Math.log10(Number(row.discovery_count || 1) + 1) * 2);
+        const observedWeight = (domain === "trthaber.com" || domain === "islamansiklopedisi.org.tr")
+          ? 0
+          : Math.min(8, Math.log10(Number(row.discovery_count || 1) + 1) * 2);
         return { domain: row.domain, score: (sourcePoolPriority[domain] || 0) + typeWeight + scopeWeight + seededWeight + observedWeight };
       }).sort((a: any, b: any) => b.score - a.score)
         .map((row: any) => row.domain);
