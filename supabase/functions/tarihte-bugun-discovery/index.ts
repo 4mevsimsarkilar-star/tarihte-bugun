@@ -905,57 +905,68 @@ Deno.serve(async (req: Request) => {
 
 
     // TRT Haber'in "Sitene Ekle" sayfasında yayımlanan akışlar yalnızca keşif içindir.
-    // Kaynak olarak RSS değil, doğrudan TRT Haber makale URL'si kaydedilir.
+    // RSS verisi her çalışma için bir kez alınır; kaynak olarak doğrudan makale URL'si tutulur.
+    let trtPublisherFeedCache: Promise<Array<{title:string;description:string;url:string}>> | null = null;
+    async function getTrtPublisherFeedItems() {
+      if (!trtPublisherFeedCache) {
+        trtPublisherFeedCache = (async () => {
+          const feeds = [
+            "https://www.trthaber.com/turkiye_articles.rss",
+            "https://www.trthaber.com/dunya_articles.rss",
+            "https://www.trthaber.com/gundem_articles.rss",
+            "https://www.trthaber.com/kultur_sanat_articles.rss",
+            "https://www.trthaber.com/ozel_haber_articles.rss"
+          ];
+          const decode = (v: string) => String(v || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi,"$1")
+            .replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
+            .replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+          const all: Array<{title:string;description:string;url:string}> = [];
+          for (const feed of feeds) {
+            trtPublisherRssQueries++;
+            try {
+              const response = await fetch(feed,{headers:{accept:"application/rss+xml, application/xml, text/xml;q=0.9","user-agent":"TarihteBugunResearch/1.0"},signal:AbortSignal.timeout(4500)});
+              if (!response.ok) { trtPublisherRssFailures++; continue; }
+              const xml = (await response.text()).slice(0,500000);
+              const blocks = xml.match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) || [];
+              for (const block of blocks) {
+                const field = (name:string) => { const m = new RegExp("<"+name+"\\b[^>]*>([\s\S]*?)</"+name+">","i").exec(block); return m ? decode(m[1]) : ""; };
+                const title = field("title"), description = field("description"), raw = field("link") || field("guid");
+                if (!title || !raw) continue;
+                let u: URL;
+                try { u = new URL(raw.trim()); } catch { continue; }
+                if (u.protocol !== "https:" || !/(^|\.)trthaber\.com$/i.test(u.hostname) || /\/(tag|kategori|category|arama|search)(\/|$)/i.test(u.pathname)) continue;
+                u.hash = "";
+                all.push({title,description,url:u.toString()});
+              }
+            } catch (_) { trtPublisherRssFailures++; }
+          }
+          return [...new Map(all.map(x=>[x.url,x])).values()];
+        })();
+      }
+      return await trtPublisherFeedCache;
+    }
+
     async function searchTrtPublisherRss(text: string, eventYear: number) {
       const terms = archiveSearchTerms(text).slice(0, 4).map(archiveNormalize)
         .filter((term) => term.length >= 4 && !new Set(["tarih","tarihi","yilinda","oldu","olan","icin","bir","bugun","dunya","haber","son","yeni","ilk","the","and","for","from","with","that","this","year","news"]).has(term));
       if (terms.length < 2) return [];
-      const feeds = [
-        "https://www.trthaber.com/turkiye_articles.rss",
-        "https://www.trthaber.com/dunya_articles.rss",
-        "https://www.trthaber.com/gundem_articles.rss",
-        "https://www.trthaber.com/kultur_sanat_articles.rss",
-        "https://www.trthaber.com/ozel_haber_articles.rss"
-      ];
-      const decode = (v: string) => String(v || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi,"$1")
-        .replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
-        .replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+      const feedItems = await getTrtPublisherFeedItems();
       const results: any[] = [];
-      const seen = new Set<string>();
-      for (const feed of feeds) {
-        trtPublisherRssQueries++;
-        try {
-          const response = await fetch(feed,{headers:{accept:"application/rss+xml, application/xml, text/xml;q=0.9","user-agent":"TarihteBugunResearch/1.0"},signal:AbortSignal.timeout(4500)});
-          if (!response.ok) { trtPublisherRssFailures++; continue; }
-          const xml = (await response.text()).slice(0,500000);
-          const blocks = xml.match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) || [];
-          for (const block of blocks) {
-            const field = (name:string) => { const m = new RegExp("<"+name+"\\b[^>]*>([\s\S]*?)<\\/"+name+">","i").exec(block); return m ? decode(m[1]) : ""; };
-            const title = field("title"), description = field("description"), raw = field("link") || field("guid");
-            if (!title || !raw) continue;
-            let u: URL;
-            try { u = new URL(raw.trim()); } catch { continue; }
-            if (u.protocol !== "https:" || !/(^|\.)trthaber\.com$/i.test(u.hostname) || /\/(tag|kategori|category|arama|search)(\/|$)/i.test(u.pathname)) continue;
-            u.hash = "";
-            const target = u.toString();
-            if (seen.has(target)) continue;
-            const content = archiveNormalize(title+" "+description);
-            const titleText = archiveNormalize(title);
-            const matched = terms.filter(t=>content.includes(t));
-            const titleMatched = terms.filter(t=>titleText.includes(t));
-            const yearMentioned = new RegExp("(^|\\D)"+eventYear+"($|\\D)").test(content);
-            const enough = matched.length>=2 || (matched.length===1 && titleMatched.length===1 && matched[0].length>=8);
-            if (!enough || (!yearMentioned && titleMatched.length<2 && matched.length<3)) continue;
-            seen.add(target);
-            results.push({institution:"TRT Haber",title:title.slice(0,240),url:target,notes:[
-              "TRT Haber'in kendi RSS akışı yalnızca yeni makaleleri keşfetmek için kullanıldı.",
-              "Kaynak bağlantısı RSS adresi değil, TRT Haber'deki doğrudan makale sayfasıdır.",
-              "İlgili tarihî olay: "+text+" ("+eventYear+").",
-              "Eşleşen ayırt edici terimler: "+matched.join(", ")+".",
-              "Başlık eşleşmesi tek başına tarihî olayın doğrulandığı anlamına gelmez."
-            ].join("\n")});
-          }
-        } catch (_) { trtPublisherRssFailures++; }
+      for (const item of feedItems) {
+        const content = archiveNormalize(item.title+" "+item.description);
+        const titleText = archiveNormalize(item.title);
+        const matched = terms.filter(t=>content.includes(t));
+        const titleMatched = terms.filter(t=>titleText.includes(t));
+        const yearMentioned = new RegExp("(^|\\D)"+eventYear+"($|\\D)").test(content);
+        const enough = matched.length>=2 || (matched.length===1 && titleMatched.length===1 && matched[0].length>=8);
+        if (!enough || (!yearMentioned && titleMatched.length<2 && matched.length<3)) continue;
+        results.push({institution:"TRT Haber",title:item.title.slice(0,240),url:item.url,notes:[
+          "TRT Haber'in kendi RSS akışı yalnızca yeni makaleleri keşfetmek için kullanıldı.",
+          "Kaynak bağlantısı RSS adresi değil, TRT Haber'deki doğrudan makale sayfasıdır.",
+          "İlgili tarihî olay: "+text+" ("+eventYear+").",
+          "Eşleşen ayırt edici terimler: "+matched.join(", ")+".",
+          "Başlık eşleşmesi tek başına tarihî olayın doğrulandığı anlamına gelmez."
+        ].join("\n")});
       }
       trtPublisherRssArticles += results.length;
       return results;
