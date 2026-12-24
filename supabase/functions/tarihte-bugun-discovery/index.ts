@@ -152,6 +152,7 @@ Deno.serve(async (req: Request) => {
     let locTodayInHistoryQueries = 0;
     let locTodayInHistoryItems = 0;
     let locTodayInHistoryFailures = 0;
+    let locTodayInHistoryLastError = "";
     let locCatalogRecordsRetrieved = 0;
     let locHttpFailures = 0;
     let locEmptyResults = 0;
@@ -1441,16 +1442,23 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
       const monthNames = ["january","february","march","april","may","june","july","august","september","october","november","december"];
       const monthName = monthNames[month - 1];
       if (!monthName || !day) return [];
-      const pageUrl = "https://www.loc.gov/item/today-in-history/" + monthName + "-" + day;
+      const pageUrl = "https://www.loc.gov/item/today-in-history/" + monthName + "-" + day + "/";
       const endpoint = pageUrl + "?fo=json";
       locTodayInHistoryQueries++;
       try {
-        const response = await fetch(endpoint, {
-          headers: { accept: "application/json", "user-agent": "TarihteBugunArchive/1.0 (historical research)" },
-          signal: AbortSignal.timeout(10000),
-        });
-        if (!response.ok) throw new Error("LOC Today in History HTTP " + response.status);
-        const payload = await response.json();
+        // The JSON representation is preferred, but some LOC pages expose the
+        // editorial content only in their regular HTML response.
+        let payload: any = null;
+        try {
+          const response = await fetch(endpoint, {
+            headers: { accept: "application/json", "user-agent": "TarihteBugunArchive/1.0 (historical research)" },
+            signal: AbortSignal.timeout(10000),
+          });
+          if (response.ok) payload = await response.json();
+          else locTodayInHistoryLastError = "LOC JSON HTTP " + response.status;
+        } catch (error) {
+          locTodayInHistoryLastError = "LOC JSON: " + String(error).slice(0, 180);
+        }
         const htmlParts: string[] = [];
         const collect = (value: any, depth = 0) => {
           if (depth > 8 || htmlParts.length > 100) return;
@@ -1466,16 +1474,17 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
             for (const child of Object.values(value).slice(0, 250)) collect(child, depth + 1);
           }
         };
-        collect(payload);
+        if (payload) collect(payload);
         let html = [...new Set(htmlParts)].sort((a,b)=>b.length-a.length)[0] || "";
         if (!html) {
           const htmlResponse = await fetch(pageUrl, {
             headers: { accept: "text/html,application/xhtml+xml", "user-agent": "Mozilla/5.0 (compatible; TarihteBugunArchive/1.0)" },
-            signal: AbortSignal.timeout(10000),
+            signal: AbortSignal.timeout(12000),
           });
-          if (htmlResponse.ok) html = (await htmlResponse.text()).slice(0, 1500000);
+          if (!htmlResponse.ok) throw new Error("LOC HTML HTTP " + htmlResponse.status);
+          html = (await htmlResponse.text()).slice(0, 1500000);
         }
-        if (!html) return [];
+        if (!html) throw new Error("LOC Today in History boş HTML döndürdü.");
         const decode = (value: string) => String(value || "")
           .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, "$1")
           .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
@@ -1523,8 +1532,9 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         }
         locTodayInHistoryItems += results.length;
         return results;
-      } catch (_) {
+      } catch (error) {
         locTodayInHistoryFailures++;
+        locTodayInHistoryLastError = String(error).slice(0, 240);
         return [];
       }
     }
@@ -2009,7 +2019,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         events_found: found,
         events_added: totalAdded,
         people_found: totalPeopleFound,
-        message: "Otomatik keşif: " + added + " yeni olay adayı, " + publicationEventIds.length + " yayımlanabilir kayıt, " + eventsAwaitingSources + " kaynak bekleyen aday ve " + peopleAdded + " kişi kaydı. TR/EN/DE tarih akışları ve LOC Today in History üzerinden " + found + " olay adayı toplandı. LOC: " + locTodayInHistoryQueries + " sorgu / " + locTodayInHistoryItems + " olay / " + locTodayInHistoryFailures + " hata. Aktif kaynak havuzunda " + sourceProviderRows.length + " sağlayıcı bulundu; " + officialIndexStats.provider_pool.queries + " açık web araması, doğrudan sonuç " + officialIndexStats.provider_pool.records + ". Bing HTML " + officialIndexStats.provider_pool.bingResults + " sonuç/" + officialIndexStats.provider_pool.bingFailures + " hata; DuckDuckGo " + officialIndexStats.provider_pool.ddgResults + " sonuç/" + officialIndexStats.provider_pool.ddgFailures + " hata; Google " + officialIndexStats.provider_pool.googleResults + " sonuç/" + officialIndexStats.provider_pool.googleFailures + " hata. Bing News RSS: " + bingNewsRssQueries + " sorgu (" + bingNewsRssPoolQueries + " havuz taraması) / " + bingNewsRssArticles + " makale / " + bingNewsRssFailures + " hata. TRT Haber RSS: " + trtPublisherRssQueries + " akış sorgusu / " + trtPublisherRssArticles + " eşleşen makale / " + trtPublisherRssFailures + " hata. TDV İslâm Ansiklopedisi (TRT Haber ile eşit öncelik): " + tdvQueries + " sorgu / " + tdvArticles + " doğrudan madde bağlantısı. GDELT: " + gdeltQueries + " sorgu / " + gdeltArticles + " haber adayı. " + locQueries + " Library of Congress SRU sorgusu; " + locCatalogRecordsRetrieved + " katalog kaydı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " kayıt; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kayıt; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " kayıt. Kaynak havuzuna " + discoveredProviderDomains.size + " alan adı eklendi/güncellendi; " + newSourceProviders + " yeni sağlayıcı kaydedildi. Aynı alan adındaki çoklu sayfalar tek bağımsız kaynak sayılır; tek güvenilir kaynaklı adaylar yayımlanabilir, kaynak bekleyenler editör incelemesinde kalır. Kurum arama istatistikleri: " + JSON.stringify(officialIndexStats) + ".",
+        message: "Otomatik keşif: " + added + " yeni olay adayı, " + publicationEventIds.length + " yayımlanabilir kayıt, " + eventsAwaitingSources + " kaynak bekleyen aday ve " + peopleAdded + " kişi kaydı. TR/EN/DE tarih akışları ve LOC Today in History üzerinden " + found + " olay adayı toplandı. LOC: " + locTodayInHistoryQueries + " sorgu / " + locTodayInHistoryItems + " olay / " + locTodayInHistoryFailures + " hata (" + (locTodayInHistoryLastError || "yok") + "). Aktif kaynak havuzunda " + sourceProviderRows.length + " sağlayıcı bulundu; " + officialIndexStats.provider_pool.queries + " açık web araması, doğrudan sonuç " + officialIndexStats.provider_pool.records + ". Bing HTML " + officialIndexStats.provider_pool.bingResults + " sonuç/" + officialIndexStats.provider_pool.bingFailures + " hata; DuckDuckGo " + officialIndexStats.provider_pool.ddgResults + " sonuç/" + officialIndexStats.provider_pool.ddgFailures + " hata; Google " + officialIndexStats.provider_pool.googleResults + " sonuç/" + officialIndexStats.provider_pool.googleFailures + " hata. Bing News RSS: " + bingNewsRssQueries + " sorgu (" + bingNewsRssPoolQueries + " havuz taraması) / " + bingNewsRssArticles + " makale / " + bingNewsRssFailures + " hata. TRT Haber RSS: " + trtPublisherRssQueries + " akış sorgusu / " + trtPublisherRssArticles + " eşleşen makale / " + trtPublisherRssFailures + " hata. TDV İslâm Ansiklopedisi (TRT Haber ile eşit öncelik): " + tdvQueries + " sorgu / " + tdvArticles + " doğrudan madde bağlantısı. GDELT: " + gdeltQueries + " sorgu / " + gdeltArticles + " haber adayı. " + locQueries + " Library of Congress SRU sorgusu; " + locCatalogRecordsRetrieved + " katalog kaydı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " kayıt; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kayıt; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " kayıt. Kaynak havuzuna " + discoveredProviderDomains.size + " alan adı eklendi/güncellendi; " + newSourceProviders + " yeni sağlayıcı kaydedildi. Aynı alan adındaki çoklu sayfalar tek bağımsız kaynak sayılır; tek güvenilir kaynaklı adaylar yayımlanabilir, kaynak bekleyenler editör incelemesinde kalır. Kurum arama istatistikleri: " + JSON.stringify(officialIndexStats) + ".",
         finished_at: new Date().toISOString(),
       }).eq("id", run.id);
 
@@ -2055,6 +2065,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         loc_today_in_history_queries: locTodayInHistoryQueries,
         loc_today_in_history_items: locTodayInHistoryItems,
         loc_today_in_history_failures: locTodayInHistoryFailures,
+        loc_today_in_history_last_error: locTodayInHistoryLastError,
         library_of_congress_queries: locQueries,
         library_of_congress_catalog_records_retrieved: locCatalogRecordsRetrieved,
         library_of_congress_empty_results: locEmptyResults,
