@@ -153,6 +153,10 @@ Deno.serve(async (req: Request) => {
     let locTodayInHistoryItems = 0;
     let locTodayInHistoryFailures = 0;
     let locTodayInHistoryLastError = "";
+    let historyTodayInHistoryQueries = 0;
+    let historyTodayInHistoryItems = 0;
+    let historyTodayInHistoryFailures = 0;
+    let historyTodayInHistoryLastError = "";
     let locCatalogRecordsRetrieved = 0;
     let locHttpFailures = 0;
     let locEmptyResults = 0;
@@ -1539,6 +1543,82 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
       }
     }
 
+    async function searchHistoryComOnThisDay() {
+      const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      const monthSlug = monthNames[month - 1];
+      if (!monthSlug || !day) return [];
+      const archiveUrl = "https://www.history.com/this-day-in-history/" + monthSlug + "-" + day;
+      historyTodayInHistoryQueries++;
+      try {
+        const response = await fetch(archiveUrl, {
+          headers: { accept: "text/html,application/xhtml+xml", "user-agent": "Mozilla/5.0 (compatible; TarihteBugunHistoryResearch/1.0)" },
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!response.ok) throw new Error("HISTORY.com HTTP " + response.status);
+        const html = (await response.text()).slice(0, 1800000);
+        const decode = (value: string) => String(value || "")
+          .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, "$1")
+          .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+          .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+          .replace(/<[^>]*>/g, " ")
+          .replace(/&nbsp;|&#160;/g, " ")
+          .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+          .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+          .replace(/&rsquo;|&lsquo;|&#8217;|&#8216;/g, "'")
+          .replace(/&ldquo;|&rdquo;|&#8220;|&#8221;/g, '"')
+          .replace(/&mdash;|&ndash;|&#8212;|&#8211;/g, "—")
+          .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)))
+          .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCharCode(parseInt(n, 16)))
+          .replace(/\s+/g, " ").trim();
+        const anchors = [...html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a\s*>/gi)];
+        const prefix = "/this-day-in-history/" + monthSlug.toLowerCase() + "-" + day + "/";
+        const results: any[] = [];
+        const seen = new Set<string>();
+        for (const match of anchors) {
+          let parsed: URL;
+          try { parsed = new URL(decode(match[1]), archiveUrl); } catch { continue; }
+          if (parsed.protocol !== "https:" || canonicalHost(parsed.hostname) !== "history.com") continue;
+          const path = parsed.pathname.toLowerCase();
+          if (!path.startsWith(prefix) || path.replace(/\/+$/, "") === prefix.replace(/\/+$/, "")) continue;
+          parsed.hash = "";
+          parsed.search = "";
+          const articleUrl = parsed.toString();
+          if (seen.has(articleUrl)) continue;
+          const visible = decode(match[2]);
+          const yearMatch = visible.match(/^((?:1[0-9]{3}|20[0-9]{2}))\s+(.+)$/);
+          if (!yearMatch) continue;
+          const eventYear = Number(yearMatch[1]);
+          if (eventYear > year || eventYear < 100) continue;
+          const slug = path.split("/").filter(Boolean).pop() || "";
+          const title = slug.replace(/[-_]+/g, " ").replace(/\b[a-z]/g, (letter) => letter.toUpperCase()).trim();
+          if (!title || title.length < 5) continue;
+          const excerpt = yearMatch[2].replace(/\s*\d+:\d+\s*(?:m|min|minute)s?\s*read.*$/i, "")
+            .replace(/\s*\[?\.\.\.\]?\s*$/, "").trim();
+          results.push({
+            year: eventYear,
+            text: (title + ". " + excerpt).slice(0, 1600),
+            pages: [{ title }],
+            _wikiLang: "history",
+            _skipWikipediaRefs: true,
+            _discoverySources: [{
+              institution: "HISTORY.com — This Day in History",
+              title: title + " | " + monthSlug + " " + day + " | HISTORY.com",
+              url: articleUrl,
+              notes: "HISTORY.com'un ilgili güne ait tarih arşivindeki doğrudan olay yazısı. Olay yılı ve başlığı günlük arşiv kartından alındı; bağlantı yayıncının olay makalesine gider."
+            }]
+          });
+          seen.add(articleUrl);
+          if (results.length >= 15) break;
+        }
+        historyTodayInHistoryItems += results.length;
+        return results;
+      } catch (error) {
+        historyTodayInHistoryFailures++;
+        historyTodayInHistoryLastError = String(error).slice(0, 240);
+        return [];
+      }
+    }
+
     try {
       const base = "https://api.wikimedia.org/feed/v1/wikipedia";
       const headers = { "accept": "application/json", "user-agent": "TarihteBugunArchive/1.0 (historical research)" };
@@ -1578,21 +1658,41 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         if (!uniqueEvents.has(key)) uniqueEvents.set(key,event);
       }
       const allItems = [...uniqueEvents.values()];
-      const locTodayItems = await searchLocTodayInHistory();
-      const seenLocKeys = new Set(allItems.map((item: any) => {
-        const title = String(item?.pages?.[0]?.title || item?.text || "").toLocaleLowerCase("en-US")
-          .replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g," ").trim();
-        return Number(item?.year) + "|" + title;
-      }));
-      for (const item of locTodayItems) {
-        const title = String(item?.pages?.[0]?.title || item?.text || "").toLocaleLowerCase("en-US")
-          .replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g," ").trim();
-        const key = Number(item?.year) + "|" + title;
-        if (!seenLocKeys.has(key)) {
-          allItems.push(item);
-          seenLocKeys.add(key);
+      const candidateTitle = (item: any) => String(item?.pages?.[0]?.title || String(item?.text || "").split(/[.!?]/)[0] || "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i")
+        .toLocaleLowerCase("en-US").replace(/[^a-z0-9]+/g," ").trim();
+      const candidateTokens = (item: any) => {
+        const stop = new Set(["the","and","for","from","with","that","this","after","before","into","over","under","during","when","where","their","they","were","was","are","has","have","had","its","his","her","who","what","how","not","year","day","today","history","event","tarih","tarihi","yilinda","oldu","olan","icin","bir","ve","ile","turkiye","turk","first","new","old","city","country","people","world","state"]);
+        return new Set(candidateTitle(item).split(" ").filter(token => token.length >= 5 && !stop.has(token)));
+      };
+      const findNearDuplicate = (item: any) => {
+        const tokens = candidateTokens(item);
+        if (tokens.size < 2) return null;
+        return allItems.find((existing: any) => {
+          if (Number(existing?.year) !== Number(item?.year)) return false;
+          const other = candidateTokens(existing);
+          let overlap = 0;
+          for (const token of tokens) if (other.has(token)) overlap++;
+          return overlap >= 2;
+        }) || null;
+      };
+      const mergeExternalCandidates = (externalItems: any[]) => {
+        for (const item of externalItems) {
+          const duplicate = findNearDuplicate(item);
+          if (duplicate) {
+            const merged = [
+              ...(Array.isArray(duplicate._discoverySources) ? duplicate._discoverySources : []),
+              ...(Array.isArray(item._discoverySources) ? item._discoverySources : [])
+            ];
+            duplicate._discoverySources = [...new Map(merged.filter((source: any) => source?.url)
+              .map((source: any) => [String(source.url), source])).values()];
+          } else allItems.push(item);
         }
-      }
+      };
+      const locTodayItems = await searchLocTodayInHistory();
+      mergeExternalCandidates(locTodayItems);
+      const historyTodayItems = await searchHistoryComOnThisDay();
+      mergeExternalCandidates(historyTodayItems);
       found = allItems.length;
       const items = allItems.slice(batchOffset, batchOffset + batchLimit);
       const births = batchOffset === 0 && Array.isArray(birthsFeed.births) ? birthsFeed.births.slice(0, 25) : [];
@@ -2066,6 +2166,10 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         loc_today_in_history_items: locTodayInHistoryItems,
         loc_today_in_history_failures: locTodayInHistoryFailures,
         loc_today_in_history_last_error: locTodayInHistoryLastError,
+        history_today_in_history_queries: historyTodayInHistoryQueries,
+        history_today_in_history_items: historyTodayInHistoryItems,
+        history_today_in_history_failures: historyTodayInHistoryFailures,
+        history_today_in_history_last_error: historyTodayInHistoryLastError,
         library_of_congress_queries: locQueries,
         library_of_congress_catalog_records_retrieved: locCatalogRecordsRetrieved,
         library_of_congress_empty_results: locEmptyResults,
