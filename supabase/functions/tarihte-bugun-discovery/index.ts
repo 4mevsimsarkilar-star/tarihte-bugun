@@ -228,6 +228,7 @@ Deno.serve(async (req: Request) => {
       "govinfo.gov": 99,
       "aa.com.tr": 96,
       "trthaber.com": 94,
+      "islamansiklopedisi.org.tr": 94,
       "hurriyet.com.tr": 90,
       "milliyet.com.tr": 88,
       "ntv.com.tr": 86,
@@ -282,13 +283,14 @@ Deno.serve(async (req: Request) => {
         const trustedCandidate = row.discovery_status === "candidate" &&
           ["official", "archive", "news", "library"].includes(type);
         const active = row.discovery_status === "seeded" || row.discovery_status === "observed" || trustedCandidate;
-        return active && ["official", "archive", "news", "library"].includes(type) &&
+        return active && (["official", "archive", "news", "library"].includes(type) ||
+          (domain === "islamansiklopedisi.org.tr" && type === "reference")) &&
           !/wikipedia|wikimedia|google|openlibrary|facebook|instagram|youtube|reddit/i.test(domain);
       });
       const turkishPriority = new Set([
         "devletarsivleri.gov.tr","katalog.devletarsivleri.gov.tr","arsiv.ttk.gov.tr",
         "ttk.gov.tr","tbmm.gov.tr","www5.tbmm.gov.tr","dijital-kutuphane.mkutup.gov.tr",
-        "ayk.gov.tr","tdk.gov.tr","aa.com.tr","trthaber.com",
+        "ayk.gov.tr","tdk.gov.tr","aa.com.tr","trthaber.com","islamansiklopedisi.org.tr",
         "hurriyet.com.tr","milliyet.com.tr","ntv.com.tr"
       ]);
       const globalPriority = new Set([
@@ -394,10 +396,9 @@ Deno.serve(async (req: Request) => {
         : classifyProvider(host, String(src.institution || "")).type;
       const type = sourcePoolTypeOverrides[host] || knownType;
       if (type === "official" || type === "archive" || type === "library") return 65;
-      // TRT Haber, Türkiye kapsamındaki haber keşfinde öncelikli yayıncıdır.
-      if (host === "trthaber.com") return 62;
+      // TRT Haber ve TDV İslâm Ansiklopedisi aynı öncelik puanıyla değerlendirilir.
+      if (host === "trthaber.com" || host === "islamansiklopedisi.org.tr") return 62;
       if (type === "news") return 55;
-      if (type === "reference" && /islamansiklopedisi\.org\.tr/.test(host)) return 48;
       if (type === "catalog") return 25;
       return 0;
     }
@@ -1095,7 +1096,7 @@ Deno.serve(async (req: Request) => {
     }
 
 async function searchTdvEncyclopedia(text: string, eventYear: number) {
-      if (tdvQueries >= 5) return [];
+      if (tdvQueries >= 20) return [];
       const stop = new Set(["tarih", "tarihi", "yilinda", "yilinda", "oldu", "olan", "icin", "bir", "the", "and", "from", "with", "after", "before", "when", "where"]);
       const normalize = (value: string) => value.normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i")
@@ -1426,7 +1427,8 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
           const searchText = candidatePageTitle ? candidatePageTitle + " " + candidateText : candidateText;
           const domains = getProviderDomains(isTurkishHistoryText(candidateText));
           const domainGroups = splitProviderDomains(domains);
-          // TRT Haber akışı önce taranır; diğer haber indeksleri ardından çalışır.
+          // TRT Haber ve TDV İslâm Ansiklopedisi eşit öncelikli kaynaklardır.
+          // TRT makaleleri RSS ile keşfedilir; TDV maddeleri doğrudan madde URL'leriyle eklenir.
           const trtPublisherSources = await searchTrtPublisherRss(searchText, candidateYear);
           const [gdeltSources, broadNewsSources, ...poolNewsBatches] = await Promise.all([
             searchGdeltNews(searchText, candidateYear),
@@ -1466,7 +1468,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         const sourceRecords: any[] = [];
         const pageTitle = Array.isArray(item.pages) ? String(item.pages[0]?.title || "").replaceAll("_", " ").trim() : "";
         const tdvRelevant = isTurkishHistoryText(text) || /islam|islâm|muslim|müslüman|osmanli|ottoman|selcuk|selçuk|halife|halifelik|vakif|vakıf|medrese|cami|tekke|tarikat|sultan|padişah|padi\u015fah/i.test(text);
-        if (tdvRelevant && tdvQueries < 5) sourceRecords.push(...await searchTdvEncyclopedia(pageTitle || text, eventYear));
+        if (tdvRelevant && tdvQueries < 20) sourceRecords.push(...await searchTdvEncyclopedia(pageTitle || text, eventYear));
         sourceRecords.push(...(providerSearchResults[itemIndex] || []));
         if (batchOffset === 0 && locQueries < 1) sourceRecords.push(...await searchLibraryOfCongress(pageTitle || text, eventYear));
         if (batchOffset === 0 && added < 2) {
