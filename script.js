@@ -335,6 +335,7 @@ const curatedImage=String(item[1]||"");
 if(/^https:\/\//i.test(curatedImage)){
  img.src=curatedImage;img.alt=item[0];img.hidden=false;img.dataset.fullsrc=curatedImage;img.dataset.caption=item[0];img.tabIndex=0;img.setAttribute("role","button");img.setAttribute("aria-label",item[0]+" görselini büyüt");
  if(credit){credit.textContent=item[3]||"";if(item[2]){const source=document.createElement("a");source.href=item[2];source.target="_blank";source.rel="noopener noreferrer";source.textContent="Görsel kaynağı";source.style.marginLeft="5px";credit.append(" · ",source);}}
+ img.onerror=()=>{img.hidden=true;if(credit)credit.textContent="Seçilen görsel şu anda yüklenemedi.";if(cap)cap.textContent=item[0];};
  return;
 }
 const terms=item.slice(1).filter(Boolean);
@@ -347,7 +348,16 @@ for(const term of terms){
  const titles=hits.map(v=>v.title).filter(Boolean).slice(0,8);
  const infoUrl="https://commons.wikimedia.org/w/api.php?action=query&titles="+encodeURIComponent(titles.join("|"))+"&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1000&format=json&origin=*";
  const ir=await fetch(infoUrl);if(!ir.ok)continue;const id=await ir.json();
- const pages=Object.values(id.query?.pages||{}),candidate=pages.find(p=>p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url);
+ const pages=Object.values(id.query?.pages||{});
+ const ignoredTokens=new Set(["turkey","landscape","village","mountains","highlands","countryside","view","photo","image","the","and","with","from"]);
+ const tokens=term.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").split(/[^a-z0-9]+/).filter(t=>t.length>=3&&!ignoredTokens.has(t));
+ const candidate=pages.find(p=>{
+  const candidateInfo=p.imageinfo?.[0];if(!candidateInfo?.thumburl&&!candidateInfo?.url)return false;
+  const metadata=candidateInfo.extmetadata||{};
+  const text=String([p.title,metadata.ObjectName?.value,metadata.ImageDescription?.value,metadata.Categories?.value].join(" ")).replace(/<[^>]*>/g," ").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replaceAll("bosporus","bosphorus");
+  const matches=tokens.filter(token=>text.includes(token)).length;
+  return matches >= (tokens.length>=2?2:1);
+ });
  if(candidate){selected=candidate;break;}
 }
 if(!selected)throw new Error("Uygun fotoğraf bulunamadı");
