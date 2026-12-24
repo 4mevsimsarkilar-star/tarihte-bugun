@@ -137,7 +137,7 @@ async function getCategoryFiles(category: string) {
   if (!titles.length) return [];
 
   const infoUrl = api + "?action=query&titles=" + encodeURIComponent(titles.join("|")) +
-    "&prop=imageinfo&iiprop=url%7Cextmetadata%7Cmime&iiurlwidth=1400&format=json&origin=*";
+    "&prop=imageinfo&iiprop=url%7Csize%7Cextmetadata%7Cmime&iiurlwidth=1400&format=json&origin=*";
   const infoResponse = await fetch(infoUrl, {
     headers,
     signal: AbortSignal.timeout(12000),
