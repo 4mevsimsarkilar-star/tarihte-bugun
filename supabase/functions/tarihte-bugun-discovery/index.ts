@@ -129,7 +129,7 @@ Deno.serve(async (req: Request) => {
     let previousPeopleFound = 0;
     if (requestedRunId > 0) {
       const { data: existingRun, error: existingRunError } = await db.from("automation_runs")
-        .select("id,run_date,status,events_added,people_found")
+        .select("id,run_date,status,events_added,people_found,candidate_items")
         .eq("id", requestedRunId).eq("run_date", runDate).single();
       if (existingRunError || !existingRun) throw new Error("Devam eden otomasyon kaydı bulunamadı.");
       run = existingRun;
@@ -138,7 +138,7 @@ Deno.serve(async (req: Request) => {
     } else {
       const { data: newRun, error: runError } = await db.from("automation_runs")
         .insert({ run_date: runDate, status: "running", events_found: 0, events_added: 0, people_found: 0, message: "Otomatik tarih ve kaynak araştırması başlatıldı." })
-        .select("id,run_date,events_added,people_found").single();
+        .select("id,run_date,events_added,people_found,candidate_items").single();
       if (runError) throw runError;
       run = newRun;
     }
@@ -1619,7 +1619,15 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
       }
     }
 
+    let eventsFeed: any = { events: [] };
+    let birthsFeed: any = { births: [] };
+    let deathsFeed: any = { deaths: [] };
+    let allItems: any[] = [];
     try {
+      if (batchOffset > 0 && Array.isArray(run.candidate_items)) {
+        // Every batch in a run uses the exact same saved candidate snapshot.
+        allItems = run.candidate_items;
+      } else {
       const base = "https://api.wikimedia.org/feed/v1/wikipedia";
       const headers = { "accept": "application/json", "user-agent": "TarihteBugunArchive/1.0 (historical research)" };
       const [eventsResponse, birthsResponse, deathsResponse, enEventsResponse, deEventsResponse] = await Promise.all([
@@ -1632,11 +1640,14 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
       if (!eventsResponse.ok) throw new Error("Wikimedia TR events feed HTTP " + eventsResponse.status);
       if (!birthsResponse.ok) throw new Error("Wikimedia TR births feed HTTP " + birthsResponse.status);
       if (!deathsResponse.ok) throw new Error("Wikimedia TR deaths feed HTTP " + deathsResponse.status);
-      const [eventsFeed, birthsFeed, deathsFeed, enEventsFeed, deEventsFeed] = await Promise.all([
+      const [eventsFeedData, birthsFeedData, deathsFeedData, enEventsFeed, deEventsFeed] = await Promise.all([
         eventsResponse.json(), birthsResponse.json(), deathsResponse.json(),
         enEventsResponse.ok ? enEventsResponse.json() : Promise.resolve({events:[]}),
         deEventsResponse.ok ? deEventsResponse.json() : Promise.resolve({events:[]}),
       ]);
+      eventsFeed = eventsFeedData;
+      birthsFeed = birthsFeedData;
+      deathsFeed = deathsFeedData;
       const languageFeeds = [
         { lang:"tr", items:Array.isArray(eventsFeed.events) ? eventsFeed.events : [] },
         { lang:"en", items:Array.isArray(enEventsFeed.events) ? enEventsFeed.events : [] },
@@ -1657,7 +1668,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         const key = Number.isFinite(year) ? year + "|" + title : title;
         if (!uniqueEvents.has(key)) uniqueEvents.set(key,event);
       }
-      const allItems = [...uniqueEvents.values()];
+      allItems = [...uniqueEvents.values()];
       const candidateTitle = (item: any) => String(item?.pages?.[0]?.title || String(item?.text || "").split(/[.!?]/)[0] || "")
         .normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i")
         .toLocaleLowerCase("en-US").replace(/[^a-z0-9]+/g," ").trim();
@@ -1693,6 +1704,10 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
       mergeExternalCandidates(locTodayItems);
       const historyTodayItems = await searchHistoryComOnThisDay();
       mergeExternalCandidates(historyTodayItems);
+      const { error: candidateSnapshotError } = await db.from("automation_runs")
+        .update({ candidate_items: allItems }).eq("id", run.id);
+      if (candidateSnapshotError) throw candidateSnapshotError;
+      }
       found = allItems.length;
       const items = allItems.slice(batchOffset, batchOffset + batchLimit);
       const births = batchOffset === 0 && Array.isArray(birthsFeed.births) ? birthsFeed.births.slice(0, 25) : [];
