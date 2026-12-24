@@ -917,9 +917,9 @@ Deno.serve(async (req: Request) => {
         "https://www.trthaber.com/kultur_sanat_articles.rss",
         "https://www.trthaber.com/ozel_haber_articles.rss"
       ];
-      const decode = (v: string) => String(v || "").replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/gi,"$1")
+      const decode = (v: string) => String(v || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi,"$1")
         .replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
-        .replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim();
+        .replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
       const results: any[] = [];
       const seen = new Set<string>();
       for (const feed of feeds) {
@@ -928,14 +928,14 @@ Deno.serve(async (req: Request) => {
           const response = await fetch(feed,{headers:{accept:"application/rss+xml, application/xml, text/xml;q=0.9","user-agent":"TarihteBugunResearch/1.0"},signal:AbortSignal.timeout(4500)});
           if (!response.ok) { trtPublisherRssFailures++; continue; }
           const xml = (await response.text()).slice(0,500000);
-          const blocks = xml.match(/<item\\b[^>]*>[\\s\\S]*?<\\/item>/gi) || [];
+          const blocks = xml.match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) || [];
           for (const block of blocks) {
-            const field = (name:string) => { const m = new RegExp("<"+name+"\\\\b[^>]*>([\\s\\S]*?)<\\\\/"+name+">","i").exec(block); return m ? decode(m[1]) : ""; };
+            const field = (name:string) => { const m = new RegExp("<"+name+"\\b[^>]*>([\s\S]*?)<\\/"+name+">","i").exec(block); return m ? decode(m[1]) : ""; };
             const title = field("title"), description = field("description"), raw = field("link") || field("guid");
             if (!title || !raw) continue;
             let u: URL;
             try { u = new URL(raw.trim()); } catch { continue; }
-            if (u.protocol !== "https:" || !/(^|\\.)trthaber\\.com$/i.test(u.hostname) || /\\/(tag|kategori|category|arama|search)(\\/|$)/i.test(u.pathname)) continue;
+            if (u.protocol !== "https:" || !/(^|\.)trthaber\.com$/i.test(u.hostname) || /\/(tag|kategori|category|arama|search)(\/|$)/i.test(u.pathname)) continue;
             u.hash = "";
             const target = u.toString();
             if (seen.has(target)) continue;
@@ -943,7 +943,7 @@ Deno.serve(async (req: Request) => {
             const titleText = archiveNormalize(title);
             const matched = terms.filter(t=>content.includes(t));
             const titleMatched = terms.filter(t=>titleText.includes(t));
-            const yearMentioned = new RegExp("(^|\\\\D)"+eventYear+"($|\\\\D)").test(content);
+            const yearMentioned = new RegExp("(^|\\D)"+eventYear+"($|\\D)").test(content);
             const enough = matched.length>=2 || (matched.length===1 && titleMatched.length===1 && matched[0].length>=8);
             if (!enough || (!yearMentioned && titleMatched.length<2 && matched.length<3)) continue;
             seen.add(target);
@@ -953,7 +953,7 @@ Deno.serve(async (req: Request) => {
               "İlgili tarihî olay: "+text+" ("+eventYear+").",
               "Eşleşen ayırt edici terimler: "+matched.join(", ")+".",
               "Başlık eşleşmesi tek başına tarihî olayın doğrulandığı anlamına gelmez."
-            ].join("\\n")});
+            ].join("\n")});
           }
         } catch (_) { trtPublisherRssFailures++; }
       }
