@@ -166,10 +166,6 @@ Deno.serve(async (req: Request) => {
     let bingNewsRssPoolQueries = 0;
     let bingNewsRssArticles = 0;
     let bingNewsRssFailures = 0;
-    let googleNewsRssQueries = 0;
-    let googleNewsRssArticles = 0;
-    let googleNewsRssFailures = 0;
-    let googleNewsRssUnresolvedLinks = 0;
     let tdvQueries = 0;
     let tdvArticles = 0;
     const officialIndexStats: Record<string, {
@@ -904,142 +900,6 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    async function searchGoogleNewsRss(text: string, eventYear: number) {
-      const terms = archiveSearchTerms(text).slice(0, 4);
-      if (terms.length < 2) return [];
-      const endpoint = "https://news.google.com/rss/search?q=" +
-        encodeURIComponent(terms.join(" ") + " " + eventYear) +
-        "&hl=tr&gl=TR&ceid=TR:tr";
-      googleNewsRssQueries++;
-
-      const decodeXml = (value: string) => String(value || "")
-        .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, "$1")
-        .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
-        .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-        .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
-        .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)))
-        .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-      const patterns: Record<string, RegExp> = {
-        title: /<title\b[^>]*>([\s\S]*?)<\/title>/i,
-        description: /<description\b[^>]*>([\s\S]*?)<\/description>/i,
-        link: /<link\b[^>]*>([\s\S]*?)<\/link>/i,
-        pubDate: /<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i,
-      };
-
-      try {
-        const response = await fetch(endpoint, {
-          headers: {
-            accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
-            "user-agent": "Mozilla/5.0 (compatible; TarihteBugunGoogleNews/1.0)",
-          },
-          redirect: "follow",
-          signal: AbortSignal.timeout(9000),
-        });
-        if (!response.ok) { googleNewsRssFailures++; return []; }
-        const xml = (await response.text()).slice(0, 1200000);
-        const blocks = (xml.match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) || []).slice(0, 12);
-        const eventTerms = terms.map(archiveNormalize);
-        const generic = new Set([
-          "the","and","for","from","with","that","this","after","before","when","where","were","their",
-          "president","government","state","world","first","new","old","city","country","party","movement",
-          "official","news","today","people","year","study","report","history","tarih","tarihi","yilinda","oldu",
-          "olan","icin","bir","bugun","dunya","baskan","hukumet","devlet","ilk","yeni","eski","sehir","ulke",
-          "parti","hareket","resmi","haber","bolge","calisma","rapor","insan","kisiler","yili","yil","ve","ile"
-        ]);
-        const distinctive = eventTerms.filter((term) => term.length >= 4 && !generic.has(term));
-        const results: any[] = [];
-        const seen = new Set<string>();
-
-        for (const block of blocks) {
-          const read = (name: string) => {
-            const match = patterns[name]?.exec(block);
-            return match ? decodeXml(match[1]) : "";
-          };
-          const title = read("title");
-          const description = read("description");
-          const rawLink = read("link");
-          const pubDate = read("pubDate");
-          const sourceMatch = /<(?:[A-Za-z0-9_-]+:)?source\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_-]+:)?source\s*>/i.exec(block);
-          const publisherName = sourceMatch ? decodeXml(sourceMatch[1]) : "";
-          if (!title || !rawLink) continue;
-
-          let target = rawLink.trim();
-          try {
-            const sourceUrl = new URL(target);
-            if (!/(^|\.)news\.google\.com$/i.test(sourceUrl.hostname)) continue;
-            const resolved = await fetch(target, {
-              method: "GET",
-              redirect: "follow",
-              headers: {
-                accept: "text/html,application/xhtml+xml,application/pdf;q=0.8,*/*;q=0.5",
-                "user-agent": "Mozilla/5.0 (compatible; TarihteBugunGoogleNews/1.0)",
-                range: "bytes=0-0",
-              },
-              signal: AbortSignal.timeout(8000),
-            });
-            const finalUrl = resolved.url || target;
-            try { await resolved.body?.cancel(); } catch (_) {}
-            const parsed = new URL(finalUrl);
-            const host = canonicalHost(parsed.hostname);
-            if (parsed.protocol !== "https:" || !host ||
-                /(^|\.)news\.google\.com$/i.test(host) ||
-                /(^|\.)google\.[a-z.]+$/i.test(host) ||
-                /wikipedia\.org|wikimedia\.org|facebook\.com|instagram\.com|youtube\.com|tiktok\.com|x\.com|twitter\.com|reddit\.com|pinterest\./i.test(host) ||
-                /\/(topic|topics|tag|tags|category|categories)(\/|$)/i.test(parsed.pathname)) {
-              googleNewsRssUnresolvedLinks++;
-              continue;
-            }
-            parsed.hash = "";
-            target = parsed.toString();
-          } catch (_) {
-            googleNewsRssUnresolvedLinks++;
-            continue;
-          }
-
-          if (seen.has(target)) continue;
-          const content = archiveNormalize(title + " " + description);
-          const titleContent = archiveNormalize(title);
-          const matched = distinctive.filter((term) => content.includes(term));
-          const titleMatched = distinctive.filter((term) => titleContent.includes(term));
-          const yearPattern = new RegExp("(^|\\D)" + eventYear + "($|\\D)");
-          const eventYearMentioned = yearPattern.test(content);
-          const publishedYear = pubDate ? new Date(pubDate).getFullYear() : NaN;
-          const publishedNearEventYear = Number.isFinite(publishedYear) && Math.abs(publishedYear - eventYear) <= 1;
-          const enoughTerms = matched.length >= 2 ||
-            (matched.length === 1 && titleMatched.length === 1 && matched[0].length >= 8);
-          const strongEvidence = eventYearMentioned || publishedNearEventYear ||
-            titleMatched.length >= 2 || matched.length >= 3;
-          if (!enoughTerms || !strongEvidence) continue;
-
-          const host = canonicalHost(new URL(target).hostname);
-          const known = providerForHost(host);
-          const institution = known?.institution || publisherName || sourceRootDomain(host);
-          const aggregator = /(^|\.)(msn|yahoo|aol)\.(com|net)$/i.test(host);
-          seen.add(target);
-          results.push({
-            institution,
-            title: title.slice(0, 240),
-            url: target,
-            notes: [
-              "Google News Türkiye RSS akışında bulundu; bağlantı asıl yayıncı adresine çözümlendi.",
-              publisherName ? "Google News yayıncı adı: " + publisherName + "." : "",
-              "Google News keşif kanalıdır; kaynak olarak yayıncının makale adresi kaydedilir.",
-              "İlgili tarihî olay: " + text + " (" + eventYear + ").",
-              "Eşleşen ayırt edici terimler: " + matched.join(", ") + ".",
-              pubDate ? "Yayın tarihi: " + pubDate + "." : "",
-              aggregator ? "[CONTEXT_ONLY] Haber toplayıcı/aktarıcı alan adı; bağımsız doğrulama kaynağı sayılmaz." : "",
-              "Google News'te listelenmesi içeriğin kesin doğrulandığı anlamına gelmez."
-            ].filter(Boolean).join("\n")
-          });
-        }
-        googleNewsRssArticles += results.length;
-        return results;
-      } catch (_) {
-        googleNewsRssFailures++;
-        return [];
-      }
-    }
-
     async function searchWikipediaReferenceSources(candidate: any, candidateText: string, eventYear: number) {
       const pageTitle = Array.isArray(candidate?.pages)
         ? String(candidate.pages[0]?.title || "").replaceAll("_", " ").trim()
@@ -1486,13 +1346,12 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
           const searchText = candidatePageTitle ? candidatePageTitle + " " + candidateText : candidateText;
           const domains = getProviderDomains(isTurkishHistoryText(candidateText));
           const domainGroups = splitProviderDomains(domains);
-          const [gdeltSources, broadNewsSources, googleNewsSources, ...poolNewsBatches] = await Promise.all([
+          const [gdeltSources, broadNewsSources, ...poolNewsBatches] = await Promise.all([
             searchGdeltNews(searchText, candidateYear),
             searchBingNewsRss(searchText, candidateYear),
-            searchGoogleNewsRss(searchText, candidateYear),
             ...domainGroups.map((group) => searchBingNewsRss(searchText, candidateYear, group)),
           ]);
-          const combinedSources = [...gdeltSources, ...broadNewsSources, ...googleNewsSources, ...poolNewsBatches.flat()];
+          const combinedSources = [...gdeltSources, ...broadNewsSources, ...poolNewsBatches.flat()];
           const uniqueByUrl = new Map<string, any>();
           for (const source of combinedSources) {
             if (typeof source.url === "string" && !uniqueByUrl.has(source.url)) uniqueByUrl.set(source.url, source);
@@ -1872,7 +1731,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         events_found: found,
         events_added: totalAdded,
         people_found: totalPeopleFound,
-        message: "Otomatik keşif: " + added + " yeni olay adayı, " + publicationEventIds.length + " yayımlanabilir kayıt, " + eventsAwaitingSources + " kaynak bekleyen aday ve " + peopleAdded + " kişi kaydı. TR/EN/DE tarih akışlarından " + found + " olay adayı toplandı. Aktif kaynak havuzunda " + sourceProviderRows.length + " sağlayıcı bulundu; " + officialIndexStats.provider_pool.queries + " açık web araması, doğrudan sonuç " + officialIndexStats.provider_pool.records + ". Bing HTML " + officialIndexStats.provider_pool.bingResults + " sonuç/" + officialIndexStats.provider_pool.bingFailures + " hata; DuckDuckGo " + officialIndexStats.provider_pool.ddgResults + " sonuç/" + officialIndexStats.provider_pool.ddgFailures + " hata; Google " + officialIndexStats.provider_pool.googleResults + " sonuç/" + officialIndexStats.provider_pool.googleFailures + " hata. Bing News RSS: " + bingNewsRssQueries + " sorgu (" + bingNewsRssPoolQueries + " havuz taraması) / " + bingNewsRssArticles + " makale / " + bingNewsRssFailures + " hata. Google News Türkiye RSS: " + googleNewsRssQueries + " sorgu / " + googleNewsRssArticles + " yayıncı makalesi / " + googleNewsRssFailures + " hata / " + googleNewsRssUnresolvedLinks + " çözümlenemeyen bağlantı. GDELT: " + gdeltQueries + " sorgu / " + gdeltArticles + " haber adayı. " + locQueries + " Library of Congress SRU sorgusu; " + locCatalogRecordsRetrieved + " katalog kaydı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " kayıt; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kayıt; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " kayıt. Kaynak havuzuna " + discoveredProviderDomains.size + " alan adı eklendi/güncellendi; " + newSourceProviders + " yeni sağlayıcı kaydedildi. Aynı alan adındaki çoklu sayfalar tek bağımsız kaynak sayılır; tek güvenilir kaynaklı adaylar yayımlanabilir, kaynak bekleyenler editör incelemesinde kalır. Kurum arama istatistikleri: " + JSON.stringify(officialIndexStats) + ".",
+        message: "Otomatik keşif: " + added + " yeni olay adayı, " + publicationEventIds.length + " yayımlanabilir kayıt, " + eventsAwaitingSources + " kaynak bekleyen aday ve " + peopleAdded + " kişi kaydı. TR/EN/DE tarih akışlarından " + found + " olay adayı toplandı. Aktif kaynak havuzunda " + sourceProviderRows.length + " sağlayıcı bulundu; " + officialIndexStats.provider_pool.queries + " açık web araması, doğrudan sonuç " + officialIndexStats.provider_pool.records + ". Bing HTML " + officialIndexStats.provider_pool.bingResults + " sonuç/" + officialIndexStats.provider_pool.bingFailures + " hata; DuckDuckGo " + officialIndexStats.provider_pool.ddgResults + " sonuç/" + officialIndexStats.provider_pool.ddgFailures + " hata; Google " + officialIndexStats.provider_pool.googleResults + " sonuç/" + officialIndexStats.provider_pool.googleFailures + " hata. Bing News RSS: " + bingNewsRssQueries + " sorgu (" + bingNewsRssPoolQueries + " havuz taraması) / " + bingNewsRssArticles + " makale / " + bingNewsRssFailures + " hata. GDELT: " + gdeltQueries + " sorgu / " + gdeltArticles + " haber adayı. " + locQueries + " Library of Congress SRU sorgusu; " + locCatalogRecordsRetrieved + " katalog kaydı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " kayıt; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kayıt; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " kayıt. Kaynak havuzuna " + discoveredProviderDomains.size + " alan adı eklendi/güncellendi; " + newSourceProviders + " yeni sağlayıcı kaydedildi. Aynı alan adındaki çoklu sayfalar tek bağımsız kaynak sayılır; tek güvenilir kaynaklı adaylar yayımlanabilir, kaynak bekleyenler editör incelemesinde kalır. Kurum arama istatistikleri: " + JSON.stringify(officialIndexStats) + ".",
         finished_at: new Date().toISOString(),
       }).eq("id", run.id);
 
@@ -1908,10 +1767,6 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         bing_news_rss_pool_queries: bingNewsRssPoolQueries,
         bing_news_rss_articles_added: bingNewsRssArticles,
         bing_news_rss_failures: bingNewsRssFailures,
-        google_news_rss_queries: googleNewsRssQueries,
-        google_news_rss_articles_added: googleNewsRssArticles,
-        google_news_rss_failures: googleNewsRssFailures,
-        google_news_rss_unresolved_links: googleNewsRssUnresolvedLinks,
         tdv_encyclopedia_queries: tdvQueries,
         tdv_encyclopedia_articles_added: tdvArticles,
         archive_catalogs: ["Devlet Arşivleri (alan adıyla sınırlandırılmış doğrudan sayfa taraması)", "Türk Tarih Kurumu Arşivi (alan adıyla sınırlandırılmış doğrudan sayfa taraması)", "TBMM (alan adıyla sınırlandırılmış doğrudan sayfa taraması)", "Library of Congress", "Europeana"],
