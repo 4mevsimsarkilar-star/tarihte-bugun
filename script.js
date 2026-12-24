@@ -350,11 +350,11 @@ for(const term of terms){
  const ir=await fetch(infoUrl);if(!ir.ok)continue;const id=await ir.json();
  const pages=Object.values(id.query?.pages||{});
  const ignoredTokens=new Set(["turkey","landscape","village","mountains","highlands","countryside","view","photo","image","the","and","with","from"]);
- const tokens=term.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").split(/[^a-z0-9]+/).filter(t=>t.length>=3&&!ignoredTokens.has(t));
+ const tokens=term.toLowerCase().split(/[^a-z0-9]+/).filter(t=>t.length>=3&&!ignoredTokens.has(t));
  const candidate=pages.find(p=>{
   const candidateInfo=p.imageinfo?.[0];if(!candidateInfo?.thumburl&&!candidateInfo?.url)return false;
   const metadata=candidateInfo.extmetadata||{};
-  const text=String([p.title,metadata.ObjectName?.value,metadata.ImageDescription?.value,metadata.Categories?.value].join(" ")).replace(/<[^>]*>/g," ").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replaceAll("bosporus","bosphorus");
+  const text=String([p.title,metadata.ObjectName?.value,metadata.ImageDescription?.value,metadata.Categories?.value].join(" ")).replace(/<[^>]*>/g," ").toLowerCase().replaceAll("bosporus","bosphorus");
   const matches=tokens.filter(token=>text.includes(token)).length;
   return matches >= (tokens.length>=2?2:1);
  });
