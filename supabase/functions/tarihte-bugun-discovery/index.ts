@@ -254,7 +254,20 @@ Deno.serve(async (req: Request) => {
       "indiatimes.com": 75,
       "shoredailynews.com": 72,
       "artdaily.com": 72,
-      "medievalists.net": 72
+      "medievalists.net": 72,
+      "britannica.com": 104,
+      "worldhistory.org": 98,
+      "history.com": 92,
+      "historyextra.com": 90,
+      "smithsonianmag.com": 96,
+      "nationalgeographic.com": 94,
+      "archaeology.org": 88,
+      "arkeolojikhaber.com": 88,
+      "arkeofili.com": 86,
+      "turkisharchaeonews.net": 84,
+      "dergipark.org.tr": 100,
+      "ktb.gov.tr": 106,
+      "kulturportali.gov.tr": 100
     };
     const sourcePoolTypeOverrides: Record<string, string> = {
       "treaties.un.org": "official",
@@ -294,7 +307,20 @@ Deno.serve(async (req: Request) => {
       "indiatimes.com": "news",
       "shoredailynews.com": "news",
       "artdaily.com": "news",
-      "medievalists.net": "news"
+      "medievalists.net": "news",
+      "britannica.com": "library",
+      "worldhistory.org": "library",
+      "history.com": "news",
+      "historyextra.com": "news",
+      "smithsonianmag.com": "news",
+      "nationalgeographic.com": "news",
+      "archaeology.org": "news",
+      "arkeolojikhaber.com": "news",
+      "arkeofili.com": "news",
+      "turkisharchaeonews.net": "news",
+      "dergipark.org.tr": "library",
+      "ktb.gov.tr": "official",
+      "kulturportali.gov.tr": "official"
     };
     function getProviderDomains(isTurkish: boolean) {
       const rows = (sourceProviderRows || []).filter((row: any) => {
@@ -315,7 +341,9 @@ Deno.serve(async (req: Request) => {
         "ttk.gov.tr","tbmm.gov.tr","www5.tbmm.gov.tr","dijital-kutuphane.mkutup.gov.tr",
         "ayk.gov.tr","tdk.gov.tr","aa.com.tr","trthaber.com","islamansiklopedisi.org.tr",
         "hurriyet.com.tr","milliyet.com.tr","ntv.com.tr",
-        "aydinlik.com.tr","ulusal.com.tr","kenthaber27.com"
+        "aydinlik.com.tr","ulusal.com.tr","kenthaber27.com",
+        "arkeolojikhaber.com","arkeofili.com","turkisharchaeonews.net",
+        "dergipark.org.tr","ktb.gov.tr","kulturportali.gov.tr"
       ]);
       const globalPriority = new Set([
         "loc.gov","archives.gov","history.state.gov","treaties.un.org","un.org",
@@ -324,7 +352,9 @@ Deno.serve(async (req: Request) => {
         "congress.gov","govinfo.gov","reuters.com","apnews.com","bbc.com","bbc.co.uk",
         "theguardian.com","dawn.com","france24.com","dw.com","aljazeera.com","nytimes.com",
         "si.edu","sfgate.com","timesunion.com","indiatimes.com","shoredailynews.com",
-        "artdaily.com","medievalists.net"
+        "artdaily.com","medievalists.net","britannica.com","worldhistory.org",
+        "history.com","historyextra.com","smithsonianmag.com","nationalgeographic.com",
+        "archaeology.org","dergipark.org.tr"
       ]);
       return rows.map((row: any) => {
         const domain = canonicalHost(row.domain);
@@ -433,12 +463,12 @@ Deno.serve(async (req: Request) => {
     function classifyProvider(domain: string, institution: string) {
       const text = (domain + " " + institution).toLocaleLowerCase("en-US");
       if (/islamansiklopedisi\.org\.tr|tdv isl[aâ]m ansiklopedisi/.test(text)) return { type: "reference", status: "observed" };
-      if (/nature\.com|science\.org|sciencemag\.org|jstor\.org|springer\.com|tandfonline\.com|wiley\.com|cambridge\.org|oxfordacademic\.com|academic\.oup\.com|sagepub\.com|frontiersin\.org|pnas\.org|ncbi\.nlm\.nih\.gov|pubmed\.ncbi\.nlm\.nih\.gov/.test(text)) return { type: "library", status: "observed" };
+      if (/nature\.com|science\.org|sciencemag\.org|jstor\.org|springer\.com|tandfonline\.com|wiley\.com|cambridge\.org|oxfordacademic\.com|academic\.oup\.com|sagepub\.com|frontiersin\.org|pnas\.org|ncbi\.nlm\.nih\.gov|pubmed\.ncbi\.nlm\.nih\.gov|britannica\.com|worldhistory\.org|dergipark\.org\.tr/.test(text)) return { type: "library", status: "observed" };
       if (/wikipedia|wikimedia/.test(text)) return { type: "reference", status: "observed" };
       if (/europa\.eu|eeas|dvidshub|\.mil(?:\.|$)|\.gov(?:\.|$)|\.gov\.tr$|\.int$|un\.org|treaties\.un\.org|tbmm|tubitak|tusas|devlet arsiv|bakanlik|resmî|resmi/.test(text)) return { type: "official", status: "observed" };
       if (/(^|\.)(msn|yahoo|aol)\.(com|net)$/.test(domain)) return { type: "unknown", status: "candidate" };
       if (/archive|arsiv|library|kutuphane|kütüphane|loc\.gov|europeana|ndl\.go\.jp|archives\.gov|si\.edu|airandspace/.test(text)) return { type: "archive", status: "observed" };
-      if (/aa\.com\.tr|reuters|apnews|bbc\.|dawn\.com|guardian|nytimes|hurriyet|milliyet|sabah\.com|trthaber|france24|\.dw\.com|aljazeera|washingtonpost|thehindu|abc\.net\.au|cnn\.com|cbsnews\.com|nbcnews\.com|npr\.org|pbs\.org|usatoday\.com|latimes\.com|politico\.com|axios\.com|bloomberg\.com|ft\.com|economist\.com|afp\.com|euronews\.com|sky\.com|cbc\.ca|rte\.ie|japantimes\.co\.jp|nhk\.or\.jp|yonhapnews\.co\.kr|xinhuanet\.com|voanews\.com|rferl\.org|thetimes\.com|telegraph\.co\.uk|independent\.co\.uk|lemonde\.fr|elpais\.com|spiegel\.de|zeit\.de|faz\.net|tagesschau\.de|welt\.de|br\.de|agerpres\.ro|business-review\.eu|balkaninsight\.com|businessinsider\.(com|de)|domradio\.de|haufe\.de|jezebel\.com|politicspa\.com|romania-insider\.com|theafricareport\.com|abc27\.com|aydinlik\.com\.tr|ulusal\.com\.tr|kenthaber27\.com|sfgate\.com|timesunion\.com|indiatimes\.com|shoredailynews\.com|artdaily\.com|medievalists\.net|badische-zeitung\.de|berliner-zeitung\.de|blick\.ch|chicagotribune\.com|csmonitor\.com|digitaljournal\.com|discovermagazine\.com|earth\.com|goerie\.com|ibtimes\.com|idahostatesman\.com|iflscience\.com|katholisch\.de|kcrw\.com|laist\.com|nationalreview\.com|newsday\.com|newswise\.com|northcountrypublicradio\.org|punchng\.com|qctimes\.com|rbb-online\.de|riverbender\.com|sandiegouniontribune\.com|stripes\.com|sueddeutsche\.de|tagblatt\.ch|theatlantic\.com|theroot\.com|time\.com|timesfreepress\.com|triblive\.com|vietnamplus\.vn|vnanet\.vn|washingtontimes\.com|tt\.com|haberturk\.com|sozcu\.com\.tr|cumhuriyet\.com\.tr|t24\.com\.tr|bianet\.org|diken\.com\.tr|birgun\.net|yenisafak\.com|news-medical\.net|katv\.com|knoxnews\.com/.test(text)) return { type: "news", status: "observed" };
+      if (/aa\.com\.tr|reuters|apnews|bbc\.|dawn\.com|guardian|nytimes|hurriyet|milliyet|sabah\.com|trthaber|france24|\.dw\.com|aljazeera|washingtonpost|thehindu|abc\.net\.au|cnn\.com|cbsnews\.com|nbcnews\.com|npr\.org|pbs\.org|usatoday\.com|latimes\.com|politico\.com|axios\.com|bloomberg\.com|ft\.com|economist\.com|afp\.com|euronews\.com|sky\.com|cbc\.ca|rte\.ie|japantimes\.co\.jp|nhk\.or\.jp|yonhapnews\.co\.kr|xinhuanet\.com|voanews\.com|rferl\.org|thetimes\.com|telegraph\.co\.uk|independent\.co\.uk|lemonde\.fr|elpais\.com|spiegel\.de|zeit\.de|faz\.net|tagesschau\.de|welt\.de|br\.de|agerpres\.ro|business-review\.eu|balkaninsight\.com|businessinsider\.(com|de)|domradio\.de|haufe\.de|jezebel\.com|politicspa\.com|romania-insider\.com|theafricareport\.com|abc27\.com|history\.com|historyextra\.com|smithsonianmag\.com|nationalgeographic\.com|archaeology\.org|arkeolojikhaber\.com|arkeofili\.com|turkisharchaeonews\.net|aydinlik\.com\.tr|ulusal\.com\.tr|kenthaber27\.com|sfgate\.com|timesunion\.com|indiatimes\.com|shoredailynews\.com|artdaily\.com|medievalists\.net|badische-zeitung\.de|berliner-zeitung\.de|blick\.ch|chicagotribune\.com|csmonitor\.com|digitaljournal\.com|discovermagazine\.com|earth\.com|goerie\.com|ibtimes\.com|idahostatesman\.com|iflscience\.com|katholisch\.de|kcrw\.com|laist\.com|nationalreview\.com|newsday\.com|newswise\.com|northcountrypublicradio\.org|punchng\.com|qctimes\.com|rbb-online\.de|riverbender\.com|sandiegouniontribune\.com|stripes\.com|sueddeutsche\.de|tagblatt\.ch|theatlantic\.com|theroot\.com|time\.com|timesfreepress\.com|triblive\.com|vietnamplus\.vn|vnanet\.vn|washingtontimes\.com|tt\.com|haberturk\.com|sozcu\.com\.tr|cumhuriyet\.com\.tr|t24\.com\.tr|bianet\.org|diken\.com\.tr|birgun\.net|yenisafak\.com|news-medical\.net|katv\.com|knoxnews\.com/.test(text)) return { type: "news", status: "observed" };
       if (/openlibrary|google\.com|books\.googleapis|catalog|katalog/.test(text)) return { type: "catalog", status: "observed" };
       return { type: "unknown", status: "candidate" };
     }
