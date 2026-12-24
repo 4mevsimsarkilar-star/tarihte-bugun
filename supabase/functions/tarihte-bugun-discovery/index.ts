@@ -394,6 +394,8 @@ Deno.serve(async (req: Request) => {
         : classifyProvider(host, String(src.institution || "")).type;
       const type = sourcePoolTypeOverrides[host] || knownType;
       if (type === "official" || type === "archive" || type === "library") return 65;
+      // TRT Haber, Türkiye kapsamındaki haber keşfinde öncelikli yayıncıdır.
+      if (host === "trthaber.com") return 62;
       if (type === "news") return 55;
       if (type === "reference" && /islamansiklopedisi\.org\.tr/.test(host)) return 48;
       if (type === "catalog") return 25;
@@ -947,8 +949,9 @@ Deno.serve(async (req: Request) => {
     }
 
     async function searchTrtPublisherRss(text: string, eventYear: number) {
-      const terms = archiveSearchTerms(text).slice(0, 4).map(archiveNormalize)
-        .filter((term) => term.length >= 4 && !new Set(["tarih","tarihi","yilinda","oldu","olan","icin","bir","bugun","dunya","haber","son","yeni","ilk","the","and","for","from","with","that","this","year","news"]).has(term));
+      const stop = new Set(["tarih","tarihi","yilinda","oldu","olan","icin","bir","bugun","dunya","haber","son","yeni","ilk","the","and","for","from","with","that","this","year","news","turkiye","turk"]);
+      const terms = [...new Set(archiveSearchTerms(text).map(archiveNormalize)
+        .filter((term) => term.length >= 4 && !stop.has(term)))].slice(0, 7);
       if (terms.length < 2) return [];
       const feedItems = await getTrtPublisherFeedItems();
       const results: any[] = [];
@@ -957,9 +960,14 @@ Deno.serve(async (req: Request) => {
         const titleText = archiveNormalize(item.title);
         const matched = terms.filter(t=>content.includes(t));
         const titleMatched = terms.filter(t=>titleText.includes(t));
-        const yearMentioned = new RegExp("(^|\\D)"+eventYear+"($|\\D)").test(content);
-        const enough = matched.length>=2 || (matched.length===1 && titleMatched.length===1 && matched[0].length>=8);
-        if (!enough || (!yearMentioned && titleMatched.length<2 && matched.length<3)) continue;
+        const yearMentioned = new RegExp("(^|\\\\D)"+eventYear+"($|\\\\D)").test(content);
+        // TRT Haber önce taranır. Tarihî anma haberlerinde olay yılı her zaman
+        // yazılmadığından, yıl yokluğu tek başına eşleşmeyi elemez.
+        const strongTitleMatch = titleMatched.some(t => t.length >= 7);
+        const relevant = matched.length >= 3 ||
+          (matched.length >= 2 && (yearMentioned || strongTitleMatch)) ||
+          (matched.length === 1 && titleMatched.length === 1 && matched[0].length >= 9 && yearMentioned);
+        if (!relevant) continue;
         results.push({institution:"TRT Haber",title:item.title.slice(0,240),url:item.url,notes:[
           "TRT Haber'in kendi RSS akışı yalnızca yeni makaleleri keşfetmek için kullanıldı.",
           "Kaynak bağlantısı RSS adresi değil, TRT Haber'deki doğrudan makale sayfasıdır.",
@@ -1418,13 +1426,14 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
           const searchText = candidatePageTitle ? candidatePageTitle + " " + candidateText : candidateText;
           const domains = getProviderDomains(isTurkishHistoryText(candidateText));
           const domainGroups = splitProviderDomains(domains);
-          const [gdeltSources, broadNewsSources, trtPublisherSources, ...poolNewsBatches] = await Promise.all([
+          // TRT Haber akışı önce taranır; diğer haber indeksleri ardından çalışır.
+          const trtPublisherSources = await searchTrtPublisherRss(searchText, candidateYear);
+          const [gdeltSources, broadNewsSources, ...poolNewsBatches] = await Promise.all([
             searchGdeltNews(searchText, candidateYear),
             searchBingNewsRss(searchText, candidateYear),
-            searchTrtPublisherRss(searchText, candidateYear),
             ...domainGroups.map((group) => searchBingNewsRss(searchText, candidateYear, group)),
           ]);
-          const combinedSources = [...gdeltSources, ...broadNewsSources, ...trtPublisherSources, ...poolNewsBatches.flat()];
+          const combinedSources = [...trtPublisherSources, ...gdeltSources, ...broadNewsSources, ...poolNewsBatches.flat()];
           const uniqueByUrl = new Map<string, any>();
           for (const source of combinedSources) {
             if (typeof source.url === "string" && !uniqueByUrl.has(source.url)) uniqueByUrl.set(source.url, source);
@@ -1804,7 +1813,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         events_found: found,
         events_added: totalAdded,
         people_found: totalPeopleFound,
-        message: "Otomatik keşif: " + added + " yeni olay adayı, " + publicationEventIds.length + " yayımlanabilir kayıt, " + eventsAwaitingSources + " kaynak bekleyen aday ve " + peopleAdded + " kişi kaydı. TR/EN/DE tarih akışlarından " + found + " olay adayı toplandı. Aktif kaynak havuzunda " + sourceProviderRows.length + " sağlayıcı bulundu; " + officialIndexStats.provider_pool.queries + " açık web araması, doğrudan sonuç " + officialIndexStats.provider_pool.records + ". Bing HTML " + officialIndexStats.provider_pool.bingResults + " sonuç/" + officialIndexStats.provider_pool.bingFailures + " hata; DuckDuckGo " + officialIndexStats.provider_pool.ddgResults + " sonuç/" + officialIndexStats.provider_pool.ddgFailures + " hata; Google " + officialIndexStats.provider_pool.googleResults + " sonuç/" + officialIndexStats.provider_pool.googleFailures + " hata. Bing News RSS: " + bingNewsRssQueries + " sorgu (" + bingNewsRssPoolQueries + " havuz taraması) / " + bingNewsRssArticles + " makale / " + bingNewsRssFailures + " hata. GDELT: " + gdeltQueries + " sorgu / " + gdeltArticles + " haber adayı. " + locQueries + " Library of Congress SRU sorgusu; " + locCatalogRecordsRetrieved + " katalog kaydı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " kayıt; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kayıt; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " kayıt. Kaynak havuzuna " + discoveredProviderDomains.size + " alan adı eklendi/güncellendi; " + newSourceProviders + " yeni sağlayıcı kaydedildi. Aynı alan adındaki çoklu sayfalar tek bağımsız kaynak sayılır; tek güvenilir kaynaklı adaylar yayımlanabilir, kaynak bekleyenler editör incelemesinde kalır. Kurum arama istatistikleri: " + JSON.stringify(officialIndexStats) + ".",
+        message: "Otomatik keşif: " + added + " yeni olay adayı, " + publicationEventIds.length + " yayımlanabilir kayıt, " + eventsAwaitingSources + " kaynak bekleyen aday ve " + peopleAdded + " kişi kaydı. TR/EN/DE tarih akışlarından " + found + " olay adayı toplandı. Aktif kaynak havuzunda " + sourceProviderRows.length + " sağlayıcı bulundu; " + officialIndexStats.provider_pool.queries + " açık web araması, doğrudan sonuç " + officialIndexStats.provider_pool.records + ". Bing HTML " + officialIndexStats.provider_pool.bingResults + " sonuç/" + officialIndexStats.provider_pool.bingFailures + " hata; DuckDuckGo " + officialIndexStats.provider_pool.ddgResults + " sonuç/" + officialIndexStats.provider_pool.ddgFailures + " hata; Google " + officialIndexStats.provider_pool.googleResults + " sonuç/" + officialIndexStats.provider_pool.googleFailures + " hata. Bing News RSS: " + bingNewsRssQueries + " sorgu (" + bingNewsRssPoolQueries + " havuz taraması) / " + bingNewsRssArticles + " makale / " + bingNewsRssFailures + " hata. TRT Haber öncelikli RSS: " + trtPublisherRssQueries + " akış sorgusu / " + trtPublisherRssArticles + " eşleşen makale / " + trtPublisherRssFailures + " hata. GDELT: " + gdeltQueries + " sorgu / " + gdeltArticles + " haber adayı. " + locQueries + " Library of Congress SRU sorgusu; " + locCatalogRecordsRetrieved + " katalog kaydı. Internet Archive: " + internetArchiveQueries + " sorgu / " + internetArchiveRecords + " kayıt; Google Books: " + googleBooksQueries + " sorgu / " + googleBooksRecords + " kayıt; Open Library: " + openLibraryQueries + " sorgu / " + openLibraryRecords + " kayıt. Kaynak havuzuna " + discoveredProviderDomains.size + " alan adı eklendi/güncellendi; " + newSourceProviders + " yeni sağlayıcı kaydedildi. Aynı alan adındaki çoklu sayfalar tek bağımsız kaynak sayılır; tek güvenilir kaynaklı adaylar yayımlanabilir, kaynak bekleyenler editör incelemesinde kalır. Kurum arama istatistikleri: " + JSON.stringify(officialIndexStats) + ".",
         finished_at: new Date().toISOString(),
       }).eq("id", run.id);
 
