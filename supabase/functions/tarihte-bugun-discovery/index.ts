@@ -157,6 +157,10 @@ Deno.serve(async (req: Request) => {
     let historyTodayInHistoryItems = 0;
     let historyTodayInHistoryFailures = 0;
     let historyTodayInHistoryLastError = "";
+    let historyExtraQueries = 0;
+    let historyExtraItems = 0;
+    let historyExtraFailures = 0;
+    let historyExtraLastError = "";
     let timeAndDateQueries = 0;
     let timeAndDateItems = 0;
     let timeAndDateFailures = 0;
@@ -1634,7 +1638,83 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         // Every batch in a run uses the exact same saved candidate snapshot.
         allItems = run.candidate_items;
       } else {
-          async function searchTimeAndDateOnThisDay() {
+              async function searchHistoryExtraOnThisDay() {
+      const monthNames = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+      const monthName = monthNames[month - 1];
+      if (!monthName || !day) return [];
+      const displayMonth = monthName[0].toUpperCase() + monthName.slice(1);
+      const pageUrl = "https://www.historyextra.com/on-this-day/" + day + "-" + monthName + "-on-this-day-in-history/";
+      historyExtraQueries++;
+      try {
+        const response = await fetch(pageUrl, {
+          headers: { accept: "text/html,application/xhtml+xml", "user-agent": "Mozilla/5.0 (compatible; TarihteBugunHistoryResearch/1.0)" },
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!response.ok) throw new Error("HistoryExtra HTTP " + response.status);
+        const html = (await response.text()).slice(0, 2200000);
+        const decode = (value: string) => String(value || "")
+          .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, "$1")
+          .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+          .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+          .replace(/<[^>]*>/g, " ")
+          .replace(/&nbsp;|&#160;/g, " ")
+          .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+          .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+          .replace(/&rsquo;|&lsquo;|&#8217;|&#8216;/g, "'")
+          .replace(/&ldquo;|&rdquo;|&#8220;|&#8221;/g, '"')
+          .replace(/&mdash;|&ndash;|&#8212;|&#8211;/g, "—")
+          .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)))
+          .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCharCode(parseInt(n, 16)))
+          .replace(/\s+/g, " ").trim();
+        const headings = [...html.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3\s*>/gi)];
+        const results: any[] = [];
+        const seen = new Set<string>();
+        for (let index = 0; index < headings.length && results.length < 25; index++) {
+          const heading = decode(headings[index][1]);
+          const yearMatch = heading.match(/\b([1-9][0-9]{2,3})\b/);
+          if (!yearMatch) continue;
+          const eventYear = Number(yearMatch[1]);
+          if (eventYear > year || eventYear < 100) continue;
+          const from = (headings[index].index || 0) + headings[index][0].length;
+          const to = index + 1 < headings.length
+            ? (headings[index + 1].index || html.length)
+            : Math.min(html.length, from + 12000);
+          const sectionText = decode(html.slice(from, to)).slice(0, 2400);
+          if (!sectionText || /^(?:advertisement|read more|browse more|save|share)\b/i.test(sectionText)) continue;
+          let title = heading
+            .replace(new RegExp("^\\s*" + day + "\\s+" + monthName + "\\s+" + eventYear + "\\s*[:—–-]?\\s*", "i"), "")
+            .replace(/\s+/g, " ").trim();
+          if (!title || title.length < 4) {
+            title = (sectionText.match(/^(.{20,220}?[.!?])(?:\s|$)/) || [])[1] || sectionText.slice(0, 160);
+          }
+          title = title.replace(/\s+/g, " ").trim();
+          const key = eventYear + "|" + title.toLocaleLowerCase("en-US");
+          if (seen.has(key)) continue;
+          seen.add(key);
+          results.push({
+            year: eventYear,
+            text: (title + ". " + sectionText).slice(0, 1800),
+            pages: [{ title }],
+            _wikiLang: "historyextra",
+            _skipWikipediaRefs: true,
+            _discoverySources: [{
+              institution: "BBC HistoryExtra — On This Day",
+              title: day + " " + displayMonth + ": On this day in history | HistoryExtra",
+              url: pageUrl,
+              notes: "BBC HistoryExtra'nın ilgili takvim gününe özel tarih makalesi. Olay yılı ve başlığı sayfadaki tarihli bölüm başlığından, olay açıklaması hemen altındaki metinden alındı."
+            }]
+          });
+        }
+        historyExtraItems += results.length;
+        return results;
+      } catch (error) {
+        historyExtraFailures++;
+        historyExtraLastError = String(error).slice(0, 240);
+        return [];
+      }
+    }
+
+async function searchTimeAndDateOnThisDay() {
       const monthNames = ["january","february","march","april","may","june","july","august","september","october","november","december"];
       const monthName = monthNames[month - 1];
       if (!monthName || !day) return [];
@@ -1799,6 +1879,8 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
       mergeExternalCandidates(locTodayItems);
       const historyTodayItems = await searchHistoryComOnThisDay();
       mergeExternalCandidates(historyTodayItems);
+      const historyExtraTodayItems = await searchHistoryExtraOnThisDay();
+      mergeExternalCandidates(historyExtraTodayItems);
       const timeAndDateTodayItems = await searchTimeAndDateOnThisDay();
       mergeExternalCandidates(timeAndDateTodayItems);
       const { error: candidateSnapshotError } = await db.from("automation_runs")
@@ -2283,6 +2365,10 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
         history_today_in_history_items: historyTodayInHistoryItems,
         history_today_in_history_failures: historyTodayInHistoryFailures,
         history_today_in_history_last_error: historyTodayInHistoryLastError,
+        historyextra_on_this_day_queries: historyExtraQueries,
+        historyextra_on_this_day_items: historyExtraItems,
+        historyextra_on_this_day_failures: historyExtraFailures,
+        historyextra_on_this_day_last_error: historyExtraLastError,
         timeanddate_on_this_day_queries: timeAndDateQueries,
         timeanddate_on_this_day_items: timeAndDateItems,
         timeanddate_on_this_day_failures: timeAndDateFailures,
