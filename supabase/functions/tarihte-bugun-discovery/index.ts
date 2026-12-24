@@ -157,6 +157,10 @@ Deno.serve(async (req: Request) => {
     let historyTodayInHistoryItems = 0;
     let historyTodayInHistoryFailures = 0;
     let historyTodayInHistoryLastError = "";
+    let timeAndDateQueries = 0;
+    let timeAndDateItems = 0;
+    let timeAndDateFailures = 0;
+    let timeAndDateLastError = "";
     let locCatalogRecordsRetrieved = 0;
     let locHttpFailures = 0;
     let locEmptyResults = 0;
@@ -272,7 +276,8 @@ Deno.serve(async (req: Request) => {
       "turkisharchaeonews.net": 84,
       "dergipark.org.tr": 100,
       "ktb.gov.tr": 106,
-      "kulturportali.gov.tr": 100
+      "kulturportali.gov.tr": 100,
+      "timeanddate.com": 84
     };
     const sourcePoolTypeOverrides: Record<string, string> = {
       "treaties.un.org": "official",
@@ -325,7 +330,8 @@ Deno.serve(async (req: Request) => {
       "turkisharchaeonews.net": "news",
       "dergipark.org.tr": "library",
       "ktb.gov.tr": "official",
-      "kulturportali.gov.tr": "official"
+      "kulturportali.gov.tr": "official",
+      "timeanddate.com": "library"
     };
     function getProviderDomains(isTurkish: boolean) {
       const rows = (sourceProviderRows || []).filter((row: any) => {
@@ -468,7 +474,7 @@ Deno.serve(async (req: Request) => {
     function classifyProvider(domain: string, institution: string) {
       const text = (domain + " " + institution).toLocaleLowerCase("en-US");
       if (/islamansiklopedisi\.org\.tr|tdv isl[aâ]m ansiklopedisi/.test(text)) return { type: "reference", status: "observed" };
-      if (/nature\.com|science\.org|sciencemag\.org|jstor\.org|springer\.com|tandfonline\.com|wiley\.com|cambridge\.org|oxfordacademic\.com|academic\.oup\.com|sagepub\.com|frontiersin\.org|pnas\.org|ncbi\.nlm\.nih\.gov|pubmed\.ncbi\.nlm\.nih\.gov|britannica\.com|worldhistory\.org|dergipark\.org\.tr/.test(text)) return { type: "library", status: "observed" };
+      if (/nature\.com|science\.org|sciencemag\.org|jstor\.org|springer\.com|tandfonline\.com|wiley\.com|cambridge\.org|oxfordacademic\.com|academic\.oup\.com|sagepub\.com|frontiersin\.org|pnas\.org|ncbi\.nlm\.nih\.gov|pubmed\.ncbi\.nlm\.nih\.gov|britannica\.com|worldhistory\.org|dergipark\.org\.tr|timeanddate\.com/.test(text)) return { type: "library", status: "observed" };
       if (/wikipedia|wikimedia/.test(text)) return { type: "reference", status: "observed" };
       if (/europa\.eu|eeas|dvidshub|\.mil(?:\.|$)|\.gov(?:\.|$)|\.gov\.tr$|\.int$|un\.org|treaties\.un\.org|tbmm|tubitak|tusas|devlet arsiv|bakanlik|resmî|resmi/.test(text)) return { type: "official", status: "observed" };
       if (/(^|\.)(msn|yahoo|aol)\.(com|net)$/.test(domain)) return { type: "unknown", status: "candidate" };
@@ -1628,7 +1634,72 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         // Every batch in a run uses the exact same saved candidate snapshot.
         allItems = run.candidate_items;
       } else {
-      const base = "https://api.wikimedia.org/feed/v1/wikipedia";
+          async function searchTimeAndDateOnThisDay() {
+      const monthNames = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+      const monthName = monthNames[month - 1];
+      if (!monthName || !day) return [];
+      const pageUrl = "https://www.timeanddate.com/on-this-day/" + monthName + "/" + day;
+      timeAndDateQueries++;
+      try {
+        const response = await fetch(pageUrl, {
+          headers: { accept: "text/html,application/xhtml+xml", "user-agent": "Mozilla/5.0 (compatible; TarihteBugunHistoryResearch/1.0)" },
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!response.ok) throw new Error("timeanddate.com HTTP " + response.status);
+        const html = (await response.text()).slice(0, 1800000);
+        const decode = (value: string) => String(value || "")
+          .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+          .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+          .replace(/<\/(?:p|div|h[1-6]|li|section|br)\s*>/gi, "\n")
+          .replace(/<[^>]*>/g, " ")
+          .replace(/&nbsp;|&#160;/g, " ")
+          .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+          .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+          .replace(/&rsquo;|&lsquo;|&#8217;|&#8216;/g, "'")
+          .replace(/&ldquo;|&rdquo;|&#8220;|&#8221;/g, '"')
+          .replace(/&mdash;|&ndash;|&#8212;|&#8211;/g, "—")
+          .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)))
+          .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCharCode(parseInt(n, 16)))
+          .replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
+        const sectionMatch = html.match(/What Happened on[\s\S]*?(?=Births on|Deaths on|Holidays on)/i);
+        if (!sectionMatch) throw new Error("timeanddate.com olay bölümü bulunamadı.");
+        const lines = decode(sectionMatch[0]).split(/\n+/).map(line => line.trim()).filter(Boolean);
+        const results: any[] = [];
+        for (let i = 0; i < lines.length && results.length < 10; i++) {
+          const match = lines[i].match(/^((?:[1-9][0-9]{2,3}))\s*[–—-]\s*(.+)$/);
+          if (!match) continue;
+          const eventYear = Number(match[1]);
+          if (eventYear > year || eventYear < 100) continue;
+          const title = match[2].trim();
+          let description = "";
+          for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
+            if (/^(?:[1-9][0-9]{2,3})\s*[–—-]\s*/.test(lines[j])) break;
+            if (lines[j].length > 45) { description = lines[j]; break; }
+          }
+          results.push({
+            year: eventYear,
+            text: (title + (description ? ". " + description : "")).slice(0, 1400),
+            pages: [{ title }],
+            _wikiLang: "timeanddate",
+            _skipWikipediaRefs: true,
+            _discoverySources: [{
+              institution: "Time and Date — On This Day",
+              title: "On This Day in History — " + day + " " + monthName[0].toUpperCase() + monthName.slice(1),
+              url: pageUrl,
+              notes: "Time and Date'ın ilgili takvim gününe ait tarih arşivi. Olay yılı, başlık ve açıklama aynı sayfanın 'What Happened on' bölümünden alındı."
+            }]
+          });
+        }
+        timeAndDateItems += results.length;
+        return results;
+      } catch (error) {
+        timeAndDateFailures++;
+        timeAndDateLastError = String(error).slice(0, 240);
+        return [];
+      }
+    }
+
+const base = "https://api.wikimedia.org/feed/v1/wikipedia";
       const headers = { "accept": "application/json", "user-agent": "TarihteBugunArchive/1.0 (historical research)" };
       const [eventsResponse, birthsResponse, deathsResponse, enEventsResponse, deEventsResponse] = await Promise.all([
         fetch(base + "/tr/onthisday/events/" + month + "/" + day, { headers, signal: AbortSignal.timeout(18000) }),
@@ -1674,7 +1745,9 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         .toLocaleLowerCase("en-US").replace(/[^a-z0-9]+/g," ").trim();
       const candidateTokens = (item: any) => {
         const stop = new Set(["the","and","for","from","with","that","this","after","before","into","over","under","during","when","where","their","they","were","was","are","has","have","had","its","his","her","who","what","how","not","year","day","today","history","event","tarih","tarihi","yilinda","oldu","olan","icin","bir","ve","ile","turkiye","turk","first","new","old","city","country","people","world","state"]);
-        return new Set(candidateTitle(item).split(" ").filter(token => token.length >= 5 && !stop.has(token)));
+        const combined = (candidateTitle(item) + " " + String(item?.text || "").slice(0, 700))
+          .normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/ı/g,"i").toLocaleLowerCase("en-US");
+        return new Set(combined.split(/[^a-z0-9]+/).filter(token => token.length >= 5 && !stop.has(token)));
       };
       const findNearDuplicate = (item: any) => {
         const tokens = candidateTokens(item);
@@ -1704,6 +1777,8 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
       mergeExternalCandidates(locTodayItems);
       const historyTodayItems = await searchHistoryComOnThisDay();
       mergeExternalCandidates(historyTodayItems);
+      const timeAndDateTodayItems = await searchTimeAndDateOnThisDay();
+      mergeExternalCandidates(timeAndDateTodayItems);
       const { error: candidateSnapshotError } = await db.from("automation_runs")
         .update({ candidate_items: allItems }).eq("id", run.id);
       if (candidateSnapshotError) throw candidateSnapshotError;
@@ -2185,6 +2260,10 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
         history_today_in_history_items: historyTodayInHistoryItems,
         history_today_in_history_failures: historyTodayInHistoryFailures,
         history_today_in_history_last_error: historyTodayInHistoryLastError,
+        timeanddate_on_this_day_queries: timeAndDateQueries,
+        timeanddate_on_this_day_items: timeAndDateItems,
+        timeanddate_on_this_day_failures: timeAndDateFailures,
+        timeanddate_on_this_day_last_error: timeAndDateLastError,
         library_of_congress_queries: locQueries,
         library_of_congress_catalog_records_retrieved: locCatalogRecordsRetrieved,
         library_of_congress_empty_results: locEmptyResults,
