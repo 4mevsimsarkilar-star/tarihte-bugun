@@ -96,7 +96,7 @@ async function imageIsReachable(url: string): Promise<boolean> {
     });
     const type = (head.headers.get("content-type") || "").toLowerCase();
     if (head.ok && type.startsWith("image/")) return true;
-    if (head.status !== 405 && head.status !== 501 && head.ok === false) return false;
+    // HEAD may be refused by a CDN; always try a lightweight GET before rejecting.
   } catch (_) {
     // Some file hosts reject HEAD; retry with a one-byte ranged request.
   }
@@ -117,22 +117,34 @@ async function imageIsReachable(url: string): Promise<boolean> {
 }
 
 async function getCategoryFiles(category: string) {
-  const url = "https://commons.wikimedia.org/w/api.php?action=query" +
-    "&generator=categorymembers" +
-    "&gcmtitle=" + encodeURIComponent(category) +
-    "&gcmtype=file&gcmnamespace=6&gcmlimit=30" +
-    "&prop=imageinfo&iiprop=url%7Cextmetadata%7Cmime&iiurlwidth=1400" +
-    "&format=json&origin=*";
-  const response = await fetch(url, {
-    headers: {
-      "Accept": "application/json",
-      "User-Agent": commonsAgent,
-    },
+  const api = "https://commons.wikimedia.org/w/api.php";
+  const membersUrl = api + "?action=query&list=categorymembers" +
+    "&cmtitle=" + encodeURIComponent(category) +
+    "&cmtype=file&cmnamespace=6&cmlimit=30&format=json&origin=*";
+  const headers = {
+    "Accept": "application/json",
+    "User-Agent": commonsAgent,
+  };
+  const membersResponse = await fetch(membersUrl, {
+    headers,
     signal: AbortSignal.timeout(12000),
   });
-  if (!response.ok) throw new Error("Wikimedia Commons HTTP " + response.status);
-  const data = await response.json();
-  return Object.values(data.query?.pages || {}) as any[];
+  if (!membersResponse.ok) throw new Error("Commons category HTTP " + membersResponse.status);
+  const membersData = await membersResponse.json();
+  const titles = (membersData.query?.categorymembers || [])
+    .map((item: any) => String(item.title || ""))
+    .filter((title: string) => title.startsWith("File:"));
+  if (!titles.length) return [];
+
+  const infoUrl = api + "?action=query&titles=" + encodeURIComponent(titles.join("|")) +
+    "&prop=imageinfo&iiprop=url%7Cextmetadata%7Cmime&iiurlwidth=1400&format=json&origin=*";
+  const infoResponse = await fetch(infoUrl, {
+    headers,
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!infoResponse.ok) throw new Error("Commons file metadata HTTP " + infoResponse.status);
+  const infoData = await infoResponse.json();
+  return Object.values(infoData.query?.pages || {}) as any[];
 }
 
 async function choosePhoto(date: string, usedUrls: Set<string>) {
