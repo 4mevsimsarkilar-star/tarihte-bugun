@@ -1681,6 +1681,8 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
             : Math.min(html.length, from + 12000);
           const sectionText = decode(html.slice(from, to)).slice(0, 2400);
           if (!sectionText || /^(?:advertisement|read more|browse more|save|share)\b/i.test(sectionText)) continue;
+          // Births are handled by the historical-people pipeline, not event discovery.
+          if (/\b(?:was born|birth at|birth of|born at|born in|born on)\b/i.test(sectionText.slice(0, 700))) continue;
           let title = heading
             .replace(new RegExp("^\\s*" + day + "\\s+" + monthName + "\\s+" + eventYear + "\\s*[:—–-]?\\s*", "i"), "")
             .replace(/\s+/g, " ").trim();
@@ -1691,9 +1693,12 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
           const key = eventYear + "|" + title.toLocaleLowerCase("en-US");
           if (seen.has(key)) continue;
           seen.add(key);
+          const eventText = sectionText.toLocaleLowerCase("en-US").startsWith(title.toLocaleLowerCase("en-US"))
+            ? sectionText
+            : title + ". " + sectionText;
           results.push({
             year: eventYear,
-            text: (title + ". " + sectionText).slice(0, 1800),
+            text: eventText.slice(0, 1800),
             pages: [{ title }],
             _wikiLang: "historyextra",
             _skipWikipediaRefs: true,
