@@ -929,7 +929,7 @@ Deno.serve(async (req: Request) => {
               const xml = (await response.text()).slice(0,500000);
               const blocks = xml.match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) || [];
               for (const block of blocks) {
-                const field = (name:string) => { const m = new RegExp("<"+name+"\\b[^>]*>([\s\S]*?)</"+name+">","i").exec(block); return m ? decode(m[1]) : ""; };
+                const field = (name:string) => { const m = new RegExp("<"+name+"\\b[^>]*>([\\s\\S]*?)</"+name+">","i").exec(block); return m ? decode(m[1]) : ""; };
                 const title = field("title"), description = field("description"), raw = field("link") || field("guid");
                 if (!title || !raw) continue;
                 let u: URL;
