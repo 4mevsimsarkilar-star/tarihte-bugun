@@ -37,13 +37,13 @@ function cleanHtml(value: unknown) {
     .replace(/&amp;/g, "&")
     .replace(/&#39;|&#039;/g, "'")
     .replace(/&quot;/g, '"')
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
 function normalize(value: string) {
   return value.normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/ı/g, "i")
     .toLocaleLowerCase("en-US");
 }
@@ -81,7 +81,7 @@ const works = [
   { artist: "Bedri Kulları", title: "Alman Çeşmesi", category: "Category:Alman Çeşmesi by Bedri Kulları" },
 ];
 
-const allowedLicense = /^(public domain|pdm|cc0|cc by(?:-sa)?(?:\\s|$))/i;
+const allowedLicense = /^(public domain|pdm|cc0|cc by(?:-sa)?(?:\s|$))/i;
 const acceptedMime = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 async function imageIsReachable(url: string): Promise<boolean> {
@@ -224,7 +224,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const today = istanbulDate();
-    const requestedDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(payload.date || "") ? payload.date : today;
+    const requestedDate = /^\d{4}-\d{2}-\d{2}$/.test(payload.date || "") ? payload.date : today;
     if (requestedDate !== today && requestedDate !== addDays(today, 1)) {
       return json({ error: "Only today's or tomorrow's Istanbul date is allowed." }, 400);
     }
