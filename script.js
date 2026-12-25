@@ -616,6 +616,23 @@ async function loadPublishedDate(dateValue){
         }
       }
     }
+    const isLikelyForeignLanguageEvent=value=>{
+      const narrative=String(value||"").split(/\n{2,}/)[0].trim();
+      if(!narrative)return false;
+      const normalized=narrative.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").toLocaleLowerCase("en-US");
+      const words=normalized.split(/[^a-z0-9]+/).filter(Boolean);
+      if(words.length<5)return false;
+      const english=new Set(["the","and","of","from","with","during","under","after","before","first","last","was","were","is","are","by","on","in","at","for","to","as","when","who","which","that","its","his","her","their","has","had","have","been","into","over","against","between","until","while","born","died","captured","launched","opened","closed","signed","king","queen","president","army","forces","city","town","united","states","world","election","coronation","formed","founded","established"]);
+      const german=new Set(["der","die","das","den","dem","des","ein","eine","einer","eines","und","oder","von","vom","zum","zur","mit","nach","uber","unter","durch","gegen","wird","wurde","werden","ist","war","sind","hat","haben","bei","als","auf","im","am","an","aus","fur","seine","ihrer","nicht","auch","stadt","krieg","schlacht","geboren","gestorben"]);
+      const turkish=new Set(["ve","bir","bu","su","ile","olarak","icin","olan","ise","hem","sonra","once","yilinda","tarihinde","tarafindan","oldu","edildi","yapildi","basladi","kabul","ilan","doneminde","acildi","kuruldu","imzalandi","secildi","dogdu","sehrinde","ulkesinde","sirasinda","sonucunda","uzerine","hakkinda","arasinda","gerceklesti","tamamlandi"]);
+      const enCount=words.filter(w=>english.has(w)).length;
+      const deCount=words.filter(w=>german.has(w)).length;
+      const trCount=words.filter(w=>turkish.has(w)).length;
+      const hasTrChars=/[çğıöşüÇĞİÖŞÜ]/.test(narrative);
+      const hasTrMorphology=/\b[a-z]{4,}(?:larini|lerini|lari|leri|sinda|sinde|dan|den|tan|ten|dir|dır|dur|dür|tir|tır|tur|tür|mis|mış|mus|muş|di|dı|du|dü|ti|tı|tu|tü|yor|arak|erek|ince|irken|nin|nın|nun|nün)\b/i.test(normalized);
+      if(trCount>=2||hasTrChars||hasTrMorphology)return false;
+      return enCount>=2||deCount>=2;
+    };
     const isTurkishEvent=text=>{
       const normalized=text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").toLocaleLowerCase("en-US");
       const tokens=new Set(normalized.split(/[^a-z0-9]+/).filter(Boolean));
@@ -625,44 +642,6 @@ async function loadPublishedDate(dateValue){
       if(phrases.some(phrase=>normalized.includes(phrase)))return true;
       return normalized.includes("anayasa mahkemesi")&&!/(kanada|abd|amerika|birlesik krallik|guney afrika|isvec|fransa|almanya)/.test(normalized);
     };
-    // Dünya bölümünü Türkiye ile aynı takvim kapsamına getir: seçilen günün
-    // İngilizce uluslararası On This Day akışını her tarih için ayrıca yükle.
-    // Bu istek issue kaydına bağlı değildir; yarın ve geçmiş yıllar da çalışır.
-    try{
-      const month=String(Number(dateValue.slice(5,7)));
-      const day=String(Number(dateValue.slice(8,10)));
-      const worldResponse=await fetch("https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/"+month+"/"+day,{
-        headers:{"accept":"application/json"},
-        signal:AbortSignal.timeout(12000)
-      });
-      if(worldResponse.ok){
-        const worldFeed=await worldResponse.json();
-        const worldItems=Array.isArray(worldFeed.events)?worldFeed.events.slice(0,30):[];
-        worldItems.forEach((item,index)=>{
-          const text=String(item.text||"").trim();
-          const year=Number(item.year);
-          const page=Array.isArray(item.pages)?item.pages.find(x=>x&&x.title):null;
-          const pageTitle=String(page?.title||"").replaceAll("_"," ").trim();
-          if(!text||!Number.isFinite(year)||isTurkishEvent(text+" "+pageTitle))return;
-          const titleKey=(year+" "+text).toLocaleLowerCase("en").replace(/[^a-z0-9]+/g," ").trim();
-          if(events.some(ev=>(String(ev.headline||"")+" "+String(ev.body||"")).toLocaleLowerCase("en").replace(/[^a-z0-9]+/g," ").includes(titleKey)))return;
-          const articleUrl=String(page?.content_urls?.desktop?.page||(
-            pageTitle?"https://en.wikipedia.org/wiki/"+encodeURIComponent(pageTitle.replace(/ /g,"_")):""
-          ));
-          events.push({
-            id:"world-onthisday-"+dateValue.slice(5)+"-"+year+"-"+index,
-            event_date:dateValue,
-            country_scope:"world",
-            headline:text,
-            body:year+" yılında: "+text+"\n\nUluslararası tarih akışından alınan keşif kaydıdır. Ayrıntılar bağlantılı ansiklopedi sayfasından incelenebilir.",
-            category:"Dünya tarihi",
-            verification_status:"source_pending",
-            source_url:articleUrl,
-            source_name:"Uluslararası tarih akışı • Wikipedia (İngilizce)"
-          });
-        });
-      }
-    }catch(error){console.warn("Uluslararası dünya tarih akışı yüklenemedi:",error);}
     // Türkçe tarih akışını da yükle; Türkçe kaynaklı kayıtlar ve varsa makale görselleri kullanılır.
     // EOKA'ya toplu ve tartışmasız biçimde atıf yapan, 1963 olaylarını ve 25 Aralık uçuşlarını
     // tek bir anlatıda birleştiren eski takvim metni doğrulanmış kayıt olarak gösterilmez.
@@ -772,6 +751,8 @@ async function loadPublishedDate(dateValue){
         }
       }
     }catch(error){console.warn("Osmanlı kronolojisi yüklenemedi:",error);}
+    // Türkçe sayfada yabancı dilde kalmış başlık/açıklamalar gösterilmez.
+    events=events.filter(ev=>!isLikelyForeignLanguageEvent(String(ev.headline||"")+" "+String(ev.body||"")));
     // Aynı tarihî olayı farklı cümlelerle veren kayıtları tek haberde birleştir.
     const normalizeEventText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").toLocaleLowerCase("en-US").replace(/\b(19|20)\d{2}\b/g," ").replace(/[^a-z0-9]+/g," ").trim();
     const stopEventWords=new Set(["yilinda","oldu","olarak","ile","icin","bir","the","and","was","were","from","that","this","its","of","in","on","at","to","ve","da","de","nin","nın","nun","nün","sonra","once"]);
