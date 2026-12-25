@@ -664,6 +664,19 @@ async function loadPublishedDate(dateValue){
       }
     }catch(error){console.warn("Uluslararası dünya tarih akışı yüklenemedi:",error);}
     // Türkçe tarih akışını da yükle; Türkçe kaynaklı kayıtlar ve varsa makale görselleri kullanılır.
+    // EOKA'ya toplu ve tartışmasız biçimde atıf yapan, 1963 olaylarını ve 25 Aralık uçuşlarını
+    // tek bir anlatıda birleştiren eski takvim metni doğrulanmış kayıt olarak gösterilmez.
+    const isRejectedCyprus1963FeedText=value=>{
+      const normalized=String(value||"").normalize("NFD")
+        .replace(/[\\u0300-\\u036f]/g,"")
+        .replace(/ı/g,"i")
+        .toLocaleLowerCase("tr-TR")
+        .replace(/[^a-z0-9]+/g," ")
+        .trim();
+      return normalized.includes("kibris mucadelesi ulusal orgutu eoka")
+        && normalized.includes("ada nin her yaninda turklere karsi saldirilar")
+        && normalized.includes("turkiye savas ucaklari");
+    };
     try{
       const month=String(Number(dateValue.slice(5,7))).padStart(2,"0");
       const day=String(Number(dateValue.slice(8,10))).padStart(2,"0");
@@ -680,6 +693,7 @@ async function loadPublishedDate(dateValue){
           const page=Array.isArray(item.pages)?item.pages.find(x=>x&&x.title):null;
           const pageTitle=String(page?.title||"").replaceAll("_"," ").trim();
           if(!text||!Number.isFinite(year))return;
+          if(isRejectedCyprus1963FeedText(text+" "+pageTitle))return;
           const articleUrl=String(page?.content_urls?.desktop?.page||(
             pageTitle?"https://tr.wikipedia.org/wiki/"+encodeURIComponent(pageTitle.replace(/ /g,"_")):""
           ));
