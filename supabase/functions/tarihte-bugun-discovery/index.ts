@@ -1918,6 +1918,16 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
         .update({ candidate_items: allItems }).eq("id", run.id);
       if (candidateSnapshotError) throw candidateSnapshotError;
       }
+      // Kuyrukta daha önce kaydedilmiş adaylar da dil denetiminden geçer.
+      // Böylece eski/yarım kalmış keşif çalışmaları İngilizce metni yeniden işleyemez.
+      allItems = allItems.filter((item: any) => {
+        const candidateText = String(item?.text || "").trim();
+        const pageTitle = Array.isArray(item?.pages)
+          ? item.pages.map((page: any) => String(page?.title || "").replaceAll("_", " ")).join(" ")
+          : "";
+        return !isLikelyNonTurkishHistoricalText(candidateText) &&
+          !isLikelyNonTurkishHistoricalText(pageTitle + " " + candidateText);
+      });
       found = allItems.length;
       const items = allItems.slice(batchOffset, batchOffset + batchLimit);
       const births = batchOffset === 0 && Array.isArray(birthsFeed.births) ? birthsFeed.births.slice(0, 25) : [];
@@ -1934,7 +1944,7 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
           const candidate = items[itemIndex];
           const candidateText = String(candidate?.text || "").trim();
           const candidateYear = Number(candidate?.year);
-          if (!candidateText || !Number.isFinite(candidateYear)) continue;
+          if (!candidateText || !Number.isFinite(candidateYear) || isLikelyNonTurkishHistoricalText(candidateText)) continue;
           const candidatePageTitle = Array.isArray(candidate.pages)
             ? candidate.pages.map((page: any) => String(page?.title || "").replaceAll("_", " ").trim()).filter(Boolean).join(" ")
             : "";
