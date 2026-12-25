@@ -59,37 +59,32 @@ function isTurkishHistoryText(text: string) {
 }
 
 function isLikelyNonTurkishHistoricalText(text: string) {
-  // Türkçe gazete kuyruğuna yabancı dildeki anlatımı sokma. Özel isimler tek başına
-  // dili belirlemez; karar, anlatımdaki dil işaretlerinin birlikte görülmesine dayanır.
-  const narrative = String(text || "").split(/\\n{2,}/)[0].trim();
+  // Türkçe gazete kuyruğuna yabancı dildeki anlatımı sokma; özel isimler tek başına dili belirlemez.
+  const narrative = String(text || "").split(/\n{2,}/)[0].trim();
   if (!narrative) return false;
   const normalized = narrative.normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/ı/g, "i")
     .toLocaleLowerCase("en-US");
   const words = normalized.split(/[^a-z0-9]+/).filter(Boolean);
   if (words.length < 4) return false;
-
   const languageMarkers: Record<string, Set<string>> = {
     en: new Set(("the and of from with during under after before first last was were is are by on in at for to as when who which that its his her their has had have be been being into over against between until while following becomes became born died captured launched opened closed announced signed king queen president army forces city town united states world american british french german russian soviet japanese chinese italian spanish emperor empress election coronation formed founded established surrender surrendered").split(" ")),
     de: new Set(("der die das den dem des ein eine einer eines und oder von vom zum zur mit nach uber unter durch gegen wird wurde werden ist war sind hat haben bei als auf im am an aus fur seine seiner ihre ihrer ihren einem einen nicht auch noch erstmals papst kaiser konig koenig stadt krieg schlacht geboren gestorben gekront gewahlt eroffnet veroffentlicht beginnt endet zwei ehemalige ehemaliger ehemaligen fuhrer roten ergeben ergibt sich").split(" ")),
-    fr: new Set(("le la les un une des du de et ou est sont avec pour dans sur par apres avant pendant qui que ses son sa leur leurs deux anciens ancien ancienne dirigeant dirigeants se rendent rend capitule capitulent devient devient").split(" ")),
+    fr: new Set(("le la les un une des du de et ou est sont avec pour dans sur par apres avant pendant qui que ses son sa leur leurs deux anciens ancien ancienne dirigeant dirigeants se rendent rend capitule capitulent devient").split(" ")),
     es: new Set(("el la los las un una unos unas de del y o en con por para durante despues antes fue fueron es son esta estan sus su que quien quienes dos antiguos antiguo antigua lider lideres se rinden rinde entrega entregan").split(" ")),
     it: new Set(("il lo la gli le un una uno di del della e o in con per da dopo prima durante che chi era erano sono due ex antichi antico antica leader si arrendono arrende consegnano").split(" ")),
     pt: new Set(("o a os as um uma uns umas de do da dos das e ou em com por para depois antes durante que quem era foram sao dois antigos antigo antiga lider lideres se rendem rende").split(" ")),
-    nl: new Set(("de het een en van voor met naar door tijdens werd worden is was zijn heeft hebben twee voormalige leider leiders geven zich over overgeven").split(" ")),
+    nl: new Set(("de het een en van voor met naar door tijdens werd worden is was zijn heeft hebben twee voormalige leider leiders geven zich over overgeven").split(" "))
   };
-  const turkishWords = new Set(("ve bir bu şu ile olarak için olan ise da de hem sonra önce yılında tarihinde tarafından oldu edildi yapıldı başladı kabul ilan döneminde açıldı kuruldu imzalandı seçildi doğdu şehrinde ülkesinde sırasında sonucunda üzerine hakkında kadar göre arasında ilk kez son konserini verdi müzikali kitabı adlı filmi albümü şarkısı yayınlandı sahnelendi çıktı piyasaya gösterime girdi romanını eseri oyunu tarihte gerçekleşti başarıldı tamamlandı karşısında yüzünden nedeniyle birlikte iki eski liderleri teslim oldu").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/ı/g,"i").split(/\\s+/));
-  const counts = Object.fromEntries(Object.entries(languageMarkers).map(([lang, markers]) => [
-    lang, words.filter(word => markers.has(word)).length
-  ])) as Record<string, number>;
+  const turkishWords = new Set(("ve bir bu şu ile olarak için olan ise da de hem sonra önce yılında tarihinde tarafından oldu edildi yapıldı başladı kabul ilan döneminde açıldı kuruldu imzalandı seçildi doğdu şehrinde ülkesinde sırasında sonucunda üzerine hakkında kadar göre arasında ilk kez son konserini verdi müzikali kitabı adlı filmi albümü şarkısı yayınlandı sahnelendi çıktı piyasaya gösterime girdi romanını eseri oyunu tarihte gerçekleşti başarıldı tamamlandı karşısında yüzünden nedeniyle birlikte iki eski liderleri teslim oldu").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").split(/\s+/));
+  const counts = Object.fromEntries(Object.entries(languageMarkers).map(([lang, markers]) => [lang, words.filter(word => markers.has(word)).length])) as Record<string, number>;
   const turkishCount = words.filter(word => turkishWords.has(word)).length;
-  const hasTurkishMorphology = /\\b[a-z]{4,}(?:larini|lerini|lari|leri|sinda|sinde|sunu|sini|dan|den|tan|ten|dir|dır|dur|dür|tir|tır|tur|tür|mis|mış|mus|muş|di|dı|du|dü|ti|tı|tu|tü|yor|arak|erek|ince|irken|nin|nın|nun|nün)\\b/i.test(normalized);
-  const foreignScript = /[\\u0400-\\u052f\\u0370-\\u03ff\\u0600-\\u06ff\\u0900-\\u097f\\u3040-\\u30ff\\u3400-\\u9fff]/.test(narrative);
-  const strongestForeignCount = Math.max(...Object.values(counts));
+  const hasTurkishMorphology = /\b[a-z]{4,}(?:larini|lerini|lari|leri|sinda|sinde|sunu|sini|dan|den|tan|ten|dir|dır|dur|dür|tir|tır|tur|tür|mis|mış|mus|muş|di|dı|du|dü|ti|tı|tu|tü|yor|arak|erek|ince|irken|nin|nın|nun|nün)\b/i.test(normalized);
+  const foreignScript = /[\u0400-\u052f\u0370-\u03ff\u0600-\u06ff\u0900-\u097f\u3040-\u30ff\u3400-\u9fff]/.test(narrative);
   if (turkishCount > 0 || hasTurkishMorphology) return false;
   if (foreignScript) return true;
-  return strongestForeignCount >= 2;
+  return Math.max(...Object.values(counts)) >= 2;
 }
 
 async function fingerprint(value: string) {
