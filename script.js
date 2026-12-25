@@ -668,13 +668,13 @@ async function loadPublishedDate(dateValue){
     // tek bir anlatıda birleştiren eski takvim metni doğrulanmış kayıt olarak gösterilmez.
     const isRejectedCyprus1963FeedText=(value,year)=>{
       const normalized=String(value||"").normalize("NFKD")
-        .replace(/[\\u0300-\\u036f]/g,"")
+        .replace(/[\u0300-\u036f]/g,"")
         .replace(/[ıİ]/g,"i")
         .toLocaleLowerCase("tr-TR")
         .replace(/[^a-z0-9]+/g," ")
         .trim();
-      // Bu tek parça anlatı, 1963'teki farklı olayları ve 25 Aralık uçuşlarını
-      // birleştirerek yanlış tarihsel bağ kuruyor; Türkçe canlı akışa alınmaz.
+      // 1963 Kıbrıs kaydında EOKA saldırıları ile 25 Aralık uçuşlarını
+      // tek olay gibi birleştiren metin Türkçe canlı akıştan çıkarılır.
       return Number(year)===1963
         && normalized.includes("eoka")
         && normalized.includes("turklere karsi saldirilar")
