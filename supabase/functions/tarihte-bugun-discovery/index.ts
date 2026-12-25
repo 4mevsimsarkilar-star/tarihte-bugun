@@ -1841,65 +1841,36 @@ async function searchTimeAndDateOnThisDay() {
 
 const base = "https://api.wikimedia.org/feed/v1/wikipedia";
       const headers = { "accept": "application/json", "user-agent": "TarihteBugunArchive/1.0 (historical research)" };
-      const [eventsResponse, birthsResponse, deathsResponse, enEventsResponse, deEventsResponse] = await Promise.all([
+      const [eventsResponse, birthsResponse, deathsResponse] = await Promise.all([
         fetch(base + "/tr/onthisday/events/" + month + "/" + day, { headers, signal: AbortSignal.timeout(18000) }),
         fetch(base + "/tr/onthisday/births/" + month + "/" + day, { headers, signal: AbortSignal.timeout(18000) }),
         fetch(base + "/tr/onthisday/deaths/" + month + "/" + day, { headers, signal: AbortSignal.timeout(18000) }),
-        fetch(base + "/en/onthisday/events/" + month + "/" + day, { headers, signal: AbortSignal.timeout(18000) }),
-        fetch(base + "/de/onthisday/events/" + month + "/" + day, { headers, signal: AbortSignal.timeout(18000) }),
       ]);
       if (!eventsResponse.ok) throw new Error("Wikimedia TR events feed HTTP " + eventsResponse.status);
       if (!birthsResponse.ok) throw new Error("Wikimedia TR births feed HTTP " + birthsResponse.status);
       if (!deathsResponse.ok) throw new Error("Wikimedia TR deaths feed HTTP " + deathsResponse.status);
-      const [eventsFeedData, birthsFeedData, deathsFeedData, enEventsFeed, deEventsFeed] = await Promise.all([
+      const [eventsFeedData, birthsFeedData, deathsFeedData] = await Promise.all([
         eventsResponse.json(), birthsResponse.json(), deathsResponse.json(),
-        enEventsResponse.ok ? enEventsResponse.json() : Promise.resolve({events:[]}),
-        deEventsResponse.ok ? deEventsResponse.json() : Promise.resolve({events:[]}),
       ]);
       eventsFeed = eventsFeedData;
       birthsFeed = birthsFeedData;
       deathsFeed = deathsFeedData;
-      const languageFeeds = [
-        { lang:"tr", items:Array.isArray(eventsFeed.events) ? eventsFeed.events : [] },
-        { lang:"en", items:Array.isArray(enEventsFeed.events) ? enEventsFeed.events : [] },
-        { lang:"de", items:Array.isArray(deEventsFeed.events) ? deEventsFeed.events : [] },
-      ];
-      const mergedEvents: any[] = [];
-      const maxFeedLength = Math.max(0, ...languageFeeds.map(feed => feed.items.length));
-      for (let feedIndex = 0; feedIndex < maxFeedLength; feedIndex++) {
-        for (const feed of languageFeeds) {
-          if (feed.items[feedIndex]) mergedEvents.push({ ...feed.items[feedIndex], _wikiLang:feed.lang });
-        }
-      }
+      // Türkçe gazete yalnızca Türkçe tarih anlatısını aday kabul eder.
+      // İngilizce/Almanca akışları Türkçe metin gibi içeriğe karıştırılmaz.
+      allItems = (Array.isArray(eventsFeed.events) ? eventsFeed.events : [])
+        .map((event: any) => ({ ...event, _wikiLang: "tr" }));
       const uniqueEvents = new Map<string, any>();
-      for (const event of mergedEvents) {
+      for (const event of allItems) {
         const year = Number(event?.year);
         const title = String(event?.pages?.[0]?.title || event?.text || "").toLocaleLowerCase("en-US")
-          .replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g," ").trim();
+          .replace(/[^a-z0-9\\u00C0-\\u024F\\u1E00-\\u1EFF]+/g," ").trim();
         const wikidataId = Array.isArray(event?.pages)
           ? String(event.pages.find((page: any) => page?.wikibase_item)?.wikibase_item || "").trim()
           : "";
-        // The same historic event appears in multiple language feeds. Wikidata QIDs
-        // identify that same event across TR/EN/DE, so process it only once per year.
         const key = Number.isFinite(year)
           ? year + "|" + (wikidataId ? "qid:" + wikidataId : title)
           : (wikidataId ? "qid:" + wikidataId : title);
-        const previous = uniqueEvents.get(key);
-        if (!previous) {
-          uniqueEvents.set(key,event);
-        } else {
-          const pages = [
-            ...(Array.isArray(previous.pages) ? previous.pages : []),
-            ...(Array.isArray(event.pages) ? event.pages.map((page: any) => ({ ...page, _language: event._wikiLang })) : [])
-          ];
-          previous.pages = [...new Map(pages.filter((page: any) => page?.title)
-            .map((page: any) => [String(page.title).toLocaleLowerCase("en-US"), page])).values()];
-          const alternateTexts = [
-            ...(Array.isArray(previous._alternateTexts) ? previous._alternateTexts : []),
-            String(event?.text || "")
-          ].filter((value: string) => value && value !== String(previous.text || ""));
-          previous._alternateTexts = [...new Set(alternateTexts)];
-        }
+        if (!uniqueEvents.has(key)) uniqueEvents.set(key,event);
       }
       allItems = [...uniqueEvents.values()];
       const candidateTitle = (item: any) => String(item?.pages?.[0]?.title || String(item?.text || "").split(/[.!?]/)[0] || "")
