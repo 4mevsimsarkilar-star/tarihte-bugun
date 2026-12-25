@@ -1918,30 +1918,44 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
       let translationCharactersUsed = 0;
       let translatedCandidates = 0;
       let translationFailures = 0;
+      // MyMemory ücretsiz anonim kullanım sınırı 5.000 karakter/gün olduğundan bir taramada 4.800 karakteri aşma.
       const maxTranslationCharacters = 4800;
       const translateHistoricalText = async (value: string, language: string) => {
         if (!language || language === "unsupported") return "";
-        let chunk = String(value || "").replace(/\s+/g, " ").trim();
-        while (chunk && new TextEncoder().encode(chunk).length > 470) chunk = chunk.slice(0, -1);
-        const lastSpace = chunk.lastIndexOf(" ");
-        if (lastSpace > 250) chunk = chunk.slice(0, lastSpace);
-        if (!chunk || translationCharactersUsed + chunk.length > maxTranslationCharacters) return "";
-        translationCharactersUsed += chunk.length;
+        let remaining = String(value || "").replace(/\s+/g, " ").trim();
+        const chunks: string[] = [];
+        while (remaining && chunks.length < 3) {
+          let chunk = remaining;
+          while (chunk && new TextEncoder().encode(chunk).length > 470) chunk = chunk.slice(0, -1);
+          const lastSpace = chunk.lastIndexOf(" ");
+          if (lastSpace > 250) chunk = chunk.slice(0, lastSpace);
+          if (!chunk) break;
+          chunks.push(chunk);
+          remaining = remaining.slice(chunk.length).trim();
+        }
+        const charactersToUse = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+        if (!chunks.length || translationCharactersUsed + charactersToUse > maxTranslationCharacters) return "";
+        translationCharactersUsed += charactersToUse;
         try {
-          const endpoint = "https://api.mymemory.translated.net/get?q=" +
-            encodeURIComponent(chunk) + "&langpair=" + encodeURIComponent(language + "|tr") + "&mt=1";
-          const response = await fetch(endpoint, {
-            headers: { accept: "application/json", "user-agent": "TarihteBugunArchive/1.0 (Turkish historical translation)" },
-            signal: AbortSignal.timeout(9000),
-          });
-          if (!response.ok) return "";
-          const payload = await response.json();
-          if (Number(payload?.responseStatus) !== 200) return "";
-          const translated = String(payload?.responseData?.translatedText || "")
-            .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
-            .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-            .replace(/\s+/g, " ").trim();
-          if (translated.length < 5 || translated.toLocaleLowerCase("tr-TR") === chunk.toLocaleLowerCase("tr-TR")) return "";
+          const translatedChunks: string[] = [];
+          for (const chunk of chunks) {
+            const endpoint = "https://api.mymemory.translated.net/get?q=" +
+              encodeURIComponent(chunk) + "&langpair=" + encodeURIComponent(language + "|tr") + "&mt=1";
+            const response = await fetch(endpoint, {
+              headers: { accept: "application/json", "user-agent": "TarihteBugunArchive/1.0 (Turkish historical translation)" },
+              signal: AbortSignal.timeout(9000),
+            });
+            if (!response.ok) return "";
+            const payload = await response.json();
+            if (Number(payload?.responseStatus) !== 200) return "";
+            const translatedChunk = String(payload?.responseData?.translatedText || "")
+              .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+              .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+              .replace(/\s+/g, " ").trim();
+            if (translatedChunk.length < 5 || translatedChunk.toLocaleLowerCase("tr-TR") === chunk.toLocaleLowerCase("tr-TR")) return "";
+            translatedChunks.push(translatedChunk);
+          }
+          const translated = translatedChunks.join(" ") + (remaining ? "…" : "");
           if (detectCandidateLanguage(translated)) return "";
           return translated;
         } catch (_) {
