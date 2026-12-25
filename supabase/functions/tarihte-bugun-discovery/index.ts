@@ -1863,7 +1863,7 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
       for (const event of allItems) {
         const year = Number(event?.year);
         const title = String(event?.pages?.[0]?.title || event?.text || "").toLocaleLowerCase("en-US")
-          .replace(/[^a-z0-9\\u00C0-\\u024F\\u1E00-\\u1EFF]+/g," ").trim();
+          .replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g," ").trim();
         const wikidataId = Array.isArray(event?.pages)
           ? String(event.pages.find((page: any) => page?.wikibase_item)?.wikibase_item || "").trim()
           : "";
