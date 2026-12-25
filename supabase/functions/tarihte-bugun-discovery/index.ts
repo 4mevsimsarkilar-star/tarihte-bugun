@@ -58,6 +58,61 @@ function isTurkishHistoryText(text: string) {
   return false;
 }
 
+function isLikelyNonTurkishHistoricalText(text: string) {
+  // Keep Turkish prose with foreign names/titles, but do not publish a foreign-language historical narrative in the Turkish paper.
+  const narrative = String(text || "").split(/\n{2,}/)[0].trim();
+  if (!narrative) return false;
+  const normalized = narrative.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ı/g, "i")
+    .toLocaleLowerCase("en-US");
+  const words = normalized.split(/[^a-z0-9]+/).filter(Boolean);
+  if (words.length < 4) return false;
+
+  const englishWords = new Set([
+    "the","and","of","from","with","during","under","after","before",
+    "first","last","was","were","is","are","by","on","in","at","for",
+    "to","as","when","who","which","that","its","his","her","their",
+    "has","had","have","be","been","being","into","over","against",
+    "between","until","while","following","becomes","became","born",
+    "died","captured","captures","launched","launches","opened","opens",
+    "closed","closes","announced","announces","signed","signs","king",
+    "queen","president","army","forces","city","town","united","states",
+    "world","american","british","french","german","russian","ottoman",
+    "soviet","japanese","chinese","italian","spanish","english","emperor",
+    "empress","election","coronation","formed","founded","established"
+  ]);
+  const germanWords = new Set([
+    "der","die","das","den","dem","des","ein","eine","einer","eines",
+    "und","oder","von","vom","zum","zur","mit","nach","uber","unter",
+    "durch","gegen","wird","wurde","werden","ist","war","sind","hat",
+    "haben","bei","als","auf","im","am","an","aus","fur","seine",
+    "seiner","ihre","ihrer","ihren","einem","einen","nicht","auch",
+    "noch","erstmals","papst","kaiser","konig","koenig","stadt","krieg",
+    "schlacht","geboren","gestorben","gekront","gewahlt","eroffnet",
+    "veroffentlicht","beginnt","endet"
+  ]);
+  const turkishWords = new Set([
+    "ve","bir","bu","su","ile","olarak","icin","olan","ise","da","de",
+    "hem","sonra","once","yilinda","tarihinde","tarafindan","oldu",
+    "edildi","yapildi","basladi","kabul","ilan","doneminde","acildi",
+    "kuruldu","imzalandi","secildi","dogdu","sehri","sehrinde","ulkesinde",
+    "sirasinda","sonucunda","uzerine","hakkinda","kadar","gore","arasinda",
+    "ilk","kez","son","konserini","verdi","muzikali","kitabi","adli",
+    "filmi","albumu","albumleri","sarkisi","yayinlandi","sahnelendi",
+    "cikti","piyasaya","gosterime","girdi","romanini","eseri","oyunu",
+    "tarihte","gerceklesti","basarildi","tamamlandi","karsisinda",
+    "yuzunden","nedeniyle","birlikte"
+  ]);
+  const englishCount = words.filter(word => englishWords.has(word)).length;
+  const germanCount = words.filter(word => germanWords.has(word)).length;
+  const turkishCount = words.filter(word => turkishWords.has(word)).length;
+  const hasTurkishCharacters = /[çğıöşüÇĞİÖŞÜ]/.test(narrative);
+  const hasTurkishMorphology = /\b[a-z]{4,}(?:larini|lerini|lari|leri|sinda|sinde|sunu|sini|dan|den|tan|ten|dir|dır|dur|dür|tir|tır|tur|tür|mis|mış|mus|muş|di|dı|du|dü|ti|tı|tu|tü|yor|arak|erek|ince|irken|nin|nın|nun|nün)\b/i.test(normalized);
+  if (hasTurkishCharacters || turkishCount > 0 || hasTurkishMorphology) return false;
+  return englishCount >= 2 || germanCount >= 2;
+}
+
 async function fingerprint(value: string) {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -1949,10 +2004,15 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
       await Promise.all(providerSearchWorkers);
 
       let eventsAwaitingSources = 0;
+      let nonTurkishCandidatesSkipped = 0;
       for (const [itemIndex, item] of items.entries()) {
         const text = String(item.text || "").trim();
         const eventYear = Number(item.year);
         if (!text || !Number.isFinite(eventYear)) continue;
+        if (isLikelyNonTurkishHistoricalText(text)) {
+          nonTurkishCandidatesSkipped++;
+          continue;
+        }
 
         const key = await fingerprint(runDate + "|events|" + eventYear + "|" + text);
         const { data: removed, error: removalLookupError } = await db.from("content_removals")
@@ -2342,6 +2402,7 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
         publication: "source_quality_ranked",
         published_events: publicationEventIds.length,
         events_awaiting_sources: eventsAwaitingSources,
+        non_turkish_candidates_skipped: nonTurkishCandidatesSkipped,
         source_pool_provider_count: (sourceProviderRows || []).length,
         provider_pool_queries: officialIndexStats.provider_pool.queries,
         provider_pool_results: officialIndexStats.provider_pool.records,
