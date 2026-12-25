@@ -58,18 +58,16 @@ function isTurkishHistoryText(text: string) {
   return false;
 }
 
-function isLikelyNonTurkishHistoricalText(text: string) {
-  // Türkçe gazete kuyruğuna yabancı dildeki anlatımı sokma; özel isimler tek başına dili belirlemez.
-  const narrative = String(text || "").split(/\n{2,}/)[0].trim();
-  if (!narrative) return false;
-  const normalized = narrative.normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ı/g, "i")
-    .toLocaleLowerCase("en-US");
+function detectCandidateLanguage(text: string): string | null {
+  // Tarih/yıl öneki dili belirlemez; yabancı başlığın Türkçe yıl ifadesiyle maskelenmesini önle.
+  const narrative = String(text || "").split(/\n{2,}/)[0].trim()
+    .replace(/^\s*\d{1,4}\s+(?:yılında|yilinda|tarihinde)\s*[:\-–—]?\s*/iu, "");
+  if (!narrative) return null;
+  const normalized = narrative.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").toLocaleLowerCase("en-US");
   const words = normalized.split(/[^a-z0-9]+/).filter(Boolean);
-  if (words.length < 4) return false;
+  if (words.length < 4) return null;
   const languageMarkers: Record<string, Set<string>> = {
-    en: new Set(("the and of from with during under after before first last was were is are by on in at for to as when who which that its his her their has had have be been being into over against between until while following becomes became born died captured launched opened closed announced signed king queen president army forces city town united states world american british french german russian soviet japanese chinese italian spanish emperor empress election coronation formed founded established surrender surrendered").split(" ")),
+    en: new Set(("the and of from with during under after before first last was were is are by on in at for to as when who which that its his her their has had have be been being into over against between until while following becomes became born died captured launched opened announced signed king queen president army forces city town united states world american british french german russian soviet japanese chinese italian spanish emperor empress election coronation formed founded established surrender surrendered").split(" ")),
     de: new Set(("der die das den dem des ein eine einer eines und oder von vom zum zur mit nach uber unter durch gegen wird wurde werden ist war sind hat haben bei als auf im am an aus fur seine seiner ihre ihrer ihren einem einen nicht auch noch erstmals papst kaiser konig koenig stadt krieg schlacht geboren gestorben gekront gewahlt eroffnet veroffentlicht beginnt endet zwei ehemalige ehemaliger ehemaligen fuhrer roten ergeben ergibt sich").split(" ")),
     fr: new Set(("le la les un une des du de et ou est sont avec pour dans sur par apres avant pendant qui que ses son sa leur leurs deux anciens ancien ancienne dirigeant dirigeants se rendent rend capitule capitulent devient").split(" ")),
     es: new Set(("el la los las un una unos unas de del y o en con por para durante despues antes fue fueron es son esta estan sus su que quien quienes dos antiguos antiguo antigua lider lideres se rinden rinde entrega entregan").split(" ")),
@@ -78,13 +76,35 @@ function isLikelyNonTurkishHistoricalText(text: string) {
     nl: new Set(("de het een en van voor met naar door tijdens werd worden is was zijn heeft hebben twee voormalige leider leiders geven zich over overgeven").split(" "))
   };
   const turkishWords = new Set(("ve bir bu şu ile olarak için olan ise hem sonra önce yılında tarihinde tarafından oldu edildi yapıldı başladı kabul ilan döneminde açıldı kuruldu imzalandı seçildi doğdu şehrinde ülkesinde sırasında sonucunda üzerine hakkında kadar göre arasında ilk kez son konserini verdi müzikali kitabı adlı filmi albümü şarkısı yayınlandı sahnelendi çıktı piyasaya gösterime girdi romanını eseri oyunu tarihte gerçekleşti başarıldı tamamlandı karşısında yüzünden nedeniyle birlikte iki eski liderleri teslim oldu").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").split(/\s+/));
-  const counts = Object.fromEntries(Object.entries(languageMarkers).map(([lang, markers]) => [lang, words.filter(word => markers.has(word)).length])) as Record<string, number>;
   const turkishCount = words.filter(word => turkishWords.has(word)).length;
-  const hasTurkishMorphology = /\b[a-z]{4,}(?:larini|lerini|lari|leri|sinda|sinde|sunu|sini|dan|den|tan|ten|dir|dır|dur|dür|tir|tır|tur|tür|mis|mış|mus|muş|di|dı|du|dü|ti|tı|tu|tü|yor|arak|erek|ince|irken|nin|nın|nun|nün)\b/i.test(normalized);
-  const foreignScript = /[\u0400-\u052f\u0370-\u03ff\u0600-\u06ff\u0900-\u097f\u3040-\u30ff\u3400-\u9fff]/.test(narrative);
-  if (turkishCount > 0 || hasTurkishMorphology) return false;
-  if (foreignScript) return true;
-  return Math.max(...Object.values(counts)) >= 2;
+  // Yalnızca Türkçeye özgü uzun ekleri kullan. Almanca "-ten" eki Türkçe "-den/-ten" sanılmamalı.
+  const hasTurkishMorphology = /\b[a-z]{4,}(?:larini|lerini|lari|leri|sinda|sinde|sunu|sini|yor|arak|erek|ince|irken)\b/i.test(normalized);
+  if (turkishCount > 0 || hasTurkishMorphology) return null;
+  if (/[\u0400-\u052f]/.test(narrative)) return "ru";
+  if (/[\u0370-\u03ff]/.test(narrative)) return "el";
+  if (/[\u0600-\u06ff]/.test(narrative)) return "ar";
+  if (/[\u0900-\u097f]/.test(narrative)) return "hi";
+  if (/[\u3040-\u30ff]/.test(narrative)) return "ja";
+  if (/[\u4e00-\u9fff]/.test(narrative)) return "zh";
+  if (/[\u0590-\u05ff]/.test(narrative)) return "unsupported";
+  const ranked = Object.entries(languageMarkers).map(([lang, markers]) => ({
+    lang, count: words.filter(word => markers.has(word)).length
+  })).sort((a,b)=>b.count-a.count);
+  return ranked[0] && ranked[0].count >= 2 ? ranked[0].lang : null;
+}
+
+function isLikelyNonTurkishHistoricalText(text: string) {
+  return detectCandidateLanguage(text) !== null;
+}
+
+function sourceHasEventYearEvidence(src: any, eventYear: number) {
+  const year = String(eventYear);
+  const syntheticLabels = /^(?:ilgili tarihi olay|olay kesif metni|olay yili|olay tarihi|arama konusu|arama ifadesi|eslesen(?: .*)?|matched terms|event year|related event|discovery text)\s*:/;
+  const informativeNotes = String(src?.notes || "").split(/\r?\n/).filter(line =>
+    !syntheticLabels.test(line.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").trim().toLocaleLowerCase("en-US"))
+  );
+  const evidence = [String(src?.title || src?.source_title || ""), String(src?.description || src?.snippet || ""), ...informativeNotes].join(" ");
+  return new RegExp("(^|\\D)" + year + "($|\\D)").test(evidence);
 }
 
 async function fingerprint(value: string) {
@@ -509,7 +529,7 @@ Deno.serve(async (req: Request) => {
       if (/islamansiklopedisi\.org\.tr|tdv isl[aâ]m ansiklopedisi/.test(text)) return { type: "reference", status: "observed" };
       if (/nature\.com|science\.org|sciencemag\.org|jstor\.org|springer\.com|tandfonline\.com|wiley\.com|cambridge\.org|oxfordacademic\.com|academic\.oup\.com|sagepub\.com|frontiersin\.org|pnas\.org|ncbi\.nlm\.nih\.gov|pubmed\.ncbi\.nlm\.nih\.gov|britannica\.com|worldhistory\.org|dergipark\.org\.tr|timeanddate\.com/.test(text)) return { type: "library", status: "observed" };
       if (/wikipedia|wikimedia/.test(text)) return { type: "reference", status: "observed" };
-      if (/europa\.eu|eeas|dvidshub|\.mil(?:\.|$)|\.gov(?:\.|$)|\.gov\.tr$|\.int$|un\.org|treaties\.un\.org|tbmm|tubitak|tusas|devlet arsiv|bakanlik|resmî|resmi/.test(text)) return { type: "official", status: "observed" };
+      if (/europa\.eu|eeas|dvidshub|\.mil(?:\.|$)|\.gov(?:\.|$)|\.gov\.tr$|\.int$|ilo\.org|vsrf\.ru|iacis\.ru|un\.org|treaties\.un\.org|tbmm|tubitak|tusas|devlet arsiv|bakanlik|resmî|resmi/.test(text)) return { type: "official", status: "observed" };
       if (/(^|\.)(msn|yahoo|aol)\.(com|net)$/.test(domain)) return { type: "unknown", status: "candidate" };
       if (/archive|arsiv|library|kutuphane|kütüphane|loc\.gov|europeana|ndl\.go\.jp|archives\.gov|si\.edu|airandspace/.test(text)) return { type: "archive", status: "observed" };
       if (/aa\.com\.tr|reuters|apnews|bbc\.|dawn\.com|guardian|nytimes|hurriyet|milliyet|sabah\.com|trthaber|france24|\.dw\.com|aljazeera|washingtonpost|thehindu|abc\.net\.au|cnn\.com|cbsnews\.com|nbcnews\.com|npr\.org|pbs\.org|usatoday\.com|latimes\.com|politico\.com|axios\.com|bloomberg\.com|ft\.com|economist\.com|afp\.com|euronews\.com|sky\.com|cbc\.ca|rte\.ie|japantimes\.co\.jp|nhk\.or\.jp|yonhapnews\.co\.kr|xinhuanet\.com|voanews\.com|rferl\.org|thetimes\.com|telegraph\.co\.uk|independent\.co\.uk|lemonde\.fr|elpais\.com|spiegel\.de|zeit\.de|faz\.net|tagesschau\.de|welt\.de|br\.de|agerpres\.ro|business-review\.eu|balkaninsight\.com|businessinsider\.(com|de)|domradio\.de|haufe\.de|jezebel\.com|politicspa\.com|romania-insider\.com|theafricareport\.com|abc27\.com|history\.com|historyextra\.com|smithsonianmag\.com|nationalgeographic\.com|archaeology\.org|arkeolojikhaber\.com|arkeofili\.com|turkisharchaeonews\.net|aydinlik\.com\.tr|ulusal\.com\.tr|kenthaber27\.com|sfgate\.com|timesunion\.com|indiatimes\.com|shoredailynews\.com|artdaily\.com|medievalists\.net|badische-zeitung\.de|berliner-zeitung\.de|blick\.ch|chicagotribune\.com|csmonitor\.com|digitaljournal\.com|discovermagazine\.com|earth\.com|goerie\.com|ibtimes\.com|idahostatesman\.com|iflscience\.com|katholisch\.de|kcrw\.com|laist\.com|nationalreview\.com|newsday\.com|newswise\.com|northcountrypublicradio\.org|punchng\.com|qctimes\.com|rbb-online\.de|riverbender\.com|sandiegouniontribune\.com|stripes\.com|sueddeutsche\.de|tagblatt\.ch|theatlantic\.com|theroot\.com|time\.com|timesfreepress\.com|triblive\.com|vietnamplus\.vn|vnanet\.vn|washingtontimes\.com|tt\.com|haberturk\.com|sozcu\.com\.tr|cumhuriyet\.com\.tr|t24\.com\.tr|bianet\.org|diken\.com\.tr|birgun\.net|yenisafak\.com|news-medical\.net|katv\.com|knoxnews\.com/.test(text)) return { type: "news", status: "observed" };
@@ -829,6 +849,7 @@ Deno.serve(async (req: Request) => {
               "Yayıncı/kurum türü alan adı ve kurum adına göre sınıflandırılır; bu sınıflandırma tek başına haber içeriğini doğrulamaz.",
               "Arama konusu: " + text + " (" + eventYear + ").",
               "Arama sonucu bağlamında eşleşen terimler: " + titleMatches.join(", ") + ".",
+              "Arama sonucu özeti: " + contextText,
               "Genel arama/katalog ana sayfası değil, doğrudan sonuç sayfası bağlantısıdır."
             ].join("\n")
           });
@@ -986,8 +1007,7 @@ Deno.serve(async (req: Request) => {
           const publishedNearEventYear = Number.isFinite(publishedYear) && Math.abs(publishedYear - eventYear) <= 1;
           const enoughDistinctiveTerms = matched.length >= 2 ||
             (matched.length === 1 && titleMatched.length === 1 && matched[0].length >= 10);
-          const dateOrStrongTitleEvidence = eventYearMentioned || publishedNearEventYear ||
-            titleMatched.length >= 2 || matched.length >= 3;
+          const dateOrStrongTitleEvidence = eventYearMentioned || publishedNearEventYear;
           if (!enoughDistinctiveTerms || !dateOrStrongTitleEvidence) continue;
 
           const host = canonicalHost(new URL(target).hostname);
@@ -1007,6 +1027,7 @@ Deno.serve(async (req: Request) => {
               "Eşleşen ayırt edici terimler: " + matched.join(", ") + ".",
               pubDate ? "Yayın tarihi: " + pubDate + "." : "",
               isAggregator ? "[CONTEXT_ONLY] Haber toplayıcı/aktarıcı alan adı; bağımsız doğrulama kaynağı sayılmaz." : "",
+              description ? "Yayıncı özeti: " + description : "",
               "Yayıncı türü ayrıca değerlendirilir; başlık eşleşmesi tek başına içeriğin kesin doğrulandığı anlamına gelmez."
             ].filter(Boolean).join("\n")
           });
@@ -1079,15 +1100,17 @@ Deno.serve(async (req: Request) => {
         // TRT Haber önce taranır. Tarihî anma haberlerinde olay yılı her zaman
         // yazılmadığından, yıl yokluğu tek başına eşleşmeyi elemez.
         const strongTitleMatch = titleMatched.some(t => t.length >= 7);
-        const relevant = matched.length >= 3 ||
-          (matched.length >= 2 && (yearMentioned || strongTitleMatch)) ||
-          (matched.length === 1 && titleMatched.length === 1 && matched[0].length >= 9 && yearMentioned);
+        const relevant = yearMentioned && (
+          matched.length >= 2 ||
+          (matched.length === 1 && titleMatched.length === 1 && matched[0].length >= 9)
+        );
         if (!relevant) continue;
         results.push({institution:"TRT Haber",title:item.title.slice(0,240),url:item.url,notes:[
           "TRT Haber'in kendi RSS akışı yalnızca yeni makaleleri keşfetmek için kullanıldı.",
           "Kaynak bağlantısı RSS adresi değil, TRT Haber'deki doğrudan makale sayfasıdır.",
           "İlgili tarihî olay: "+text+" ("+eventYear+").",
           "Eşleşen ayırt edici terimler: "+matched.join(", ")+".",
+          "Yayıncı özeti: "+item.description,
           "Başlık eşleşmesi tek başına tarihî olayın doğrulandığı anlamına gelmez."
         ].join("\n")});
       }
@@ -1735,7 +1758,7 @@ async function searchTdvEncyclopedia(text: string, eventYear: number) {
               institution: "BBC HistoryExtra — On This Day",
               title: day + " " + displayMonth + ": On this day in history | HistoryExtra",
               url: pageUrl,
-              notes: "BBC HistoryExtra'nın ilgili takvim gününe özel tarih makalesi. Olay yılı ve başlığı sayfadaki tarihli bölüm başlığından, olay açıklaması hemen altındaki metinden alındı."
+              notes: "BBC HistoryExtra'nın ilgili takvim gününe özel tarih makalesi. Kaynak sayfa içeriği: " + eventYear + " — " + title + ". " + sectionText
             }]
           });
         }
@@ -1800,7 +1823,7 @@ async function searchTimeAndDateOnThisDay() {
               institution: "Time and Date — On This Day",
               title: "On This Day in History — " + day + " " + monthName[0].toUpperCase() + monthName.slice(1),
               url: pageUrl,
-              notes: "Time and Date'ın ilgili takvim gününe ait tarih arşivi. Olay yılı, başlık ve açıklama aynı sayfanın 'What Happened on' bölümünden alındı."
+              notes: "Time and Date'ın ilgili takvim gününe ait tarih arşivi. Kaynak sayfa içeriği: " + eventYear + " — " + title + ". " + description
             }]
           });
         }
@@ -1889,16 +1912,80 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
       const timeAndDateTodayItems = await searchTimeAndDateOnThisDay();
       mergeExternalCandidates(timeAndDateTodayItems);
       }
-      // Kuyrukta daha önce kaydedilmiş adaylar da dil denetiminden geçer.
-      // Böylece eski/yarım kalmış keşif çalışmaları İngilizce metni yeniden işleyemez.
-      allItems = allItems.filter((item: any) => {
-        const candidateText = String(item?.text || "").trim();
-        const pageTitle = Array.isArray(item?.pages)
-          ? item.pages.map((page: any) => String(page?.title || "").replaceAll("_", " ")).join(" ")
-          : "";
-        return !isLikelyNonTurkishHistoricalText(candidateText) &&
-          !isLikelyNonTurkishHistoricalText(pageTitle + " " + candidateText);
+      // Türkçe dışındaki tarih anlatıları MyMemory üzerinden Türkçeye çevrilir.
+      // Çeviri başarısızsa yabancı dilde ham metin yayıma/inceleme kuyruğuna bırakılmaz.
+      let nonTurkishCandidatesSkipped = 0;
+      let translationCharactersUsed = 0;
+      let translatedCandidates = 0;
+      let translationFailures = 0;
+      const maxTranslationCharacters = 4800;
+      const translateHistoricalText = async (value: string, language: string) => {
+        if (!language || language === "unsupported") return "";
+        let chunk = String(value || "").replace(/\s+/g, " ").trim();
+        while (chunk && new TextEncoder().encode(chunk).length > 470) chunk = chunk.slice(0, -1);
+        const lastSpace = chunk.lastIndexOf(" ");
+        if (lastSpace > 250) chunk = chunk.slice(0, lastSpace);
+        if (!chunk || translationCharactersUsed + chunk.length > maxTranslationCharacters) return "";
+        translationCharactersUsed += chunk.length;
+        try {
+          const endpoint = "https://api.mymemory.translated.net/get?q=" +
+            encodeURIComponent(chunk) + "&langpair=" + encodeURIComponent(language + "|tr") + "&mt=1";
+          const response = await fetch(endpoint, {
+            headers: { accept: "application/json", "user-agent": "TarihteBugunArchive/1.0 (Turkish historical translation)" },
+            signal: AbortSignal.timeout(9000),
+          });
+          if (!response.ok) return "";
+          const payload = await response.json();
+          if (Number(payload?.responseStatus) !== 200) return "";
+          const translated = String(payload?.responseData?.translatedText || "")
+            .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+            .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+            .replace(/\s+/g, " ").trim();
+          if (translated.length < 5 || translated.toLocaleLowerCase("tr-TR") === chunk.toLocaleLowerCase("tr-TR")) return "";
+          if (detectCandidateLanguage(translated)) return "";
+          return translated;
+        } catch (_) {
+          return "";
+        }
+      };
+
+      const preparedItems: any[] = new Array(allItems.length);
+      let translationCursor = 0;
+      const translationWorkers = Array.from({ length: 4 }, async () => {
+        while (translationCursor < allItems.length) {
+          const itemIndex = translationCursor++;
+          const item = allItems[itemIndex];
+          const candidateText = String(item?.text || "").trim();
+          const pageTitle = Array.isArray(item?.pages)
+            ? item.pages.map((page: any) => String(page?.title || "").replaceAll("_", " ")).join(" ")
+            : "";
+          const language = detectCandidateLanguage(candidateText) || detectCandidateLanguage(pageTitle + " " + candidateText);
+          if (!language) {
+            if (isLikelyNonTurkishHistoricalText(candidateText) || isLikelyNonTurkishHistoricalText(pageTitle + " " + candidateText)) {
+              nonTurkishCandidatesSkipped++;
+              continue;
+            }
+            preparedItems[itemIndex] = item;
+            continue;
+          }
+          const originalText = candidateText;
+          const translatedText = await translateHistoricalText(originalText, language);
+          if (!translatedText) {
+            translationFailures++;
+            nonTurkishCandidatesSkipped++;
+            continue;
+          }
+          const previousAlternates = Array.isArray(item._alternateTexts) ? item._alternateTexts : [];
+          item._alternateTexts = [...new Set([...previousAlternates, originalText, pageTitle].filter(Boolean))];
+          item._originalText = originalText;
+          item._sourceLanguage = language;
+          item.text = translatedText;
+          translatedCandidates++;
+          preparedItems[itemIndex] = item;
+        }
       });
+      await Promise.all(translationWorkers);
+      allItems = preparedItems.filter(Boolean);
       const { error: candidateSnapshotError } = await db.from("automation_runs")
         .update({ candidate_items: allItems }).eq("id", run.id);
       if (candidateSnapshotError) throw candidateSnapshotError;
@@ -1959,7 +2046,6 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
       await Promise.all(providerSearchWorkers);
 
       let eventsAwaitingSources = 0;
-      let nonTurkishCandidatesSkipped = 0;
       for (const [itemIndex, item] of items.entries()) {
         const text = String(item.text || "").trim();
         const eventYear = Number(item.year);
@@ -1969,14 +2055,15 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
           continue;
         }
 
-        const key = await fingerprint(runDate + "|events|" + eventYear + "|" + text);
+        const identityText = String(item._originalText || text);
+        const key = await fingerprint(runDate + "|events|" + eventYear + "|" + identityText);
         const { data: removed, error: removalLookupError } = await db.from("content_removals")
           .select("id").eq("discovery_key", key).maybeSingle();
         if (removalLookupError) throw removalLookupError;
         if (removed) continue;
 
         const { data: existing } = await db.from("historical_events")
-          .select("id,is_published,quality_score,source_count,independent_source_count")
+          .select("id,is_published,verification_status,headline,body,quality_score,source_count,independent_source_count")
           .eq("discovery_key", key).maybeSingle();
 
         const scopeText = text.toLocaleLowerCase("tr-TR");
@@ -2003,13 +2090,14 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
           if (typeof src.url === "string" && src.url.startsWith("https://")) uniqueSourceMap.set(src.url, src);
         }
         const uniqueSourceRecords = [...uniqueSourceMap.values()];
+        const sourceEvidenceRecords = uniqueSourceRecords.filter((src) => sourceHasEventYearEvidence(src, eventYear));
         const sourceIds: number[] = [];
-        for (const src of uniqueSourceRecords) {
+        for (const src of sourceEvidenceRecords) {
           sourceIds.push(await getSource(src.institution, src.title, src.url, src.notes, src.archiveIdentifier || null));
         }
 
         const qualityByDomain = new Map<string, number>();
-        for (const src of uniqueSourceRecords) {
+        for (const src of sourceEvidenceRecords) {
           const score = sourceQuality(src);
           if (score < 45) continue;
           try {
@@ -2023,13 +2111,12 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
           ? Math.min(100, bestSourceQuality + Math.min(3, Math.max(0, independentSourceCount - 1)) * 14 +
               (independentSourceCount >= 3 ? 6 : 0))
           : 0;
-        const qualityScore = Math.max(Number(existing?.quality_score || 0), computedQualityScore);
-        const sourceCount = Math.max(Number(existing?.source_count || 0), uniqueSourceRecords.length);
-        const independentCount = Math.max(Number(existing?.independent_source_count || 0), independentSourceCount);
-        const alreadyPublished = Boolean(existing?.is_published);
-        // Tek güvenilir ve doğrudan kaynak yayıma aday olmak için yeterlidir.
-        // İki kaynak zorunlu değildir; çoklu bağımsız kaynaklar kalite puanını yükseltir.
-        const publishable = alreadyPublished || uniqueSourceRecords.some(isDirectPublisherSource);
+        const qualityScore = computedQualityScore;
+        const sourceCount = sourceEvidenceRecords.length;
+        const independentCount = independentSourceCount;
+        const alreadyVerified = existing?.verification_status === "verified";
+        const publishable = alreadyVerified || sourceEvidenceRecords.some((src) =>
+          sourceQuality(src) >= 45 && isDirectPublisherSource(src));
 
         let eventId = existing?.id ?? null;
         if (!eventId) {
@@ -2038,10 +2125,7 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
               event_date: runDate,
               country_scope: countryScope,
               headline: text.length > 180 ? text.slice(0, 177) + "…" : text,
-              body: eventYear + " yılında: " + text + "\n\n" +
-                (publishable
-                  ? "Bu tarihî kayıt otomatik keşif ve kaynak araştırmasında bulundu. Aşağıdaki doğrudan kaynak bağlantıları editör incelemesi için eklenmiştir."
-                  : "Bu kayıt otomatik tarih keşfinde aday olarak bulundu. İlgili ve güvenilir bir kaynak bağlantısı henüz bulunamadığı için editör incelemesinde beklemektedir."),
+              body: eventYear + " yılında: " + text,
               category: "Tarihî olay",
               verification_status: "pending",
               issue_id: issueId,
@@ -2061,6 +2145,12 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
             independent_source_count: independentCount,
             quality_score: qualityScore,
           };
+          const oldBody = String(existing?.body || "");
+          const generatedBody = /Bu kayıt otomatik tarih keşfinde aday olarak bulundu|Bu tarih[iî] kay[iı]t otomatik keşif ve kaynak araştırmasında bulundu/i.test(oldBody);
+          if (generatedBody) {
+            evidenceUpdate.headline = text.length > 180 ? text.slice(0, 177) + "…" : text;
+            evidenceUpdate.body = eventYear + " yılında: " + text;
+          }
           const { error: evidenceError } = await db.from("historical_events")
             .update(evidenceUpdate).eq("id", eventId);
           if (evidenceError) throw evidenceError;
@@ -2075,13 +2165,24 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
         const { data: linkedRows, error: linkedRowsError } = await db.from("event_sources")
           .select("source_id").eq("event_id", eventId);
         if (linkedRowsError) throw linkedRowsError;
-        const linkedSourceIds = [...new Set((linkedRows || []).map((row: any) => Number(row.source_id)))];
+        let linkedSourceIds = [...new Set((linkedRows || []).map((row: any) => Number(row.source_id)))];
         let linkedEvidenceSources: any[] = [];
         if (linkedSourceIds.length) {
           const { data: linkedSources, error: linkedSourcesError } = await db.from("sources")
             .select("id,institution,source_title,source_url,notes").in("id", linkedSourceIds);
           if (linkedSourcesError) throw linkedSourcesError;
-          linkedEvidenceSources = linkedSources || [];
+          const allLinkedSources = linkedSources || [];
+          linkedEvidenceSources = alreadyVerified ? allLinkedSources : allLinkedSources.filter((src: any) =>
+            sourceHasEventYearEvidence({ title: src.source_title, notes: src.notes }, eventYear));
+          const unsupportedSourceIds = allLinkedSources.filter((src: any) =>
+            !alreadyVerified && !sourceHasEventYearEvidence({ title: src.source_title, notes: src.notes }, eventYear))
+            .map((src: any) => Number(src.id));
+          if (unsupportedSourceIds.length) {
+            const { error: unlinkError } = await db.from("event_sources")
+              .delete().eq("event_id", eventId).in("source_id", unsupportedSourceIds);
+            if (unlinkError) throw unlinkError;
+          }
+          linkedSourceIds = linkedEvidenceSources.map((src: any) => Number(src.id));
         }
         const allQualityByDomain = new Map<string, number>();
         for (const src of linkedEvidenceSources) {
@@ -2099,8 +2200,10 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
               (allIndependentCount >= 3 ? 6 : 0))
           : 0;
         const finalQualityScore = allComputedQuality;
-        const hasDirectLinkedSource = linkedEvidenceSources.some(isDirectPublisherSource);
-        const finalPublishable = alreadyPublished || hasDirectLinkedSource;
+        const hasDirectLinkedSource = linkedEvidenceSources.some((src: any) =>
+          sourceQuality({ url: src.source_url, institution: src.institution, notes: src.notes, title: src.source_title }) >= 45 &&
+          isDirectPublisherSource({ url: src.source_url, institution: src.institution, notes: src.notes, title: src.source_title }));
+        const finalPublishable = alreadyVerified || hasDirectLinkedSource;
         const { error: evidenceUpdateError } = await db.from("historical_events").update({
           source_count: linkedSourceIds.length,
           independent_source_count: allIndependentCount,
@@ -2358,6 +2461,9 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
         published_events: publicationEventIds.length,
         events_awaiting_sources: eventsAwaitingSources,
         non_turkish_candidates_skipped: nonTurkishCandidatesSkipped,
+        non_turkish_candidates_translated: translatedCandidates,
+        translation_characters_used: translationCharactersUsed,
+        translation_failures: translationFailures,
         source_pool_provider_count: (sourceProviderRows || []).length,
         provider_pool_queries: officialIndexStats.provider_pool.queries,
         provider_pool_results: officialIndexStats.provider_pool.records,
