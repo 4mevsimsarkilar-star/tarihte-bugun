@@ -1,5 +1,5 @@
 (() => {
-  const base = "https://4mevsimsarkilar-star.github.io/tarihte-bugun/";
+  const base = "https://tarihtebugun.online/";
   const date = new URLSearchParams(location.search).get("date");
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(date || "");
   let canonical = document.querySelector('link[rel="canonical"]');
