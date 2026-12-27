@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
@@ -86,6 +87,38 @@ def fetch_published_events() -> list[dict]:
     return records
 
 
+
+def refresh_homepage_date(today: date) -> None:
+    """Keep the no-JavaScript homepage date labels current for crawlers."""
+    path = Path("index.html")
+    if not path.exists():
+        print("index.html not found; skipped static date labels.", file=sys.stderr)
+        return
+
+    months = [
+        "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+        "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+    ]
+    weekdays = [
+        "Pazartesi", "Salı", "Çarşamba", "Perşembe",
+        "Cuma", "Cumartesi", "Pazar",
+    ]
+    long_date = f"{today.day} {months[today.month - 1]} {today.year}"
+    short_date = f"{today.day} {months[today.month - 1].upper()}"
+    top_date = f"{short_date} {today.year} • {weekdays[today.weekday()].upper()}"
+
+    html = path.read_text(encoding="utf-8")
+    replacements = [
+        (r'(<span id="today-label">)[^<]*(</span>)', top_date),
+        (r'(<span id="date-long">)[^<]*(</span>)', long_date),
+        (r'(<span id="edition-date">)[^<]*(</span>)', short_date),
+    ]
+    for pattern, value in replacements:
+        html, count = re.subn(pattern, lambda match: match.group(1) + value + match.group(2), html, count=1)
+        if count != 1:
+            print(f"Could not refresh one homepage date label: {pattern}", file=sys.stderr)
+    path.write_text(html, encoding="utf-8")
+
 def build() -> tuple[int, int]:
     previous_urls = existing_date_urls()
     records = fetch_published_events()
@@ -111,7 +144,9 @@ def build() -> tuple[int, int]:
     changed_after = datetime.now(timezone.utc) - timedelta(hours=24)
     changed_urls: set[str] = set()
 
-    today_istanbul = datetime.now(ZoneInfo("Europe/Istanbul")).date().isoformat()
+    today = datetime.now(ZoneInfo("Europe/Istanbul")).date()
+    today_istanbul = today.isoformat()
+    refresh_homepage_date(today)
     for event_date in sorted(latest_by_date, reverse=True):
         # Today's edition is the home page; don't publish a duplicate ?date= URL.
         if event_date == today_istanbul:
