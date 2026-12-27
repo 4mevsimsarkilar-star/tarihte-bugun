@@ -152,9 +152,9 @@ def build() -> tuple[int, int]:
             output.write(f"indexnow_count={len(changed_urls)}\n")
 
     print(f"Fetched {len(records)} published events across {len(latest_by_date)} dates.")
-    print(f"Wrote {len(fixed_urls) + len(latest_by_date)} URLs to {SITEMAP_PATH}.")
+    print(f"Wrote {len(fixed_urls) + len(current_urls)} URLs to {SITEMAP_PATH}.")
     print(f"Prepared {len(changed_urls)} changed URLs (including the home page when needed) for IndexNow.")
-    return len(latest_by_date), len(changed_urls)
+    return len(current_urls), len(changed_urls)
 
 
 if __name__ == "__main__":
