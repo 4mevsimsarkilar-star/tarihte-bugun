@@ -107,7 +107,7 @@ def build() -> tuple[int, int]:
         ET.SubElement(url_node, f"{{{NS}}}loc").text = url
 
     current_urls: set[str] = set()
-    changed_after = datetime.now(timezone.utc) - timedelta(days=3)
+    changed_after = datetime.now(timezone.utc) - timedelta(hours=24)
     changed_urls: set[str] = set()
 
     for event_date in sorted(latest_by_date, reverse=True):
@@ -121,8 +121,12 @@ def build() -> tuple[int, int]:
             changed_urls.add(url)
 
     # Notify about URLs that have just appeared or disappeared from the published event set.
-    changed_urls.update(current_urls - previous_urls)
-    changed_urls.update(previous_urls - current_urls)
+    added_or_removed = (current_urls - previous_urls) | (previous_urls - current_urls)
+    changed_urls.update(added_or_removed)
+    if added_or_removed:
+        changed_urls.add(SITE_ORIGIN + "/arsiv.html")
+    if changed_urls:
+        changed_urls.add(SITE_ORIGIN + "/")
 
     ET.indent(urlset, space="  ")
     xml_bytes = ET.tostring(urlset, encoding="utf-8", xml_declaration=True)
@@ -144,7 +148,7 @@ def build() -> tuple[int, int]:
 
     print(f"Fetched {len(records)} published events across {len(latest_by_date)} dates.")
     print(f"Wrote {len(fixed_urls) + len(latest_by_date)} URLs to {SITEMAP_PATH}.")
-    print(f"Prepared {len(changed_urls)} added, updated, or removed URLs for IndexNow.")
+    print(f"Prepared {len(changed_urls)} changed URLs (including the home page when needed) for IndexNow.")
     return len(latest_by_date), len(changed_urls)
 
 
