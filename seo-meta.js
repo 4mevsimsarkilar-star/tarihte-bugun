@@ -5,20 +5,20 @@
   const datePattern = /^\d{4}-\d{2}-\d{2}$/;
   const parsed = datePattern.test(date || "") ? new Date(date + "T12:00:00") : null;
   const valid = !!parsed && !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+  const istanbulToday = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Istanbul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date());
+  const isTodayCopy = valid && date === istanbulToday;
 
-  const canonicalUrl = valid ? base + "?date=" + date : base;
-  let canonical = document.querySelector('link[rel="canonical"]');
-  if (!canonical) {
-    canonical = document.createElement("link");
-    canonical.rel = "canonical";
-    document.head.append(canonical);
-  }
-  canonical.href = canonicalUrl;
-
+  // The home page is the canonical edition for today's issue.
+  const canonicalUrl = valid && !isTodayCopy ? base + "?date=" + date : base;
   let title = "Tarihte Bugün — Zamanın Hafızası";
   let description = "Tarihte Bugün — Zamanın Hafızası, Tarihin Tanıklığı. Türkiye ve dünya tarihinden bugüne düşen notlar.";
 
-  if (valid) {
+  if (valid && !isTodayCopy) {
     const day = parsed.getDate();
     const month = new Intl.DateTimeFormat("tr-TR", { month: "long" }).format(parsed);
     const year = parsed.getFullYear();
@@ -38,6 +38,14 @@
     }
     node.content = value;
   };
+  let canonical = document.querySelector('link[rel="canonical"]');
+  if (!canonical) {
+    canonical = document.createElement("link");
+    canonical.rel = "canonical";
+    document.head.append(canonical);
+  }
+  canonical.href = canonicalUrl;
+
   setMeta("name", "description", description);
   setMeta("property", "og:url", canonicalUrl);
   setMeta("property", "og:title", title);
