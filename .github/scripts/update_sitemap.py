@@ -134,19 +134,32 @@ def build() -> tuple[int, int]:
         elif event_date not in latest_by_date:
             latest_by_date[event_date] = datetime.fromisoformat(event_date).replace(tzinfo=timezone.utc)
 
+    today = datetime.now(ZoneInfo("Europe/Istanbul")).date()
+    today_istanbul = today.isoformat()
+    refresh_homepage_date(today)
+
     urlset = ET.Element(f"{{{NS}}}urlset")
-    fixed_urls = [SITE_ORIGIN + "/", SITE_ORIGIN + "/arsiv.html"]
-    for url in fixed_urls:
-        url_node = ET.SubElement(urlset, f"{{{NS}}}url")
-        ET.SubElement(url_node, f"{{{NS}}}loc").text = url
+    home_url = SITE_ORIGIN + "/"
+    archive_url = SITE_ORIGIN + "/arsiv.html"
+    fixed_urls = [home_url, archive_url]
+
+    home_node = ET.SubElement(urlset, f"{{{NS}}}url")
+    ET.SubElement(home_node, f"{{{NS}}}loc").text = home_url
+    home_lastmod = datetime.combine(
+        today, datetime.min.time(), tzinfo=ZoneInfo("Europe/Istanbul")
+    ).astimezone(timezone.utc)
+    ET.SubElement(home_node, f"{{{NS}}}lastmod").text = home_lastmod.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    archive_node = ET.SubElement(urlset, f"{{{NS}}}url")
+    ET.SubElement(archive_node, f"{{{NS}}}loc").text = archive_url
+    if latest_by_date:
+        archive_lastmod = max(latest_by_date.values())
+        ET.SubElement(archive_node, f"{{{NS}}}lastmod").text = archive_lastmod.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     current_urls: set[str] = set()
     changed_after = datetime.now(timezone.utc) - timedelta(hours=24)
     changed_urls: set[str] = set()
-
-    today = datetime.now(ZoneInfo("Europe/Istanbul")).date()
-    today_istanbul = today.isoformat()
-    refresh_homepage_date(today)
+    changed_urls.add(home_url)  # The homepage's daily edition changes every day.
     for event_date in sorted(latest_by_date, reverse=True):
         # Today's edition is the home page; don't publish a duplicate ?date= URL.
         if event_date == today_istanbul:
