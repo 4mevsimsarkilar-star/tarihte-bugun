@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Build sitemap.xml from published historical-event records in Supabase."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+SITE_ORIGIN = os.environ.get("SITE_ORIGIN", "https://tarihtebugun.online").rstrip("/")
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://milxvgtcxyfeowhfhvej.supabase.co").rstrip("/")
+PUBLISHABLE_KEY = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+INDEXNOW_KEY = os.environ.get("INDEXNOW_KEY", "")
+PAYLOAD_PATH = Path(os.environ.get("INDEXNOW_PAYLOAD_PATH", "/tmp/indexnow-payload.json"))
+SITEMAP_PATH = Path(os.environ.get("SITEMAP_PATH", "sitemap.xml"))
+PAGE_SIZE = 1000
+NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
+ET.register_namespace("", NS)
+
+
+def parse_timestamp(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def existing_date_urls() -> set[str]:
+    """Read existing date URLs so removed pages can also be notified to IndexNow."""
+    if not SITEMAP_PATH.exists():
+        return set()
+    try:
+        tree = ET.parse(SITEMAP_PATH)
+    except ET.ParseError:
+        return set()
+    prefix = f"{SITE_ORIGIN}/?date="
+    result: set[str] = set()
+    for node in tree.getroot().findall(f"{{{NS}}}url/{{{NS}}}loc"):
+        if node.text and node.text.startswith(prefix):
+            result.add(node.text.strip())
+    return result
+
+
+def fetch_published_events() -> list[dict]:
+    if not PUBLISHABLE_KEY:
+        raise RuntimeError("SUPABASE_PUBLISHABLE_KEY is not configured")
+
+    params = urllib.parse.urlencode({
+        "select": "event_date,created_at",
+        "is_published": "eq.true",
+        "is_suppressed": "eq.false",
+        "order": "created_at.asc",
+    })
+    endpoint = f"{SUPABASE_URL}/rest/v1/historical_events?{params}"
+    headers = {
+        "apikey": PUBLISHABLE_KEY,
+        "Authorization": f"Bearer {PUBLISHABLE_KEY}",
+        "Accept": "application/json",
+        "Range-Unit": "items",
+        "User-Agent": "TarihteBugun-Sitemap/1.0",
+    }
+
+    records: list[dict] = []
+    offset = 0
+    while True:
+        page_headers = dict(headers)
+        page_headers["Range"] = f"{offset}-{offset + PAGE_SIZE - 1}"
+        request = urllib.request.Request(endpoint, headers=page_headers, method="GET")
+        with urllib.request.urlopen(request, timeout=45) as response:
+            page = json.loads(response.read().decode("utf-8"))
+        if not isinstance(page, list):
+            raise RuntimeError("Supabase returned an unexpected historical_events response")
+        records.extend(page)
+        if len(page) < PAGE_SIZE:
+            break
+        offset += PAGE_SIZE
+        if offset > 100000:
+            raise RuntimeError("Supabase pagination exceeded the safety limit")
+    return records
+
+
+def build() -> tuple[int, int]:
+    previous_urls = existing_date_urls()
+    records = fetch_published_events()
+
+    latest_by_date: dict[str, datetime] = {}
+    for record in records:
+        event_date = record.get("event_date")
+        if not event_date:
+            continue
+        timestamp = parse_timestamp(record.get("created_at"))
+        if timestamp and (event_date not in latest_by_date or timestamp > latest_by_date[event_date]):
+            latest_by_date[event_date] = timestamp
+        elif event_date not in latest_by_date:
+            latest_by_date[event_date] = datetime.fromisoformat(event_date).replace(tzinfo=timezone.utc)
+
+    urlset = ET.Element(f"{{{NS}}}urlset")
+    fixed_urls = [SITE_ORIGIN + "/", SITE_ORIGIN + "/arsiv.html"]
+    for url in fixed_urls:
+        url_node = ET.SubElement(urlset, f"{{{NS}}}url")
+        ET.SubElement(url_node, f"{{{NS}}}loc").text = url
+
+    current_urls: set[str] = set()
+    changed_after = datetime.now(timezone.utc) - timedelta(days=3)
+    changed_urls: set[str] = set()
+
+    for event_date in sorted(latest_by_date, reverse=True):
+        url = f"{SITE_ORIGIN}/?date={event_date}"
+        current_urls.add(url)
+        url_node = ET.SubElement(urlset, f"{{{NS}}}url")
+        ET.SubElement(url_node, f"{{{NS}}}loc").text = url
+        lastmod = latest_by_date[event_date]
+        ET.SubElement(url_node, f"{{{NS}}}lastmod").text = lastmod.strftime("%Y-%m-%dT%H:%M:%SZ")
+        if lastmod >= changed_after:
+            changed_urls.add(url)
+
+    # Notify about URLs that have just appeared or disappeared from the published event set.
+    changed_urls.update(current_urls - previous_urls)
+    changed_urls.update(previous_urls - current_urls)
+
+    ET.indent(urlset, space="  ")
+    xml_bytes = ET.tostring(urlset, encoding="utf-8", xml_declaration=True)
+    SITEMAP_PATH.write_bytes(xml_bytes + b"\n")
+
+    payload = {
+        "host": urllib.parse.urlparse(SITE_ORIGIN).netloc,
+        "key": INDEXNOW_KEY,
+        "keyLocation": f"{SITE_ORIGIN}/{INDEXNOW_KEY}.txt",
+        "urlList": sorted(changed_urls),
+    }
+    PAYLOAD_PATH.parent.mkdir(parents=True, exist_ok=True)
+    PAYLOAD_PATH.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+    output_path = os.environ.get("GITHUB_OUTPUT")
+    if output_path:
+        with open(output_path, "a", encoding="utf-8") as output:
+            output.write(f"indexnow_count={len(changed_urls)}\n")
+
+    print(f"Fetched {len(records)} published events across {len(latest_by_date)} dates.")
+    print(f"Wrote {len(fixed_urls) + len(latest_by_date)} URLs to {SITEMAP_PATH}.")
+    print(f"Prepared {len(changed_urls)} added, updated, or removed URLs for IndexNow.")
+    return len(latest_by_date), len(changed_urls)
+
+
+if __name__ == "__main__":
+    try:
+        build()
+    except Exception as exc:
+        print(f"Sitemap refresh failed: {exc}", file=sys.stderr)
+        raise
