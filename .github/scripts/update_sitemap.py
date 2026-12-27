@@ -9,6 +9,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 SITE_ORIGIN = os.environ.get("SITE_ORIGIN", "https://tarihtebugun.online").rstrip("/")
@@ -110,7 +111,11 @@ def build() -> tuple[int, int]:
     changed_after = datetime.now(timezone.utc) - timedelta(hours=24)
     changed_urls: set[str] = set()
 
+    today_istanbul = datetime.now(ZoneInfo("Europe/Istanbul")).date().isoformat()
     for event_date in sorted(latest_by_date, reverse=True):
+        # Today's edition is the home page; don't publish a duplicate ?date= URL.
+        if event_date == today_istanbul:
+            continue
         url = f"{SITE_ORIGIN}/?date={event_date}"
         current_urls.add(url)
         url_node = ET.SubElement(urlset, f"{{{NS}}}url")
