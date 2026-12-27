@@ -16,7 +16,7 @@
   // The home page is the canonical edition for today's issue.
   const canonicalUrl = valid && !isTodayCopy ? base + "?date=" + date : base;
   let title = "Tarihte Bugün — Zamanın Hafızası";
-  let description = "Tarihte Bugün — Zamanın Hafızası, Tarihin Tanıklığı. Türkiye ve dünya tarihinden bugüne düşen notlar.";
+  let description = "Türkiye ve dünya tarihinde bugün yaşanan olaylar, tarihe iz bırakan kişiler ve arşiv kaynaklarına dayalı tarihî kayıtlar.";
 
   if (valid && !isTodayCopy) {
     const day = parsed.getDate();
