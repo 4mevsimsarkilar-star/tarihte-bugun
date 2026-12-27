@@ -3,10 +3,13 @@ name: Deploy Tarihte Bugün to GitHub Pages
 on:
   push:
     branches: ["main"]
+  # Her gün 06:20 Türkiye saati (03:20 UTC): yayımlanmış tarihleri sitemap'e işle.
+  schedule:
+    - cron: "20 3 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -23,13 +26,49 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Refresh sitemap from published events
+        id: sitemap
+        continue-on-error: true
+        env:
+          SITE_ORIGIN: https://tarihtebugun.online
+          SUPABASE_URL: https://milxvgtcxyfeowhfhvej.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_Jpb4QjvdRH5ZFLNGpFlZsA_iYDwH3eG
+          INDEXNOW_KEY: 687ffc799c9d48dfb1de883d3c6bc511
+          INDEXNOW_PAYLOAD_PATH: ${{ runner.temp }}/indexnow-payload.json
+        run: python3 .github/scripts/update_sitemap.py
+
+      - name: Commit refreshed sitemap
+        if: steps.sitemap.outcome == 'success'
+        continue-on-error: true
+        run: |
+          if git diff --quiet -- sitemap.xml; then
+            echo "Sitemap is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sitemap.xml
+          git commit -m "chore: refresh sitemap from published events"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
+
       - name: Upload site
         if: ${{ github.run_attempt == 1 }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Notify IndexNow
+        if: steps.sitemap.outcome == 'success' && steps.sitemap.outputs.indexnow_count != '0'
+        continue-on-error: true
+        env:
+          INDEXNOW_PAYLOAD_PATH: ${{ runner.temp }}/indexnow-payload.json
+        run: python3 .github/scripts/submit_indexnow.py "$INDEXNOW_PAYLOAD_PATH"
