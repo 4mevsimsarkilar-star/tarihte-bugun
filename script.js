@@ -669,13 +669,24 @@ async function loadPublishedDate(dateValue){
       if(turkishResponse.ok){
         const turkishFeed=await turkishResponse.json();
         const turkishItems=Array.isArray(turkishFeed.events)?turkishFeed.events.slice(0,40):[];
-        turkishItems.forEach((item,index)=>{
+        // Canlı Türkçe tarih akışı her sayfa açılışında yeniden geldiği için,
+        // yönetici silme kayıtlarını aynı keşif anahtarıyla burada da uygula.
+        const {data:removedFeedRows,error:removedFeedError}=await db
+          .from("content_removals").select("discovery_key").eq("issue_date",dateValue);
+        if(removedFeedError)throw removedFeedError;
+        const removedFeedKeys=new Set((removedFeedRows||[]).map(row=>String(row.discovery_key||"")).filter(Boolean));
+        for(let index=0;index<turkishItems.length;index++){
+          const item=turkishItems[index];
           const text=String(item.text||"").trim();
           const year=Number(item.year);
           const page=Array.isArray(item.pages)?item.pages.find(x=>x&&x.title):null;
           const pageTitle=String(page?.title||"").replaceAll("_"," ").trim();
-          if(!text||!Number.isFinite(year))return;
-          if(isRejectedCyprus1963FeedText(text+" "+pageTitle,year))return;
+          if(!text||!Number.isFinite(year))continue;
+          if(isRejectedCyprus1963FeedText(text+" "+pageTitle,year))continue;
+          const keyInput=dateValue+"|events|"+year+"|"+text;
+          const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(keyInput));
+          const discoveryKey=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+          if(removedFeedKeys.has(discoveryKey))continue;
           const articleUrl=String(page?.content_urls?.desktop?.page||(
             pageTitle?"https://tr.wikipedia.org/wiki/"+encodeURIComponent(pageTitle.replace(/ /g,"_")):""
           ));
@@ -694,7 +705,7 @@ async function loadPublishedDate(dateValue){
             image_source_url:articleUrl,
             image_alt:pageTitle||text
           });
-        });
+        }
       }
     }catch(error){console.warn("Türkçe tarih akışı yüklenemedi:",error);}
     const existingEventKeys=new Set(events.map(e=>(e.headline||"").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu," ").trim()));
