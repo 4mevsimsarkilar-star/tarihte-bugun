@@ -729,7 +729,7 @@ workspace.addEventListener("click",async e=>{
     supabase.from("daily_content").select("id").eq("issue_id",id).limit(1)
    ]);
    const failed=checks.find(x=>x.error);if(failed)throw failed.error;
-   if(checks.some(x=>(x.data||[]).length))throw new Error("Bu güne bağlı haber veya arşiv içeriği var. İçerikler korunması için gün silinmedi.");
+   if(checks.some(x=>(x.data||[]).length))throw new Error("Bu güne bağlı haber, arşiv veya gazete köşesi var. İçerikler korunması için gün silinmedi.");
    const {data,error}=await supabase.from("issues").delete().eq("id",id).select("id").maybeSingle();
    if(error)throw error;if(!data)throw new Error("Gün silinemedi; kayıt bulunamadı veya yönetici izni uygulanmadı.");
    await audit("delete_empty_issue","issues",id,{issue_date:issue.issue_date});
