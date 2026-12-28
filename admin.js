@@ -198,6 +198,29 @@ async function loadArchivePage(){
  }catch(error){if(request===archiveView.request){if(summary)summary.textContent="Arşiv yüklenemedi: "+(error.message||"Bağlantı hatası");if(results)results.innerHTML='<div class="admin-empty">Arşiv kayıtları alınamadı.</div>';}}
 }
 
+
+function archiveSafeLink(value,label){
+ const url=String(value||"").trim();return /^https?:\/\//i.test(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+label+' ↗</a>':"";
+}
+function renderArchiveCard(row){
+ const kind=archiveView.kind;let title="",meta="",body="",media="",links="",buttons="";
+ if(kind==="events"){
+  title=row.headline||"Başlıksız haber";meta=dateTR(row.event_date)+" • "+(row.country_scope==="turkiye"?"Türkiye":"Dünya")+" • "+(row.source_count||0)+" kaynak • "+(row.is_published?"Yayında":"Yayında değil")+(row.is_suppressed?" • Pasif":"");
+  body=(row.body||"").slice(0,280);buttons='<button data-archive-edit="'+row.id+'">Düzenle</button><button class="secondary" data-archive-toggle="'+row.id+'">'+(row.is_published?"Yayından kaldır":"Yayımla")+'</button>';
+ }else if(["photos","corners","special"].includes(kind)){
+  title=(dailySectionLabels[row.section_key]||row.section_key)+" • "+(row.title||"Başlıksız");meta=dateTR(row.content_date)+" • "+dailyStatusLabel(row.status);body=(row.body||"").slice(0,240);
+  if(row.media_url&&/^https?:\/\//i.test(row.media_url))media='<img class="archive-thumb" src="'+esc(row.media_url)+'" alt="" loading="lazy">';
+  links=archiveSafeLink(row.source_url,"Kaynağı aç");buttons='<button data-archive-edit="'+row.id+'">Düzenle</button><button class="secondary" data-archive-toggle="'+row.id+'">'+(row.status==="published"?"Arşivle":"Yayımla")+'</button>';
+ }else if(kind==="people"){
+  title=row.person_name||"İsimsiz kişi";meta=dateTR(row.event_date)+" • "+(row.record_type==="born"?"Doğan":"Vefat eden")+" • "+(row.verification_status||"pending");body=row.description||"";buttons='<button data-archive-edit="'+row.id+'">Düzenle</button>';
+ }else{
+  title=row.title||"Başlıksız belge";meta=(row.license||"Lisans belirtilmemiş")+" • "+(row.attribution||"Atıf belirtilmemiş");
+  if(row.media_url&&/^https?:\/\//i.test(row.media_url))media='<img class="archive-thumb" src="'+esc(row.media_url)+'" alt="" loading="lazy">';
+  links=archiveSafeLink(row.origin_url,"Arşiv kaynağını aç");buttons='<button data-archive-edit="'+row.id+'">Düzenle</button>';
+ }
+ return '<article class="admin-card archive-record">'+media+'<div class="archive-record-main"><h3>'+esc(title)+'</h3><p>'+esc(meta)+'</p>'+(body?'<p>'+esc(body)+'</p>':"")+(links?'<p>'+links+'</p>':"")+'<div class="actions">'+buttons+'</div></div></article>';
+}
+
 function tabs(){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));}
 function applyRoleTabs(){
  const editorTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","slice"]);
