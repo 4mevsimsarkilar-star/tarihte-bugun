@@ -567,6 +567,8 @@ async function loadPublishedDate(dateValue){
   if(statusNode)statusNode.textContent="Tarihî kayıtlar yükleniyor…";
   const setText=(node,value)=>{if(node)node.textContent=value||"";};
   updateDateCounter(dateValue);
+  const gazetteCornersDate=document.getElementById("gazette-corners-date");
+  if(gazetteCornersDate)gazetteCornersDate.textContent=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(new Date(dateValue+"T12:00:00"));
   await renderDailyCulture(dateValue);
   try{
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
@@ -582,7 +584,7 @@ async function loadPublishedDate(dateValue){
       db.from("member_visual_submissions").select("id,user_id,visual_type,image_path,display_name,caption,created_at").eq("status","approved").order("created_at",{ascending:false}),
       db.from("newspaper_content").select("id,section_key,title,body,source_url").eq("status","published").order("published_at",{ascending:false}),
       db.from("period_history_events").select("id,day_month,event_year,event_text,source_url,source_name").eq("day_month",dateValue.slice(5)).order("event_year",{ascending:true}).limit(100),
-      db.from("daily_content").select("id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("content_date",dateValue).neq("section_key","special_day").order("sort_order",{ascending:true}),
+      issue ? db.from("daily_content").select("id,issue_id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("issue_id",issue.id).neq("section_key","special_day").order("sort_order",{ascending:true}) : db.from("daily_content").select("id,issue_id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("content_date",dateValue).neq("section_key","special_day").order("sort_order",{ascending:true}),
       db.from("daily_content").select("content_date,title,body,status").eq("section_key","special_day").in("status",["published","archived"]).order("content_date",{ascending:true}).limit(1000)
     ]);
     if(eventResult.error)console.warn("Tarihî olaylar yüklenemedi; diğer bölümler yüklenmeye devam edecek:",eventResult.error);
