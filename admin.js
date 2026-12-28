@@ -138,7 +138,7 @@ async function refresh(){
 
 const archiveView={kind:"events",status:"all",search:"",from:"",to:"",page:0,size:40,rows:[],total:0,request:0};
 function renderContentArchive(){
- workspace.innerHTML='<section class="admin-panel"><h2>Kalıcı İçerik Arşivi</h2><p class="admin-note">Tüm haberler, görseller ve günlük içerikler veritabanından aranır. Kayıtlar 40’ar satır hâlinde yüklenir.</p><form id="archive-filter-form" class="archive-filters"><label>Arşiv türü<select id="archive-kind"><option value="events">Tarihî Haberler</option><option value="photos">Fotoğraf Arşivi</option><option value="corners">Günün Köşeleri</option><option value="special">Özel Günler</option><option value="people">Tarihin İnsanları</option><option value="witness">O Günün Tanığı</option></select></label><label>Durum<select id="archive-status"></select></label><label>Başlık / ad ara<input id="archive-search" type="search" placeholder="Başlık veya kişi adı…"></label><label>Başlangıç<input id="archive-from" type="date"></label><label>Bitiş<input id="archive-to" type="date"></label><button type="submit">Ara</button></form><p id="archive-summary" class="admin-note">Arşiv yükleniyor…</p><div id="archive-results" class="archive-results"></div><div id="archive-pages" class="archive-pagination"></div><div id="archive-editor"></div></section>';
+ workspace.innerHTML='<section class="admin-panel"><h2>Kalıcı İçerik Arşivi</h2><p class="admin-note">Tüm haberler, görseller ve günlük içerikler veritabanından aranır. Kayıtlar 40’ar satır hâlinde yüklenir.</p><form id="archive-filter-form" class="archive-filters"><label>Arşiv türü<select id="archive-kind"><option value="events">Tarihî Haberler</option><option value="photos">Fotoğraf Arşivi</option><option value="corners">Günün Köşeleri</option><option value="special">Özel Günler</option><option value="people">Tarihin İnsanları</option><option value="sources">Kaynak Arşivi</option><option value="witness">O Günün Tanığı</option></select></label><label>Durum<select id="archive-status"></select></label><label>Başlık / ad ara<input id="archive-search" type="search" placeholder="Başlık veya kişi adı…"></label><label>Başlangıç<input id="archive-from" type="date"></label><label>Bitiş<input id="archive-to" type="date"></label><button type="submit">Ara</button></form><p id="archive-summary" class="admin-note">Arşiv yükleniyor…</p><div id="archive-results" class="archive-results"></div><div id="archive-pages" class="archive-pagination"></div><div id="archive-editor"></div></section>';
  const kind=$("#archive-kind"),status=$("#archive-status"),search=$("#archive-search"),from=$("#archive-from"),to=$("#archive-to");
  kind.value=archiveView.kind;status.innerHTML=archiveStatusOptions(archiveView.kind);status.value=archiveView.status;search.value=archiveView.search;from.value=archiveView.from;to.value=archiveView.to;
  kind.addEventListener("change",()=>{archiveView.kind=kind.value;archiveView.status="all";archiveView.page=0;status.innerHTML=archiveStatusOptions(kind.value);loadArchivePage();});
@@ -149,7 +149,8 @@ function renderContentArchive(){
 function archiveStatusOptions(kind){
  const opts=kind==="events"?[["all","Tüm haberler"],["published","Yayında"],["unpublished","Yayında değil"],["hidden","Pasife alınan"]]
  :kind==="people"?[["all","Tüm kişiler"],["pending","İncelenmemiş"],["verified","Doğrulandı"],["rejected","Reddedildi"]]
- :kind==="witness"?[["all","Tüm belgeler"]]
+  :kind==="witness"?[["all","Tüm belgeler"]]
+ :kind==="sources"?[["all","Tüm kaynaklar"]]
  :[["all","Tüm kayıtlar"],["published","Yayında"],["draft","Taslak"],["archived","Arşivlendi"]];
  return opts.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");
 }
@@ -179,6 +180,10 @@ async function loadArchivePage(){
    q=supabase.from(table).select("id,event_date,person_name,record_type,description,verification_status",{count:"exact"});
    if(archiveView.status!=="all")q=q.eq("verification_status",archiveView.status);
    if(term)q=q.ilike("person_name","%"+term+"%");
+  }else if(kind==="sources"){
+   table="sources";dateCol=null;
+   q=supabase.from(table).select("id,institution,source_title,source_url,archive_identifier,notes,created_at",{count:"exact"});
+   if(term)q=q.ilike("institution","%"+term+"%");
   }else{
    table="archive_items";dateCol=null;
    q=supabase.from(table).select("id,title,media_url,origin_url,license,attribution,created_at",{count:"exact"});
@@ -213,6 +218,8 @@ function renderArchiveCard(row){
   links=archiveSafeLink(row.source_url,"Kaynağı aç");buttons='<button data-archive-edit="'+row.id+'">Düzenle</button><button class="secondary" data-archive-toggle="'+row.id+'">'+(row.status==="published"?"Arşivle":"Yayımla")+'</button>';
  }else if(kind==="people"){
   title=row.person_name||"İsimsiz kişi";meta=dateTR(row.event_date)+" • "+(row.record_type==="born"?"Doğan":"Vefat eden")+" • "+(row.verification_status||"pending");body=row.description||"";buttons='<button data-archive-edit="'+row.id+'">Düzenle</button>';
+ }else if(kind==="sources"){
+  title=row.institution||"Kaynak kurumu";meta=row.source_title||"Başlık belirtilmemiş";body=[row.archive_identifier,row.notes].filter(Boolean).join(" • ");links=archiveSafeLink(row.source_url,"Kaynağı aç");buttons='<button data-archive-edit="'+row.id+'">Düzenle</button>';
  }else{
   title=row.title||"Başlıksız belge";meta=(row.license||"Lisans belirtilmemiş")+" • "+(row.attribution||"Atıf belirtilmemiş");
   if(row.media_url&&/^https?:\/\//i.test(row.media_url))media='<img class="archive-thumb" src="'+esc(row.media_url)+'" alt="" loading="lazy">';
@@ -231,6 +238,9 @@ function openArchiveEditor(id){
  }else if(["photos","corners","special"].includes(kind)){
   heading="Günlük içeriği düzenle";
   fields='<label>Yayın tarihi<input type="date" name="content_date" required value="'+esc(row.content_date)+'"></label><label>Başlık<input name="title" maxlength="240" value="'+esc(row.title||"")+'"></label><label>İçerik<textarea name="body" maxlength="12000">'+esc(row.body||"")+'</textarea></label><label>Ek bilgi<textarea name="extra_text" maxlength="4000">'+esc(row.extra_text||"")+'</textarea></label><label>Kaynak bağlantısı<input type="url" name="source_url" value="'+esc(row.source_url||"")+'"></label><label>Fotoğraf / medya adresi<input type="url" name="media_url" value="'+esc(row.media_url||"")+'"></label><label>Yayın durumu<select name="status"><option value="published" '+(row.status==="published"?"selected":"")+'>Yayında</option><option value="draft" '+(row.status==="draft"?"selected":"")+'>Taslak</option><option value="archived" '+(row.status==="archived"?"selected":"")+'>Arşivlendi</option></select></label><input type="hidden" name="sort_order" value="'+Number(row.sort_order||0)+'">';
+ }else if(kind==="sources"){
+  heading="Kaynak kaydını düzenle";
+  fields='<label>Kurum / arşiv adı<input name="institution" required maxlength="180" value="'+esc(row.institution||"")+'"></label><label>Belge veya sayfa başlığı<input name="source_title" maxlength="220" value="'+esc(row.source_title||"")+'"></label><label>Kaynak bağlantısı<input type="url" name="source_url" required value="'+esc(row.source_url||"")+'"></label><label>Arşiv / katalog numarası<input name="archive_identifier" value="'+esc(row.archive_identifier||"")+'"></label><label>Editör notu<textarea name="notes">'+esc(row.notes||"")+'</textarea></label>';
  }else if(kind==="people"){
   heading="Kişi kaydını düzenle";
   fields='<label>Adı<input name="person_name" required maxlength="220" value="'+esc(row.person_name)+'"></label><label>Açıklama<textarea name="description" maxlength="3000">'+esc(row.description||"")+'</textarea></label><label>Kayıt türü<select name="record_type"><option value="born" '+(row.record_type==="born"?"selected":"")+'>Doğan</option><option value="died" '+(row.record_type==="died"?"selected":"")+'>Vefat eden</option></select></label><label>Doğrulama<select name="verification_status"><option value="pending" '+(row.verification_status==="pending"?"selected":"")+'>İncelenmemiş</option><option value="verified" '+(row.verification_status==="verified"?"selected":"")+'>Doğrulandı</option><option value="rejected" '+(row.verification_status==="rejected"?"selected":"")+'>Reddedildi</option></select></label>';
@@ -248,6 +258,7 @@ async function saveArchiveEditor(form){
  if(kind==="events"){table="historical_events";payload={headline:v("headline").trim(),body:v("body").trim(),country_scope:v("country_scope"),category:v("category")?.trim()||null,is_published:b("is_published"),is_suppressed:b("is_suppressed")};}
  else if(["photos","corners","special"].includes(kind)){table="daily_content";payload={content_date:v("content_date"),title:v("title")?.trim()||null,body:v("body")?.trim()||null,extra_text:v("extra_text")?.trim()||null,source_url:v("source_url")?.trim()||null,media_url:v("media_url")?.trim()||null,status:v("status"),updated_at:new Date().toISOString()};}
  else if(kind==="people"){table="historical_people";payload={person_name:v("person_name").trim(),description:v("description")?.trim()||null,record_type:v("record_type"),verification_status:v("verification_status")};}
+ else if(kind==="sources"){table="sources";payload={institution:v("institution").trim(),source_title:v("source_title")?.trim()||null,source_url:v("source_url").trim(),archive_identifier:v("archive_identifier")?.trim()||null,notes:v("notes")?.trim()||null};}
  else{table="archive_items";payload={title:v("title").trim(),media_url:v("media_url")?.trim()||null,origin_url:v("origin_url")?.trim()||null,license:v("license")?.trim()||null,attribution:v("attribution")?.trim()||null};}
  const {data,error}=await supabase.from(table).update(payload).eq("id",id).select("id").maybeSingle();
  if(error)throw error;if(!data)throw new Error("Kayıt güncellenemedi; erişim izni bulunamadı.");
