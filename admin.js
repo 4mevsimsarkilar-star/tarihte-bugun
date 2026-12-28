@@ -156,9 +156,9 @@ function renderContentArchive(){
  }
  const archiveCreateHost=document.createElement("div");
  archiveCreateHost.id="archive-create-host";
- archiveToolbar.insertAdjacentElement("afterend",archiveCreateHost);
  const archiveSummaryAnchor=$("#archive-summary");
  archiveSummaryAnchor?.parentNode.insertBefore(archiveToolbar,archiveSummaryAnchor);
+ archiveToolbar.insertAdjacentElement("afterend",archiveCreateHost);
  loadArchivePage();
 }
 function archiveStatusOptions(kind){
