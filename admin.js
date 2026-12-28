@@ -719,7 +719,7 @@ workspace.addEventListener("click",async e=>{
  if(b.dataset.deleteIssue){
   const id=Number(b.dataset.deleteIssue),issue=state.issues.find(x=>Number(x.id)===id);
   if(!issue)return;
-  if(!confirm(dateTR(issue.issue_date)+" tarihli boş günlük sayı kalıcı olarak silinecek. Gazetede yayımlanmış haber veya arşiv içeriği silinmez. Devam edilsin mi?"))return;
+  if(!confirm(dateTR(issue.issue_date)+" tarihli boş günlük sayı kalıcı olarak silinecek. Gazete haberi, arşiv belgesi veya günlük köşe içeriği varsa sayı silinemez. Devam edilsin mi?"))return;
   b.disabled=true;b.textContent="Siliniyor…";
   try{
    const checks=await Promise.all([
