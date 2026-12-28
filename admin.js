@@ -146,6 +146,19 @@ function renderContentArchive(){
  status.addEventListener("change",()=>{archiveView.status=status.value;archiveView.page=0;loadArchivePage();});
  targetDate.addEventListener("change",()=>{archiveView.targetDate=targetDate.value;archiveView.page=0;loadArchivePage();});
  $("#archive-filter-form").addEventListener("submit",e=>{e.preventDefault();archiveView.search=search.value.trim();archiveView.targetDate=targetDate.value;archiveView.from=from.value;archiveView.to=to.value;archiveView.status=status.value;archiveView.page=0;loadArchivePage();});
+ const archiveToolbar=document.createElement("div");
+ archiveToolbar.className="archive-toolbar";
+ archiveToolbar.style.margin="12px 0";
+ if(archiveView.kind==="events"){
+  archiveToolbar.innerHTML='<p class="admin-note">Yeni tarihî haber eklemek ve günlük sayıya bağlamak için Günlük Gazete Yönetimi bölümünü kullanın. Burada mevcut haberleri arşivden yönetebilirsiniz.</p>';
+ }else{
+  archiveToolbar.innerHTML='<button type="button" data-archive-new>Bu başlığa yeni kayıt ekle</button>';
+ }
+ const archiveCreateHost=document.createElement("div");
+ archiveCreateHost.id="archive-create-host";
+ archiveToolbar.insertAdjacentElement("afterend",archiveCreateHost);
+ const archiveSummaryAnchor=$("#archive-summary");
+ archiveSummaryAnchor?.parentNode.insertBefore(archiveToolbar,archiveSummaryAnchor);
  loadArchivePage();
 }
 function archiveStatusOptions(kind){
@@ -156,6 +169,40 @@ function archiveStatusOptions(kind){
  :[["all","Tüm kayıtlar"],["published","Yayında"],["draft","Taslak"],["archived","Arşivlendi"]];
  return opts.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");
 }
+function archiveCreateForm(kind){
+ const date=archiveView.targetDate||archiveNextDate();
+ let recordKind="",heading="",fields="",note="";
+ if(kind==="photos"){
+  recordKind="dailyContent";heading="Günün Fotoğrafına yeni kayıt";
+  fields='<input type="hidden" name="section_key" value="photo"><label>Yayın tarihi<input name="content_date" type="date" required value="'+date+'"></label><label>Fotoğraf başlığı<input name="title" required maxlength="240"></label><label>Kısa açıklama<textarea name="body" maxlength="12000"></textarea></label><label>Fotoğraf adresi<input name="media_url" type="url" required placeholder="https://…"></label><label>Kaynak / eser sayfası<input name="source_url" type="url" placeholder="https://…"></label><label>Ek bilgi ve fotoğraf kredisi<textarea name="extra_text" maxlength="4000"></textarea></label><label>Yayın durumu<select name="status"><option value="draft">Taslak</option><option value="published">Yayında</option><option value="archived">Arşivlendi</option></select></label><input type="hidden" name="sort_order" value="0">';
+  note="Fotoğrafın kaynak ve kullanım hakkı bilgilerini ekleyin.";
+ }else if(kind==="corners"){
+  recordKind="dailyContent";heading="Günün Köşelerine yeni kayıt";
+  const options=Object.entries(dailySectionLabels).filter(([key])=>key!=="photo").map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join("");
+  fields='<label>Günün köşesi<select name="section_key">'+options+'</select></label><label>Yayın tarihi<input name="content_date" type="date" required value="'+date+'"></label><label>Başlık<input name="title" maxlength="240"></label><label>İçerik<textarea name="body" maxlength="12000"></textarea></label><label>Ek bilgi<textarea name="extra_text" maxlength="4000"></textarea></label><label>Kaynak bağlantısı<input name="source_url" type="url" placeholder="https://…"></label><label>Yayın durumu<select name="status"><option value="draft">Taslak</option><option value="published">Yayında</option><option value="archived">Arşivlendi</option></select></label><input type="hidden" name="sort_order" value="0">';
+  note="Söz, şiir, bilmece, fıkra, atasözü, kelime, tarif ve diğer günlük köşeler burada birlikte yönetilir.";
+ }else if(kind==="special"){
+  recordKind="dailyContent";heading="Takvime yeni özel gün ekle";
+  fields='<input type="hidden" name="section_key" value="special_day"><label>Özel gün tarihi<input name="content_date" type="date" required value="'+date+'"></label><label>Özel gün adı<input name="title" required maxlength="240"></label><label>Gün türü<input name="body" maxlength="160" placeholder="Millî bayram, dinî gün, önemli gün…"></label><label>Açıklama<textarea name="extra_text" maxlength="2000"></textarea></label><label>Kaynak bağlantısı<input name="source_url" type="url" placeholder="https://…"></label><label>Takvim durumu<select name="status"><option value="published">Takvimde göster</option><option value="draft">Taslak</option><option value="archived">Takvimden kaldır</option></select></label><input type="hidden" name="sort_order" value="0">';
+  note="Arşivlenen özel gün takvimde gösterilmez.";
+ }else if(kind==="people"){
+  recordKind="people";heading="Tarihin İnsanlarına yeni kişi ekle";
+  fields='<label>Gazete tarihi<input name="event_date" type="date" required value="'+date+'"></label><label>Kişinin adı<input name="person_name" required maxlength="220"></label><label>Kayıt türü<select name="record_type"><option value="born">Bugün doğan</option><option value="died">Bugün vefat eden</option></select></label><label>Kısa açıklama<textarea name="description" maxlength="3000"></textarea></label><label>Kaynak<select name="source_id">'+sourceOptions()+'</select></label><label>Doğrulama durumu<select name="verification_status"><option value="pending">İnceleme bekliyor</option><option value="verified">Doğrulandı</option><option value="rejected">Reddedildi</option></select></label>';
+  note="Ziyaretçi sayfasında yalnızca doğrulanmış kişi kayıtları gösterilir.";
+ }else if(kind==="sources"){
+  recordKind="sources";heading="Kaynak arşivine yeni kayıt ekle";
+  fields='<label>Kurum / arşiv adı<input name="institution" required maxlength="180"></label><label>Belge veya sayfa başlığı<input name="source_title" maxlength="220"></label><label>Özgün kaynak bağlantısı<input name="source_url" type="url" required placeholder="https://…"></label><label>Arşiv / katalog numarası<input name="archive_identifier"></label><label>Editör notu<textarea name="notes"></textarea></label>';
+  note="Bu kayıt olaylara ve kişilere kaynak olarak bağlanabilir.";
+ }else if(kind==="witness"){
+  recordKind="archiveItems";heading="O Günün Tanığına yeni belge ekle";
+  fields='<label>Bağlı günlük sayı<select name="issue_id">'+issueOptions()+'</select></label><label>Belge / görsel başlığı<input name="title" required maxlength="240"></label><label>Görsel adresi<input name="media_url" type="url" placeholder="https://…"></label><label>Özgün arşiv / eser sayfası<input name="origin_url" type="url" placeholder="https://…"></label><label>Lisans bilgisi<input name="license" placeholder="Public Domain / CC BY…"></label><label>Eser sahibi / atıf<input name="attribution" placeholder="Fotoğrafçı • Arşiv"></label>';
+  note="Yalnızca kullanım hakkı ve kaynak sayfası kontrol edilmiş belgeleri ekleyin.";
+ }else{
+  return "";
+ }
+ return '<section class="admin-panel" style="margin:12px 0"><h3>'+heading+'</h3><form id="archive-create-form" class="admin-form" data-kind="'+recordKind+'"><input type="hidden" name="id">'+fields+'<p class="admin-note">'+note+'</p><div class="actions"><button type="submit">Kaydı oluştur</button><button type="button" class="light" data-archive-create-cancel>Vazgeç</button></div></form></section>';
+}
+
 async function loadArchivePage(){
  const request=++archiveView.request,kind=archiveView.kind,term=archiveView.search.replace(/[%_]/g,"");
  const summary=$("#archive-summary"),results=$("#archive-results"),pages=$("#archive-pages");
