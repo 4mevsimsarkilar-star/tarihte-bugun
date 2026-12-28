@@ -135,17 +135,158 @@ async function refresh(){
  render();
  if(errors.length)say("Bazı yönetim verileri yenilenemedi; diğer bölümler güncellendi. "+errors.join(" • "),true);
 }
+
+const archiveView={kind:"events",status:"all",search:"",from:"",to:"",page:0,size:40,rows:[],total:0,request:0};
+function renderContentArchive(){
+ workspace.innerHTML='<section class="admin-panel"><h2>Kalıcı İçerik Arşivi</h2><p class="admin-note">Tüm haberler, görseller ve günlük içerikler veritabanından aranır. Kayıtlar 40’ar satır hâlinde yüklenir.</p><form id="archive-filter-form" class="archive-filters"><label>Arşiv türü<select id="archive-kind"><option value="events">Tarihî Haberler</option><option value="photos">Fotoğraf Arşivi</option><option value="corners">Günün Köşeleri</option><option value="special">Özel Günler</option><option value="people">Tarihin İnsanları</option><option value="sources">Kaynak Arşivi</option><option value="witness">O Günün Tanığı</option></select></label><label>Durum<select id="archive-status"></select></label><label>Başlık / ad ara<input id="archive-search" type="search" placeholder="Başlık veya kişi adı…"></label><label>Başlangıç<input id="archive-from" type="date"></label><label>Bitiş<input id="archive-to" type="date"></label><button type="submit">Ara</button></form><p id="archive-summary" class="admin-note">Arşiv yükleniyor…</p><div id="archive-results" class="archive-results"></div><div id="archive-pages" class="archive-pagination"></div><div id="archive-editor"></div></section>';
+ const kind=$("#archive-kind"),status=$("#archive-status"),search=$("#archive-search"),from=$("#archive-from"),to=$("#archive-to");
+ kind.value=archiveView.kind;status.innerHTML=archiveStatusOptions(archiveView.kind);status.value=archiveView.status;search.value=archiveView.search;from.value=archiveView.from;to.value=archiveView.to;
+ kind.addEventListener("change",()=>{archiveView.kind=kind.value;archiveView.status="all";archiveView.page=0;status.innerHTML=archiveStatusOptions(kind.value);loadArchivePage();});
+ status.addEventListener("change",()=>{archiveView.status=status.value;archiveView.page=0;loadArchivePage();});
+ $("#archive-filter-form").addEventListener("submit",e=>{e.preventDefault();archiveView.search=search.value.trim();archiveView.from=from.value;archiveView.to=to.value;archiveView.status=status.value;archiveView.page=0;loadArchivePage();});
+ loadArchivePage();
+}
+function archiveStatusOptions(kind){
+ const opts=kind==="events"?[["all","Tüm haberler"],["published","Yayında"],["unpublished","Yayında değil"],["hidden","Pasife alınan"]]
+ :kind==="people"?[["all","Tüm kişiler"],["pending","İncelenmemiş"],["verified","Doğrulandı"],["rejected","Reddedildi"]]
+  :kind==="witness"?[["all","Tüm belgeler"]]
+ :kind==="sources"?[["all","Tüm kaynaklar"]]
+ :[["all","Tüm kayıtlar"],["published","Yayında"],["draft","Taslak"],["archived","Arşivlendi"]];
+ return opts.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");
+}
+async function loadArchivePage(){
+ const request=++archiveView.request,kind=archiveView.kind,term=archiveView.search.replace(/[%_]/g,"");
+ const summary=$("#archive-summary"),results=$("#archive-results"),pages=$("#archive-pages");
+ if(results)results.innerHTML='<div class="admin-empty">Kayıtlar getiriliyor…</div>';
+ try{
+  let q,table,dateCol;
+  if(kind==="events"){
+   table="historical_events";dateCol="event_date";
+   q=supabase.from(table).select("id,event_date,country_scope,headline,body,category,is_published,is_suppressed,source_count,verification_status",{count:"exact"});
+   if(archiveView.status==="published")q=q.eq("is_published",true).eq("is_suppressed",false);
+   if(archiveView.status==="unpublished")q=q.eq("is_published",false).eq("is_suppressed",false);
+   if(archiveView.status==="hidden")q=q.eq("is_suppressed",true);
+   if(term)q=q.ilike("headline","%"+term+"%");
+  }else if(["photos","corners","special"].includes(kind)){
+   table="daily_content";dateCol="content_date";
+   q=supabase.from(table).select("id,content_date,section_key,title,body,extra_text,source_url,media_url,status,sort_order",{count:"exact"});
+   if(kind==="photos")q=q.eq("section_key","photo");
+   if(kind==="corners")q=q.neq("section_key","photo").neq("section_key","special_day");
+   if(kind==="special")q=q.eq("section_key","special_day");
+   if(archiveView.status!=="all")q=q.eq("status",archiveView.status);
+   if(term)q=q.ilike("title","%"+term+"%");
+  }else if(kind==="people"){
+   table="historical_people";dateCol="event_date";
+   q=supabase.from(table).select("id,event_date,person_name,record_type,description,verification_status",{count:"exact"});
+   if(archiveView.status!=="all")q=q.eq("verification_status",archiveView.status);
+   if(term)q=q.ilike("person_name","%"+term+"%");
+  }else if(kind==="sources"){
+   table="sources";dateCol=null;
+   q=supabase.from(table).select("id,institution,source_title,source_url,archive_identifier,notes,created_at",{count:"exact"});
+   if(term)q=q.ilike("institution","%"+term+"%");
+  }else{
+   table="archive_items";dateCol=null;
+   q=supabase.from(table).select("id,title,media_url,origin_url,license,attribution,created_at",{count:"exact"});
+   if(term)q=q.ilike("title","%"+term+"%");
+  }
+  if(dateCol){if(archiveView.from)q=q.gte(dateCol,archiveView.from);if(archiveView.to)q=q.lte(dateCol,archiveView.to);}
+  if(kind==="witness"){if(archiveView.from)q=q.gte("created_at",archiveView.from+"T00:00:00");if(archiveView.to)q=q.lte("created_at",archiveView.to+"T23:59:59");}
+  q=dateCol?q.order(dateCol,{ascending:false}).order("id",{ascending:false}):q.order("created_at",{ascending:false});
+  const start=archiveView.page*archiveView.size;
+  const {data,error,count}=await q.range(start,start+archiveView.size-1);
+  if(error)throw error;if(request!==archiveView.request)return;
+  archiveView.rows=data||[];archiveView.total=count||0;
+  if(summary)summary.textContent=archiveView.total.toLocaleString("tr-TR")+" kayıt • "+(archiveView.total?start+1:0)+"–"+Math.min(start+archiveView.size,archiveView.total)+" gösteriliyor";
+  if(results)results.innerHTML=archiveView.rows.length?archiveView.rows.map(renderArchiveCard).join(""):'<div class="admin-empty">Bu aramada kayıt bulunamadı.</div>';
+  const totalPages=Math.max(1,Math.ceil(archiveView.total/archiveView.size));
+  if(pages)pages.innerHTML='<button type="button" class="light" data-archive-page="'+Math.max(0,archiveView.page-1)+'" '+(archiveView.page===0?"disabled":"")+'>Önceki</button><span>Sayfa '+(archiveView.page+1)+' / '+totalPages+'</span><button type="button" class="light" data-archive-page="'+Math.min(totalPages-1,archiveView.page+1)+'" '+(archiveView.page>=totalPages-1?"disabled":"")+'>Sonraki</button>';
+ }catch(error){if(request===archiveView.request){if(summary)summary.textContent="Arşiv yüklenemedi: "+(error.message||"Bağlantı hatası");if(results)results.innerHTML='<div class="admin-empty">Arşiv kayıtları alınamadı.</div>';}}
+}
+
+
+function archiveSafeLink(value,label){
+ const url=String(value||"").trim();return /^https?:\/\//i.test(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+label+' ↗</a>':"";
+}
+function renderArchiveCard(row){
+ const kind=archiveView.kind;let title="",meta="",body="",media="",links="",buttons="";
+ if(kind==="events"){
+  title=row.headline||"Başlıksız haber";meta=dateTR(row.event_date)+" • "+(row.country_scope==="turkiye"?"Türkiye":"Dünya")+" • "+(row.source_count||0)+" kaynak • "+(row.is_published?"Yayında":"Yayında değil")+(row.is_suppressed?" • Pasif":"");
+  body=(row.body||"").slice(0,280);buttons='<button data-archive-edit="'+row.id+'">Düzenle</button><button class="secondary" data-archive-toggle="'+row.id+'">'+(row.is_published?"Yayından kaldır":"Yayımla")+'</button>';
+ }else if(["photos","corners","special"].includes(kind)){
+  title=(dailySectionLabels[row.section_key]||row.section_key)+" • "+(row.title||"Başlıksız");meta=dateTR(row.content_date)+" • "+dailyStatusLabel(row.status);body=(row.body||"").slice(0,240);
+  if(row.media_url&&/^https?:\/\//i.test(row.media_url))media='<img class="archive-thumb" src="'+esc(row.media_url)+'" alt="" loading="lazy">';
+  links=archiveSafeLink(row.source_url,"Kaynağı aç");buttons='<button data-archive-edit="'+row.id+'">Düzenle</button><button class="secondary" data-archive-toggle="'+row.id+'">'+(row.status==="published"?"Arşivle":"Yayımla")+'</button>';
+ }else if(kind==="people"){
+  title=row.person_name||"İsimsiz kişi";meta=dateTR(row.event_date)+" • "+(row.record_type==="born"?"Doğan":"Vefat eden")+" • "+(row.verification_status||"pending");body=row.description||"";buttons='<button data-archive-edit="'+row.id+'">Düzenle</button>';
+ }else if(kind==="sources"){
+  title=row.institution||"Kaynak kurumu";meta=row.source_title||"Başlık belirtilmemiş";body=[row.archive_identifier,row.notes].filter(Boolean).join(" • ");links=archiveSafeLink(row.source_url,"Kaynağı aç");buttons='<button data-archive-edit="'+row.id+'">Düzenle</button>';
+ }else{
+  title=row.title||"Başlıksız belge";meta=(row.license||"Lisans belirtilmemiş")+" • "+(row.attribution||"Atıf belirtilmemiş");
+  if(row.media_url&&/^https?:\/\//i.test(row.media_url))media='<img class="archive-thumb" src="'+esc(row.media_url)+'" alt="" loading="lazy">';
+  links=archiveSafeLink(row.origin_url,"Arşiv kaynağını aç");buttons='<button data-archive-edit="'+row.id+'">Düzenle</button>';
+ }
+ return '<article class="admin-card archive-record">'+media+'<div class="archive-record-main"><h3>'+esc(title)+'</h3><p>'+esc(meta)+'</p>'+(body?'<p>'+esc(body)+'</p>':"")+(links?'<p>'+links+'</p>':"")+'<div class="actions">'+buttons+'</div></div></article>';
+}
+
+
+function openArchiveEditor(id){
+ const row=archiveView.rows.find(x=>String(x.id)===String(id));if(!row)return;
+ const kind=archiveView.kind;let fields="",heading="";
+ if(kind==="events"){
+  heading="Tarihî haberi düzenle";
+  fields='<label>Başlık<input name="headline" required maxlength="220" value="'+esc(row.headline)+'"></label><label>Olayın anlatımı<textarea name="body" required minlength="20">'+esc(row.body||"")+'</textarea></label><label>Bölüm<select name="country_scope"><option value="turkiye" '+(row.country_scope==="turkiye"?"selected":"")+'>Türkiye’de Bugün</option><option value="world" '+(row.country_scope==="world"?"selected":"")+'>Dünyada Bugün</option></select></label><label>Kategori<input name="category" value="'+esc(row.category||"")+'"></label><label class="checkline"><input type="checkbox" name="is_published" '+(row.is_published?"checked":"")+'> Yayımla</label><label class="checkline"><input type="checkbox" name="is_suppressed" '+(row.is_suppressed?"checked":"")+'> Arşivde pasife al</label>';
+ }else if(["photos","corners","special"].includes(kind)){
+  heading="Günlük içeriği düzenle";
+  fields='<label>Yayın tarihi<input type="date" name="content_date" required value="'+esc(row.content_date)+'"></label><label>Başlık<input name="title" maxlength="240" value="'+esc(row.title||"")+'"></label><label>İçerik<textarea name="body" maxlength="12000">'+esc(row.body||"")+'</textarea></label><label>Ek bilgi<textarea name="extra_text" maxlength="4000">'+esc(row.extra_text||"")+'</textarea></label><label>Kaynak bağlantısı<input type="url" name="source_url" value="'+esc(row.source_url||"")+'"></label><label>Fotoğraf / medya adresi<input type="url" name="media_url" value="'+esc(row.media_url||"")+'"></label><label>Yayın durumu<select name="status"><option value="published" '+(row.status==="published"?"selected":"")+'>Yayında</option><option value="draft" '+(row.status==="draft"?"selected":"")+'>Taslak</option><option value="archived" '+(row.status==="archived"?"selected":"")+'>Arşivlendi</option></select></label><input type="hidden" name="sort_order" value="'+Number(row.sort_order||0)+'">';
+ }else if(kind==="sources"){
+  heading="Kaynak kaydını düzenle";
+  fields='<label>Kurum / arşiv adı<input name="institution" required maxlength="180" value="'+esc(row.institution||"")+'"></label><label>Belge veya sayfa başlığı<input name="source_title" maxlength="220" value="'+esc(row.source_title||"")+'"></label><label>Kaynak bağlantısı<input type="url" name="source_url" required value="'+esc(row.source_url||"")+'"></label><label>Arşiv / katalog numarası<input name="archive_identifier" value="'+esc(row.archive_identifier||"")+'"></label><label>Editör notu<textarea name="notes">'+esc(row.notes||"")+'</textarea></label>';
+ }else if(kind==="people"){
+  heading="Kişi kaydını düzenle";
+  fields='<label>Adı<input name="person_name" required maxlength="220" value="'+esc(row.person_name)+'"></label><label>Açıklama<textarea name="description" maxlength="3000">'+esc(row.description||"")+'</textarea></label><label>Kayıt türü<select name="record_type"><option value="born" '+(row.record_type==="born"?"selected":"")+'>Doğan</option><option value="died" '+(row.record_type==="died"?"selected":"")+'>Vefat eden</option></select></label><label>Doğrulama<select name="verification_status"><option value="pending" '+(row.verification_status==="pending"?"selected":"")+'>İncelenmemiş</option><option value="verified" '+(row.verification_status==="verified"?"selected":"")+'>Doğrulandı</option><option value="rejected" '+(row.verification_status==="rejected"?"selected":"")+'>Reddedildi</option></select></label>';
+ }else{
+  heading="Tanık belgesini düzenle";
+  fields='<label>Başlık<input name="title" required maxlength="240" value="'+esc(row.title||"")+'"></label><label>Görsel adresi<input type="url" name="media_url" value="'+esc(row.media_url||"")+'"></label><label>Kaynak sayfası<input type="url" name="origin_url" value="'+esc(row.origin_url||"")+'"></label><label>Lisans<input name="license" value="'+esc(row.license||"")+'"></label><label>Atıf<input name="attribution" value="'+esc(row.attribution||"")+'"></label>';
+ }
+ const host=$("#archive-editor");if(!host)return;
+ host.innerHTML='<div class="archive-edit-overlay"><section class="archive-edit-panel"><div class="archive-manager-head"><h2>'+heading+'</h2><button type="button" class="secondary" data-archive-close>✕</button></div><form id="archive-edit-form" data-kind="'+kind+'" data-id="'+row.id+'">'+fields+'<div class="actions"><button type="submit">Kaydet</button><button type="button" class="light" data-archive-close>Vazgeç</button></div></form></section></div>';
+}
+async function saveArchiveEditor(form){
+ const kind=form.dataset.kind,id=Number(form.dataset.id),el=form.elements;
+ const v=n=>el[n]?.value??null,b=n=>!!el[n]?.checked;
+ let table,payload={};
+ if(kind==="events"){table="historical_events";payload={headline:v("headline").trim(),body:v("body").trim(),country_scope:v("country_scope"),category:v("category")?.trim()||null,is_published:b("is_published"),is_suppressed:b("is_suppressed")};}
+ else if(["photos","corners","special"].includes(kind)){table="daily_content";payload={content_date:v("content_date"),title:v("title")?.trim()||null,body:v("body")?.trim()||null,extra_text:v("extra_text")?.trim()||null,source_url:v("source_url")?.trim()||null,media_url:v("media_url")?.trim()||null,status:v("status"),updated_at:new Date().toISOString()};}
+ else if(kind==="people"){table="historical_people";payload={person_name:v("person_name").trim(),description:v("description")?.trim()||null,record_type:v("record_type"),verification_status:v("verification_status")};}
+ else if(kind==="sources"){table="sources";payload={institution:v("institution").trim(),source_title:v("source_title")?.trim()||null,source_url:v("source_url").trim(),archive_identifier:v("archive_identifier")?.trim()||null,notes:v("notes")?.trim()||null};}
+ else{table="archive_items";payload={title:v("title").trim(),media_url:v("media_url")?.trim()||null,origin_url:v("origin_url")?.trim()||null,license:v("license")?.trim()||null,attribution:v("attribution")?.trim()||null};}
+ const {data,error}=await supabase.from(table).update(payload).eq("id",id).select("id").maybeSingle();
+ if(error)throw error;if(!data)throw new Error("Kayıt güncellenemedi; erişim izni bulunamadı.");
+ await audit("archive_update",table,id,{archive_manager:true});
+ $("#archive-editor").innerHTML="";say("Arşiv kaydı güncellendi.");await loadArchivePage();
+}
+async function toggleArchiveRecord(id){
+ const row=archiveView.rows.find(x=>String(x.id)===String(id));if(!row)return;
+ let table,payload;
+ if(archiveView.kind==="events"){table="historical_events";payload={is_published:!row.is_published};}
+ else if(["photos","corners","special"].includes(archiveView.kind)){table="daily_content";payload={status:row.status==="published"?"archived":"published",updated_at:new Date().toISOString()};}
+ else return;
+ const {data,error}=await supabase.from(table).update(payload).eq("id",Number(id)).select("id").maybeSingle();
+ if(error)throw error;if(!data)throw new Error("Yayın durumu değiştirilemedi.");
+ await audit("archive_status_change",table,Number(id),payload);say("Yayın durumu değiştirildi.");await loadArchivePage();
+}
+
 function tabs(){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));}
 function applyRoleTabs(){
- const editorTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","slice"]);
- const viewerTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","automation","promotion","slice"]);
+ const editorTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","slice","contentArchive"]);
+ const viewerTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","automation","promotion","slice","contentArchive"]);
  document.querySelectorAll("[data-tab]").forEach(button=>{const key=button.dataset.tab;button.hidden=state.role==="editor"?!editorTabs.has(key):state.role==="viewer"?!viewerTabs.has(key):false;});
  const analyticsLink=document.querySelector(".admin-analytics-link");if(analyticsLink)analyticsLink.hidden=state.role==="editor";
 }
 function applyRoleView(){if(state.role!=="viewer")return;workspace.classList.add("role-viewer");workspace.querySelectorAll("input,select,textarea,button").forEach(control=>{control.disabled=true;});}
 function render(){
  tabs();
- if(state.tab==="issues"||state.tab==="events")renderDailyGazette();if(state.tab==="sources")renderSources();if(state.tab==="people")renderPeople();if(state.tab==="submissions")renderSubmissions();if(state.tab==="submissionChanges")renderSubmissionChanges();if(state.tab==="visuals")renderVisuals();if(state.tab==="members")renderMembers();if(state.tab==="dailyContent")renderDailyContent();if(state.tab==="specialDays")renderSpecialDays();if(state.tab==="automation")renderAutomation();if(state.tab==="promotion")renderPromotion();if(state.tab==="archive")renderArchive();if(state.tab==="editorial")renderEditorial();if(state.tab==="slice")renderSlice();
+ if(state.tab==="issues"||state.tab==="events")renderDailyGazette();if(state.tab==="contentArchive")renderContentArchive();if(state.tab==="sources")renderSources();if(state.tab==="people")renderPeople();if(state.tab==="submissions")renderSubmissions();if(state.tab==="submissionChanges")renderSubmissionChanges();if(state.tab==="visuals")renderVisuals();if(state.tab==="members")renderMembers();if(state.tab==="dailyContent")renderDailyContent();if(state.tab==="specialDays")renderSpecialDays();if(state.tab==="automation")renderAutomation();if(state.tab==="promotion")renderPromotion();if(state.tab==="archive")renderArchive();if(state.tab==="editorial")renderEditorial();if(state.tab==="slice")renderSlice();
  applyRoleView();
 }
 function issueOptions(selected=""){return '<option value="">Sayıya bağlama (isteğe bağlı)</option>'+state.issues.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(dateTR(x.issue_date))+' — '+esc(x.title)+'</option>').join("");}
@@ -444,7 +585,7 @@ async function removeRecord(kind,id){
  await audit("delete",kind,numericId,{table:tableName});
  say("Kayıt silindi.");await refresh();
 }
-workspace.addEventListener("submit",async e=>{if(state.role==="viewer"){e.preventDefault();say("Görüntüleyici yetkisi yalnızca inceleme ve görüntüleme içindir.",true);return;}if(e.target.id!=="record-form")return;e.preventDefault();try{await saveRecord(e.target);}catch(err){say("Haber kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}});
+workspace.addEventListener("submit",async e=>{if(state.role==="viewer"){e.preventDefault();say("Görüntüleyici yetkisi yalnızca inceleme ve görüntüleme içindir.",true);return;}if(e.target.id==="archive-edit-form"){e.preventDefault();try{await saveArchiveEditor(e.target);}catch(err){say("Arşiv kaydı güncellenemedi: "+(err?.message||"Beklenmeyen hata"),true);}return;}if(e.target.id!=="record-form")return;e.preventDefault();try{await saveRecord(e.target);}catch(err){say("Haber kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}});
 workspace.addEventListener("click",async e=>{
  const clearDailyDate=e.target.closest("[data-clear-daily-date]");if(clearDailyDate){state.dailyDateFilter="";renderDailyContent();return;}
  const b=e.target.closest("button, a[data-edit-profile]");if(!b)return;
@@ -464,7 +605,7 @@ workspace.addEventListener("click",async e=>{
    return;
   }
  }
- if(b.id==="refresh-promotion"){renderPromotion();return;}
+ if(b.dataset.archivePage!==undefined){archiveView.page=Number(b.dataset.archivePage)||0;loadArchivePage();return;}if(b.dataset.archiveEdit){openArchiveEditor(b.dataset.archiveEdit);return;}if(b.dataset.archiveClose!==undefined){$("#archive-editor").innerHTML="";return;}if(b.dataset.archiveToggle){try{await toggleArchiveRecord(b.dataset.archiveToggle);}catch(err){say("Arşiv işlemi başarısız: "+(err?.message||"Beklenmeyen hata"),true);}return;}if(b.id==="refresh-promotion"){renderPromotion();return;}
  if(b.id==="run-automation"){
   b.disabled=true;b.textContent="Taranıyor…";
   try{
