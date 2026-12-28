@@ -136,63 +136,7 @@ async function refresh(){
  if(errors.length)say("Bazı yönetim verileri yenilenemedi; diğer bölümler güncellendi. "+errors.join(" • "),true);
 }
 
-const archiveBrowser={kind:"events",status:"all",search:"",from:"",to:"",page:0,pageSize:40,rows:[],total:0,counts:null,loading:false};
-const archiveKindLabels={events:"Tarihî Haberler",photos:"Fotoğraf Arşivi",corners:"Günün Köşeleri",special:"Özel Günler",people:"Tarihin İnsanları",witness:"O Günün Tanığı"};
-function archiveSafeUrl(value){const raw=String(value||"").trim();return /^https?:\/\/[^ ]+$/i.test(raw)?raw:"";}
-function archiveStatusOptions(kind){
- const opts=kind==="events"?[["all","Tüm haberler"],["published","Yayında"],["unpublished","Yayında değil"],["hidden","Pasife alınan"]]
-  :kind==="people"?[["all","Tüm kayıtlar"],["pending","İncelenmemiş"],["verified","Doğrulandı"],["rejected","Reddedildi"]]
-  :kind==="witness"?[["all","Tüm kayıtlar"]]
-  :[["all","Tüm kayıtlar"],["published","Yayında"],["draft","Taslak"],["archived","Arşivlendi"]];
- return opts.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");
-}
-function renderContentArchive(){
- workspace.innerHTML='<section class="admin-panel archive-manager"><div class="archive-manager-head"><div><h2>Kalıcı İçerik Arşivi</h2><p class="admin-note">Haberler, görseller ve günlük köşeler burada saklanır. Kayıtlar silinmeden listelenir; arama ve sayfalama veritabanı üzerinden yapılır.</p></div><button type="button" class="secondary" id="archive-refresh">Arşivi yenile</button></div><div class="archive-counts" id="archive-counts"><div><strong>…</strong><span>Haber</span></div><div><strong>…</strong><span>Fotoğraf</span></div><div><strong>…</strong><span>Günün köşesi</span></div><div><strong>…</strong><span>Kişi</span></div><div><strong>…</strong><span>Tanık belgesi</span></div></div><form id="archive-filter-form" class="archive-filters"><label>Arşiv türü<select id="archive-kind"><option value="events">Tarihî Haberler</option><option value="photos">Fotoğraf Arşivi</option><option value="corners">Günün Köşeleri</option><option value="special">Özel Günler</option><option value="people">Tarihin İnsanları</option><option value="witness">O Günün Tanığı</option></select></label><label>Durum<select id="archive-status">'+archiveStatusOptions("events")+'</select></label><label>Başlık / ad ara<input id="archive-search" type="search" placeholder="Başlık veya kişi adı…"></label><label>Başlangıç tarihi<input id="archive-from" type="date"></label><label>Bitiş tarihi<input id="archive-to" type="date"></label><button type="submit">Ara</button></form><p class="archive-result-summary" id="archive-result-summary">Arşiv kayıtları yükleniyor…</p><div id="archive-results" class="archive-results"><div class="admin-empty">Kayıtlar yükleniyor…</div></div><div id="archive-pagination" class="archive-pagination"></div><div id="archive-edit-host"></div></section>';
- const kind=$("#archive-kind"),status=$("#archive-status"),search=$("#archive-search"),from=$("#archive-from"),to=$("#archive-to");
- kind.addEventListener("change",()=>{archiveBrowser.kind=kind.value;archiveBrowser.page=0;status.innerHTML=archiveStatusOptions(kind.value);archiveBrowser.status="all";loadArchiveBrowser();});
- status.addEventListener("change",()=>{archiveBrowser.status=status.value;archiveBrowser.page=0;loadArchiveBrowser();});
- from.addEventListener("change",()=>{archiveBrowser.from=from.value;archiveBrowser.page=0;loadArchiveBrowser();});
- to.addEventListener("change",()=>{archiveBrowser.to=to.value;archiveBrowser.page=0;loadArchiveBrowser();});
- search.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();archiveBrowser.search=search.value.trim();archiveBrowser.page=0;loadArchiveBrowser();}});
- $("#archive-filter-form").addEventListener("submit",e=>{e.preventDefault();archiveBrowser.search=search.value.trim();archiveBrowser.from=from.value;archiveBrowser.to=to.value;archiveBrowser.status=status.value;archiveBrowser.page=0;loadArchiveBrowser();});
- $("#archive-refresh").addEventListener("click",()=>{archiveBrowser.counts=null;loadArchiveBrowser();});
- loadArchiveBrowser();
-}
-async function loadArchiveCounts(){
- const count=async(table,extra)=>{let q=supabase.from(table).select("id",{count:"exact",head:true});if(extra)q=extra(q);const r=await q;if(r.error)throw r.error;return r.count||0;};
- const values=await Promise.all([
-  count("historical_events"),
-  count("daily_content",q=>q.eq("section_key","photo").not("media_url","is",null)),
-  count("daily_content",q=>q.neq("section_key","photo").neq("section_key","special_day")),
-  count("historical_people"),
-  count("archive_items")
- ]);
- archiveBrowser.counts=values;
- const labels=["Haber","Fotoğraf","Günün köşesi","Kişi","Tanık belgesi"];
- const node=$("#archive-counts");if(node)node.innerHTML=values.map((v,i)=>'<div><strong>'+Number(v).toLocaleString("tr-TR")+'</strong><span>'+labels[i]+'</span></div>').join("");
-}
-function archiveDateFilter(query,column){
- if(archiveBrowser.from)query=query.gte(column,archiveBrowser.from);
- if(archiveBrowser.to)query=query.lte(column,archiveBrowser.to);
- return query;
-}
-async function loadArchiveBrowser(){
- if(archiveBrowser.loading)return;
- archiveBrowser.loading=true;
- const resultNode=$("#archive-results"),summary=$("#archive-result-summary"),pager=$("#archive-pagination");
- if(resultNode)resultNode.innerHTML='<div class="admin-empty">Arşiv kayıtları getiriliyor…</div>';
- if(summary)summary.textContent="Veritabanı aranıyor…";
- try{
-  if(!archiveBrowser.counts)await loadArchiveCounts();
-  const kind=archiveBrowser.kind,term=archiveBrowser.search;
-  let query,table,dateColumn;
-  if(kind==="events"){
-   table="historical_events";dateColumn="event_date";
-   query=supabase.from(table).select("id,event_date,country_scope,headline,body,category,verification_status,is_published,is_suppressed,source_count,independent_source_count,quality_score",{count:"exact"});
-   if(archiveBrowser.status==="published")query=query.eq("is_published",true).eq("is_suppressed",false);
-   else if(archiveBrowser.status==="unpublished")query=query.eq("is_published",false).eq("is_suppressed",false);
-   else if(archiveBrowser.status==="hidden")query=query.eq("is_suppressed",true);
-   if(term)query=query.ilike("headline","%"+term.replace(/[%_]/g,"\\function tabs(){document.querySelectorAll("[data-tab]")")+"%");
+function tabs(){document.querySelectorAll("[data-tab]")")+"%");
   }else if(kind==="photos"||kind==="corners"||kind==="special"){
    table="daily_content";dateColumn="content_date";
    query=supabase.from(table).select("id,content_date,section_key,title,body,extra_text,source_url,media_url,status,is_suppressed,sort_order",{count:"exact"});
