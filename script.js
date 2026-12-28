@@ -464,6 +464,7 @@ function dayIndex(length,dateValue=selectedHistoryDate){
 let activeManagedDailyDate=null,activeManagedDailyItems=[];
 async function renderDailyCulture(dateValue=selectedHistoryDate){
  if(activeManagedDailyDate!==dateValue){activeManagedDailyDate=dateValue;activeManagedDailyItems=[];}
+ applyManagedDailyContent([],dateValue);
  fillDailyExtras(dateValue);
  const quote=document.getElementById("daily-quote");
  if(quote)quote.textContent="“"+dailyQuotes[dayIndex(dailyQuotes.length)]+"”";
@@ -538,7 +539,7 @@ function applyManagedDailyContent(items=[],dateValue=selectedHistoryDate){
  const sectionNodes={daily_word:"daily-word",quote:"daily-quote",poem:"daily-poem-title",recipe:"daily-recipe-title",joke:"daily-joke",riddle:"daily-riddle",fact:"daily-fact-title",proverb:"daily-proverb",discover:"daily-discover-title",music:"daily-music-title",photo:"daily-photo-image",girl_names:"daily-girl-names",boy_names:"daily-boy-names"};
  Object.entries(sectionNodes).forEach(([key,id])=>{const card=document.getElementById(id)?.closest("article");if(card)card.hidden=false;});
  const allRecords=new Map(items.map(x=>[x.section_key,x]));
- Object.entries(sectionNodes).forEach(([key,id])=>{const row=allRecords.get(key);if(row&&row.status!=="published"){const card=document.getElementById(id)?.closest("article");if(card)card.hidden=true;}});
+ Object.entries(sectionNodes).forEach(([key,id])=>{const row=allRecords.get(key),card=document.getElementById(id)?.closest("article");if(card)card.hidden=!row||row.status!=="published";});
  const records=new Map(items.filter(x=>x.status==="published").map(x=>[x.section_key,x]));
  const put=(id,value)=>{const node=document.getElementById(id);if(node&&value!==undefined&&value!==null)node.textContent=value;};
  const word=records.get("daily_word");
@@ -574,8 +575,8 @@ async function loadPublishedDate(dateValue){
     if(issueResult.error)console.warn("Sayı bilgisi yüklenemedi:",issueResult.error);
     const issue=issueResult.data||null;
     const [eventResult,peopleResult,archiveResult,readerResult,memberVisualResult,editorialResult,periodHistoryResult,dailyContentResult,specialDayResult]=await Promise.all([
-      db.from("historical_events").select("id,event_date,country_scope,headline,body,category,verification_status,source_count,independent_source_count,quality_score,is_published,is_suppressed").eq("event_date",dateValue).eq("is_suppressed",false).eq("is_published",true).order("quality_score",{ascending:false}).order("created_at",{ascending:true}),
-      db.from("historical_people").select("id,event_date,person_name,record_type,description,verification_status").eq("event_date",dateValue).order("person_name"),
+      db.from("historical_events").select("id,event_date,event_month_day,country_scope,headline,body,category,verification_status,source_count,independent_source_count,quality_score,is_published,is_suppressed").eq("event_month_day",dateValue.slice(5)).eq("is_suppressed",false).eq("is_published",true).order("quality_score",{ascending:false}).order("created_at",{ascending:true}),
+      db.from("historical_people").select("id,event_date,event_month_day,person_name,record_type,description,verification_status").eq("event_month_day",dateValue.slice(5)).order("person_name"),
       issue ? db.from("archive_items").select("id,event_id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null}),
       db.from("reader_submissions").select("id,nickname,title,body,category,created_at,user_id").eq("status","approved").order("created_at",{ascending:false}),
       db.from("member_visual_submissions").select("id,user_id,visual_type,image_path,display_name,caption,created_at").eq("status","approved").order("created_at",{ascending:false}),
@@ -596,7 +597,7 @@ async function loadPublishedDate(dateValue){
     let events=eventResult.data||[];
     const people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], memberVisuals=memberVisualResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
     activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
-    if(!dailyContentItems.length)await persistGeneratedDailyContent(db,dateValue);
+    // Köşeler yalnızca önceden hazırlanmış veritabanı kayıtlarından gösterilir; boş güne varsayılan içerik yazılmaz.
     renderSpecialCountdown(specialDayItems,dateValue);
     const eventIds=events.map(e=>e.id);
     let eventSourceMap=new Map();
@@ -642,126 +643,7 @@ async function loadPublishedDate(dateValue){
       if(phrases.some(phrase=>normalized.includes(phrase)))return true;
       return normalized.includes("anayasa mahkemesi")&&!/(kanada|abd|amerika|birlesik krallik|guney afrika|isvec|fransa|almanya)/.test(normalized);
     };
-    // Türkçe tarih akışını da yükle; Türkçe kaynaklı kayıtlar ve varsa makale görselleri kullanılır.
-    // EOKA'ya toplu ve tartışmasız biçimde atıf yapan, 1963 olaylarını ve 25 Aralık uçuşlarını
-    // tek bir anlatıda birleştiren eski takvim metni doğrulanmış kayıt olarak gösterilmez.
-    const isRejectedCyprus1963FeedText=(value,year)=>{
-      const normalized=String(value||"").normalize("NFKD")
-        .replace(/[\u0300-\u036f]/g,"")
-        .replace(/[ıİ]/g,"i")
-        .toLocaleLowerCase("tr-TR")
-        .replace(/[^a-z0-9]+/g," ")
-        .trim();
-      // 1963 Kıbrıs kaydında EOKA saldırıları ile 25 Aralık uçuşlarını
-      // tek olay gibi birleştiren metin Türkçe canlı akıştan çıkarılır.
-      return Number(year)===1963
-        && normalized.includes("eoka")
-        && normalized.includes("turklere karsi saldirilar")
-        && normalized.includes("turkiye savas ucaklari");
-    };
-    try{
-      const month=String(Number(dateValue.slice(5,7))).padStart(2,"0");
-      const day=String(Number(dateValue.slice(8,10))).padStart(2,"0");
-      const turkishResponse=await fetch("https://api.wikimedia.org/feed/v1/wikipedia/tr/onthisday/events/"+month+"/"+day,{
-        headers:{"accept":"application/json"},
-        signal:AbortSignal.timeout(12000)
-      });
-      if(turkishResponse.ok){
-        const turkishFeed=await turkishResponse.json();
-        const turkishItems=Array.isArray(turkishFeed.events)?turkishFeed.events.slice(0,40):[];
-        // Canlı Türkçe tarih akışı her sayfa açılışında yeniden geldiği için,
-        // yönetici silme kayıtlarını aynı keşif anahtarıyla burada da uygula.
-        const {data:removedFeedRows,error:removedFeedError}=await db
-          .from("content_removals").select("discovery_key").eq("issue_date",dateValue);
-        if(removedFeedError)throw removedFeedError;
-        const removedFeedKeys=new Set((removedFeedRows||[]).map(row=>String(row.discovery_key||"")).filter(Boolean));
-        for(let index=0;index<turkishItems.length;index++){
-          const item=turkishItems[index];
-          const text=String(item.text||"").trim();
-          const year=Number(item.year);
-          const page=Array.isArray(item.pages)?item.pages.find(x=>x&&x.title):null;
-          const pageTitle=String(page?.title||"").replaceAll("_"," ").trim();
-          if(!text||!Number.isFinite(year))continue;
-          if(isRejectedCyprus1963FeedText(text+" "+pageTitle,year))continue;
-          const keyInput=dateValue+"|events|"+year+"|"+text;
-          const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(keyInput));
-          const discoveryKey=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
-          if(removedFeedKeys.has(discoveryKey))continue;
-          const articleUrl=String(page?.content_urls?.desktop?.page||(
-            pageTitle?"https://tr.wikipedia.org/wiki/"+encodeURIComponent(pageTitle.replace(/ /g,"_")):""
-          ));
-          const imageUrl=String(page?.thumbnail?.source||page?.originalimage?.source||"");
-          events.push({
-            id:"tr-onthisday-"+dateValue.slice(5)+"-"+year+"-"+index,
-            event_date:dateValue,
-            country_scope:isTurkishEvent(text+" "+pageTitle)?"turkiye":"world",
-            headline:text,
-            body:year+" yılında: "+text+"\n\nTürkçe tarih kaynağından alınan kayıttır.",
-            category:"Türkçe tarih arşivi",
-            verification_status:"source_pending",
-            source_url:articleUrl,
-            source_name:"Türkçe tarih akışı • Türkçe Wikipedia",
-            image_url:imageUrl,
-            image_source_url:articleUrl,
-            image_alt:pageTitle||text
-          });
-        }
-      }
-    }catch(error){console.warn("Türkçe tarih akışı yüklenemedi:",error);}
-    const existingEventKeys=new Set(events.map(e=>(e.headline||"").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu," ").trim()));
-    periodHistoryEvents.forEach(record=>{
-      const headline=String(record.event_year)+" — "+record.event_text;
-      const key=record.event_text.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu," ").trim();
-      if(existingEventKeys.has(key))return;
-      events.push({id:"gaste-"+record.id,event_date:dateValue,country_scope:isTurkishEvent(record.event_text)?"turkiye":"world",headline,body:"Kaynak bağlantısı eklenmiştir; okuyucu ayrıntıları ilgili kaynaktan inceleyebilir.",category:"Arşiv kaydı",verification_status:"source_pending",source_url:record.source_url,source_name:record.source_name});
-      existingEventKeys.add(key);
-    });
-    // Osmanlı kronolojisini ayrı bir kutu açmadan mevcut Türkiye haber akışına kat.
-    // Bu veri yıl düzeyindedir; seçili günün yıl dönümüymüş gibi gösterilmez.
-    try{
-      const response=await fetch("https://raw.githubusercontent.com/padisahlaratlasi/padisahlar-atlasi-data/main/events.csv",{cache:"force-cache"});
-      if(response.ok){
-        const csv=await response.text();
-        const parseCsv=(value)=>{
-          const rows=[];let row=[],field="",quoted=false;
-          for(let i=0;i<value.length;i++){
-            const ch=value[i];
-            if(quoted){
-              if(ch==='"'&&value[i+1]==='"'){field+='"';i++;}
-              else if(ch==='"')quoted=false;
-              else field+=ch;
-            }else if(ch==='"')quoted=true;
-            else if(ch===","){row.push(field);field="";}
-            else if(ch==="\n"){row.push(field);rows.push(row);row=[];field="";}
-            else if(ch!=="\r")field+=ch;
-          }
-          if(field.length||row.length){row.push(field);rows.push(row);}
-          return rows;
-        };
-        const rows=parseCsv(csv),headers=rows.shift()||[];
-        const col=name=>headers.indexOf(name);
-        const sourceRows=rows.map(row=>({
-          id:row[col("id")],name:row[col("name_tr")],year:Number(row[col("year")]),
-          type:row[col("type_tr")],sultan:row[col("sultan_tr")],source:row[col("source_url")]
-        })).filter(x=>x.name&&Number.isFinite(x.year)&&String(x.year)!=="0"&&x.year>=1200&&x.year<=2026);
-        if(sourceRows.length){
-          const seed=(Number(dateValue.slice(5,7))*31+Number(dateValue.slice(8,10)))%sourceRows.length;
-          const selected=Array.from({length:6},(_,i)=>sourceRows[(seed+i*7)%sourceRows.length]);
-          selected.forEach(item=>{
-            const id="ottoman-chronology-"+item.id;
-            if(events.some(ev=>ev.id===id))return;
-            events.push({
-              id,event_date:dateValue,country_scope:"turkiye",
-              headline:item.year+" — "+item.name,
-              body:"Osmanlı tarihinden kronolojik seçki. Dönem: "+item.year+"; olay türü: "+(item.type||"tarihî olay")+(item.sultan?" • Hükümdar: "+item.sultan:"")+".",
-              category:"Osmanlı tarihi",verification_status:"source_pending",
-              source_url:item.source||"https://padisahlaratlasi.com/acik-veri/",
-              source_name:"Osmanlı kronolojisi • Padişahlar Atlası",chronology_only:true,event_year:item.year
-            });
-          });
-        }
-      }
-    }catch(error){console.warn("Osmanlı kronolojisi yüklenemedi:",error);}
+    // Günlük tarih kayıtları yalnızca kalıcı veritabanı arşivinden alınır; sayfa açılışında canlı tarih akışı çağrılmaz.
     // Türkçe sayfada yabancı dilde kalmış başlık/açıklamalar gösterilmez.
     events=events.filter(ev=>!isLikelyForeignLanguageEvent(String(ev.headline||"")+" "+String(ev.body||"")));
     // Aynı tarihî olayı farklı cümlelerle veren kayıtları tek haberde birleştir.
