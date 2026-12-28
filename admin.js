@@ -263,7 +263,7 @@ async function loadArchivePage(){
   const {data,error,count}=await q.range(start,start+archiveView.size-1);
   if(error)throw error;if(request!==archiveView.request)return;
   archiveView.rows=data||[];archiveView.total=count||0;
-  if(summary)summary.textContent=archiveView.total.toLocaleString("tr-TR")+" kayıt"+(archiveView.targetDate?" • yayın günü: "+dateTR(archiveView.targetDate):"")+" • "+(archiveView.total?start+1:0)+"–"+Math.min(start+archiveView.size,archiveView.total)+" gösteriliyor";
+  if(summary)summary.textContent=archiveView.total.toLocaleString("tr-TR")+" kayıt"+(archiveView.targetDate&&kind!=="future"?" • yayın günü: "+dateTR(archiveView.targetDate):"")+" • "+(archiveView.total?start+1:0)+"–"+Math.min(start+archiveView.size,archiveView.total)+" gösteriliyor";
   if(results)results.innerHTML=archiveView.rows.length?archiveView.rows.map(renderArchiveCard).join(""):'<div class="admin-empty">Bu aramada kayıt bulunamadı.</div>';
   const totalPages=Math.max(1,Math.ceil(archiveView.total/archiveView.size));
   if(pages)pages.innerHTML='<button type="button" class="light" data-archive-page="'+Math.max(0,archiveView.page-1)+'" '+(archiveView.page===0?"disabled":"")+'>Önceki</button><span>Sayfa '+(archiveView.page+1)+' / '+totalPages+'</span><button type="button" class="light" data-archive-page="'+Math.min(totalPages-1,archiveView.page+1)+'" '+(archiveView.page>=totalPages-1?"disabled":"")+'>Sonraki</button>';
