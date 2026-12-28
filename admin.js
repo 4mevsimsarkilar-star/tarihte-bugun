@@ -142,10 +142,23 @@ function renderContentArchive(){
  workspace.innerHTML='<section class="admin-panel"><h2>Kalıcı İçerik Arşivi</h2><p class="admin-note">Yayın günü seçtiğinde haber ve kişi kayıtları aynı gün/ay arşivinden; fotoğraf ve Günün Köşeleri ise o tarihten sonraki hazır içeriklerden gösterilir. Başlangıçta yalnızca yayına hazır kayıtlar listelenir. Daha önce yayımlanmış içerikler tekrar sıraya alınmaz; arşivlenmiş kayıtları Durum filtresinden ayrıca görebilirsin.</p><form id="archive-filter-form" class="archive-filters"><label>Arşiv türü<select id="archive-kind"><option value="events">Tarihî Haberler</option><option value="photos">Fotoğraf Arşivi</option><option value="corners">Günün Köşeleri</option><option value="special">Özel Günler</option><option value="people">Tarihin İnsanları</option><option value="sources">Kaynak Arşivi</option><option value="witness">O Günün Tanığı</option></select></label><label>Durum<select id="archive-status"></select></label><label>Başlık / ad ara<input id="archive-search" type="search" placeholder="Başlık veya kişi adı…"></label><label>Gelecek yayın tarihi<input id="archive-target-date" type="date"></label><label>Arşiv başlangıcı<input id="archive-from" type="date"></label><label>Arşiv bitişi<input id="archive-to" type="date"></label><button type="submit">Ara</button></form><p id="archive-summary" class="admin-note">Arşiv yükleniyor…</p><div id="archive-results" class="archive-results"></div><div id="archive-pages" class="archive-pagination"></div><div id="archive-editor"></div></section>';
  const kind=$("#archive-kind"),status=$("#archive-status"),search=$("#archive-search"),targetDate=$("#archive-target-date"),from=$("#archive-from"),to=$("#archive-to");
  kind.value=archiveView.kind;status.innerHTML=archiveStatusOptions(archiveView.kind);status.value=archiveView.status;search.value=archiveView.search;targetDate.value=archiveView.targetDate;from.value=archiveView.from;to.value=archiveView.to;
- kind.addEventListener("change",()=>{archiveView.kind=kind.value;archiveView.status=kind.value==="witness"?"all":"published";archiveView.page=0;status.innerHTML=archiveStatusOptions(kind.value);status.value=archiveView.status;loadArchivePage();});
+ kind.addEventListener("change",()=>{archiveView.kind=kind.value;archiveView.status=["witness","sources","people"].includes(kind.value)?"all":"published";archiveView.page=0;status.innerHTML=archiveStatusOptions(kind.value);status.value=archiveView.status;archiveCreateHost.innerHTML="";if(archiveView.kind==="events"){archiveToolbar.innerHTML='<p class="admin-note">Yeni tarihî haber eklemek ve günlük sayıya bağlamak için Günlük Gazete Yönetimi bölümünü kullanın. Burada mevcut haberleri arşivden yönetebilirsiniz.</p>';}else{archiveToolbar.innerHTML='<button type="button" data-archive-new>Bu başlığa yeni kayıt ekle</button>';}loadArchivePage();});
  status.addEventListener("change",()=>{archiveView.status=status.value;archiveView.page=0;loadArchivePage();});
  targetDate.addEventListener("change",()=>{archiveView.targetDate=targetDate.value;archiveView.page=0;loadArchivePage();});
  $("#archive-filter-form").addEventListener("submit",e=>{e.preventDefault();archiveView.search=search.value.trim();archiveView.targetDate=targetDate.value;archiveView.from=from.value;archiveView.to=to.value;archiveView.status=status.value;archiveView.page=0;loadArchivePage();});
+ const archiveToolbar=document.createElement("div");
+ archiveToolbar.className="archive-toolbar";
+ archiveToolbar.style.margin="12px 0";
+ if(archiveView.kind==="events"){
+  archiveToolbar.innerHTML='<p class="admin-note">Yeni tarihî haber eklemek ve günlük sayıya bağlamak için Günlük Gazete Yönetimi bölümünü kullanın. Burada mevcut haberleri arşivden yönetebilirsiniz.</p>';
+ }else{
+  archiveToolbar.innerHTML='<button type="button" data-archive-new>Bu başlığa yeni kayıt ekle</button>';
+ }
+ const archiveCreateHost=document.createElement("div");
+ archiveCreateHost.id="archive-create-host";
+ const archiveSummaryAnchor=$("#archive-summary");
+ archiveSummaryAnchor?.parentNode.insertBefore(archiveToolbar,archiveSummaryAnchor);
+ archiveToolbar.insertAdjacentElement("afterend",archiveCreateHost);
  loadArchivePage();
 }
 function archiveStatusOptions(kind){
@@ -156,6 +169,40 @@ function archiveStatusOptions(kind){
  :[["all","Tüm kayıtlar"],["published","Yayında"],["draft","Taslak"],["archived","Arşivlendi"]];
  return opts.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");
 }
+function archiveCreateForm(kind){
+ const date=archiveView.targetDate||archiveNextDate();
+ let recordKind="",heading="",fields="",note="";
+ if(kind==="photos"){
+  recordKind="dailyContent";heading="Günün Fotoğrafına yeni kayıt";
+  fields='<input type="hidden" name="section_key" value="photo"><label>Yayın tarihi<input name="content_date" type="date" required value="'+date+'"></label><label>Fotoğraf başlığı<input name="title" required maxlength="240"></label><label>Kısa açıklama<textarea name="body" maxlength="12000"></textarea></label><label>Fotoğraf adresi<input name="media_url" type="url" required placeholder="https://…"></label><label>Kaynak / eser sayfası<input name="source_url" type="url" placeholder="https://…"></label><label>Ek bilgi ve fotoğraf kredisi<textarea name="extra_text" maxlength="4000"></textarea></label><label>Yayın durumu<select name="status"><option value="draft">Taslak</option><option value="published">Yayında</option><option value="archived">Arşivlendi</option></select></label><input type="hidden" name="sort_order" value="0">';
+  note="Fotoğrafın kaynak ve kullanım hakkı bilgilerini ekleyin.";
+ }else if(kind==="corners"){
+  recordKind="dailyContent";heading="Günün Köşelerine yeni kayıt";
+  const options=Object.entries(dailySectionLabels).filter(([key])=>key!=="photo").map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join("");
+  fields='<label>Günün köşesi<select name="section_key">'+options+'</select></label><label>Yayın tarihi<input name="content_date" type="date" required value="'+date+'"></label><label>Başlık<input name="title" maxlength="240"></label><label>İçerik<textarea name="body" maxlength="12000"></textarea></label><label>Ek bilgi<textarea name="extra_text" maxlength="4000"></textarea></label><label>Kaynak bağlantısı<input name="source_url" type="url" placeholder="https://…"></label><label>Yayın durumu<select name="status"><option value="draft">Taslak</option><option value="published">Yayında</option><option value="archived">Arşivlendi</option></select></label><input type="hidden" name="sort_order" value="0">';
+  note="Söz, şiir, bilmece, fıkra, atasözü, kelime, tarif ve diğer günlük köşeler burada birlikte yönetilir.";
+ }else if(kind==="special"){
+  recordKind="dailyContent";heading="Takvime yeni özel gün ekle";
+  fields='<input type="hidden" name="section_key" value="special_day"><label>Özel gün tarihi<input name="content_date" type="date" required value="'+date+'"></label><label>Özel gün adı<input name="title" required maxlength="240"></label><label>Gün türü<input name="body" maxlength="160" placeholder="Millî bayram, dinî gün, önemli gün…"></label><label>Açıklama<textarea name="extra_text" maxlength="2000"></textarea></label><label>Kaynak bağlantısı<input name="source_url" type="url" placeholder="https://…"></label><label>Takvim durumu<select name="status"><option value="published">Takvimde göster</option><option value="draft">Taslak</option><option value="archived">Takvimden kaldır</option></select></label><input type="hidden" name="sort_order" value="0">';
+  note="Arşivlenen özel gün takvimde gösterilmez.";
+ }else if(kind==="people"){
+  recordKind="people";heading="Tarihin İnsanlarına yeni kişi ekle";
+  fields='<label>Gazete tarihi<input name="event_date" type="date" required value="'+date+'"></label><label>Kişinin adı<input name="person_name" required maxlength="220"></label><label>Kayıt türü<select name="record_type"><option value="born">Bugün doğan</option><option value="died">Bugün vefat eden</option></select></label><label>Kısa açıklama<textarea name="description" maxlength="3000"></textarea></label><label>Kaynak<select name="source_id">'+sourceOptions()+'</select></label><label>Doğrulama durumu<select name="verification_status"><option value="pending">İnceleme bekliyor</option><option value="verified">Doğrulandı</option><option value="rejected">Reddedildi</option></select></label>';
+  note="Ziyaretçi sayfasında yalnızca doğrulanmış kişi kayıtları gösterilir.";
+ }else if(kind==="sources"){
+  recordKind="sources";heading="Kaynak arşivine yeni kayıt ekle";
+  fields='<label>Kurum / arşiv adı<input name="institution" required maxlength="180"></label><label>Belge veya sayfa başlığı<input name="source_title" maxlength="220"></label><label>Özgün kaynak bağlantısı<input name="source_url" type="url" required placeholder="https://…"></label><label>Arşiv / katalog numarası<input name="archive_identifier"></label><label>Editör notu<textarea name="notes"></textarea></label>';
+  note="Bu kayıt olaylara ve kişilere kaynak olarak bağlanabilir.";
+ }else if(kind==="witness"){
+  recordKind="archiveItems";heading="O Günün Tanığına yeni belge ekle";
+  fields='<label>Bağlı günlük sayı<select name="issue_id">'+issueOptions()+'</select></label><label>Belge / görsel başlığı<input name="title" required maxlength="240"></label><label>Görsel adresi<input name="media_url" type="url" placeholder="https://…"></label><label>Özgün arşiv / eser sayfası<input name="origin_url" type="url" placeholder="https://…"></label><label>Lisans bilgisi<input name="license" placeholder="Public Domain / CC BY…"></label><label>Eser sahibi / atıf<input name="attribution" placeholder="Fotoğrafçı • Arşiv"></label>';
+  note="Yalnızca kullanım hakkı ve kaynak sayfası kontrol edilmiş belgeleri ekleyin.";
+ }else{
+  return "";
+ }
+ return '<section class="admin-panel" style="margin:12px 0"><h3>'+heading+'</h3><form id="archive-create-form" class="admin-form" data-kind="'+recordKind+'"><input type="hidden" name="id">'+fields+'<p class="admin-note">'+note+'</p><div class="actions"><button type="submit">Kaydı oluştur</button><button type="button" class="light" data-archive-create-cancel>Vazgeç</button></div></form></section>';
+}
+
 async function loadArchivePage(){
  const request=++archiveView.request,kind=archiveView.kind,term=archiveView.search.replace(/[%_]/g,"");
  const summary=$("#archive-summary"),results=$("#archive-results"),pages=$("#archive-pages");
@@ -235,6 +282,8 @@ function renderArchiveCard(row){
   if(row.media_url&&/^https?:\/\//i.test(row.media_url))media='<img class="archive-thumb" src="'+esc(row.media_url)+'" alt="" loading="lazy">';
   links=archiveSafeLink(row.origin_url,"Arşiv kaynağını aç");buttons='<button data-archive-edit="'+row.id+'">Düzenle</button>';
  }
+ const deleteKind=kind==="events"?"events":kind==="people"?"people":kind==="sources"?"sources":kind==="witness"?"archiveItems":"dailyContent";
+ buttons+='<button type="button" class="danger" data-archive-delete="'+row.id+'" data-delete-kind="'+deleteKind+'">Sil</button>';
  return '<article class="admin-card archive-record">'+media+'<div class="archive-record-main"><h3>'+esc(title)+'</h3><p>'+esc(meta)+'</p>'+(body?'<p>'+esc(body)+'</p>':"")+(links?'<p>'+links+'</p>':"")+'<div class="actions">'+buttons+'</div></div></article>';
 }
 
@@ -288,15 +337,15 @@ async function toggleArchiveRecord(id){
 
 function tabs(){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));}
 function applyRoleTabs(){
- const editorTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","slice","contentArchive"]);
- const viewerTabs=new Set(["issues","sources","people","dailyContent","specialDays","archive","editorial","automation","promotion","slice","contentArchive"]);
+ const editorTabs=new Set(["issues","contentArchive","editorial","slice"]);
+ const viewerTabs=new Set(["issues","contentArchive","editorial","automation","promotion","slice"]);
  document.querySelectorAll("[data-tab]").forEach(button=>{const key=button.dataset.tab;button.hidden=state.role==="editor"?!editorTabs.has(key):state.role==="viewer"?!viewerTabs.has(key):false;});
  const analyticsLink=document.querySelector(".admin-analytics-link");if(analyticsLink)analyticsLink.hidden=state.role==="editor";
 }
 function applyRoleView(){if(state.role!=="viewer")return;workspace.classList.add("role-viewer");workspace.querySelectorAll("input,select,textarea,button").forEach(control=>{control.disabled=true;});}
 function render(){
  tabs();
- if(state.tab==="issues"||state.tab==="events")renderDailyGazette();if(state.tab==="contentArchive")renderContentArchive();if(state.tab==="sources")renderSources();if(state.tab==="people")renderPeople();if(state.tab==="submissions")renderSubmissions();if(state.tab==="submissionChanges")renderSubmissionChanges();if(state.tab==="visuals")renderVisuals();if(state.tab==="members")renderMembers();if(state.tab==="dailyContent")renderDailyContent();if(state.tab==="specialDays")renderSpecialDays();if(state.tab==="automation")renderAutomation();if(state.tab==="promotion")renderPromotion();if(state.tab==="archive")renderArchive();if(state.tab==="editorial")renderEditorial();if(state.tab==="slice")renderSlice();
+ if(state.tab==="issues"||state.tab==="events")renderDailyGazette();if(state.tab==="contentArchive")renderContentArchive();if(state.tab==="submissions")renderSubmissions();if(state.tab==="submissionChanges")renderSubmissionChanges();if(state.tab==="visuals")renderVisuals();if(state.tab==="members")renderMembers();if(state.tab==="automation")renderAutomation();if(state.tab==="promotion")renderPromotion();if(state.tab==="editorial")renderEditorial();if(state.tab==="slice")renderSlice();
  applyRoleView();
 }
 function issueOptions(selected=""){return '<option value="">Sayıya bağlama (isteğe bağlı)</option>'+state.issues.map(x=>'<option value="'+x.id+'" '+(String(selected)===String(x.id)?"selected":"")+'>'+esc(dateTR(x.issue_date))+' — '+esc(x.title)+'</option>').join("");}
@@ -481,15 +530,9 @@ function renderSlice(){
 }
 function renderAutomation(){
  const latest=state.automationRuns.map(x=>'<article class="admin-card"><h3>'+dateTR(x.run_date)+' • '+(x.status==="completed"?"Tamamlandı":x.status==="failed"?"Hata":"Çalışıyor")+'</h3><p>Bulunan olay: '+Number(x.events_found||0)+' • Eklenen yeni olay: '+Number(x.events_added||0)+' • Bulunan kişi: '+Number(x.people_found||0)+'</p><p>'+esc(x.message||"")+'</p><p>'+new Date(x.started_at).toLocaleString("tr-TR")+'</p></article>').join("");
- const form='<div class="admin-form"><label>Taranacak tarih</label><input id="automation-date" type="date"><button type="button" id="run-automation">Şimdi otomatik tara</button><p class="admin-note">Zamanlanmış görev her gün Türkiye saatiyle 00.01’de çalışır. Bu düğme aynı taramayı beklemeden başlatır. Otomatik bulunan olaylar taslak ve doğrulama bekleyen kayıt olarak eklenir; kendiliğinden yayımlanmaz.</p><p class="admin-note">Otomasyon her gün o tarihte doğan ve vefat eden kişileri de otomatik bulur. Kişileri tek tek elle eklemen gerekmez. Bulunan kişiler aşağıda tarih ve doğum/vefat grupları halinde gösterilir.</p><p class="admin-note">Kişi ve olay kayıtları otomatik keşif kaydıdır; kaynak kontrolü ayrıca yapılmalıdır. Kişi kayıtlarının durumu gazete sayfasındaki etiketle belirtilir. Arama sonucu tek başına tarihî kanıt değildir.</p></div>';
- const groups={};
- state.people.forEach(p=>{const key=p.event_date||"Tarihsiz";(groups[key]??={born:[],died:[]})[p.record_type==="born"?"born":"died"].push(p.person_name);});
- const peopleHtml=Object.entries(groups).sort((a,b)=>b[0].localeCompare(a[0])).map(([date,g])=>'<article class="admin-card"><h3>'+dateTR(date)+'</h3><p><strong>Doğanlar ('+g.born.length+'):</strong> '+esc(g.born.join(" • ")||"Kayıt yok")+'</p><p><strong>Vefat edenler ('+g.died.length+'):</strong> '+esc(g.died.join(" • ")||"Kayıt yok")+'</p></article>').join("");
- const peoplePanel='<section class="admin-panel" style="margin-top:22px"><h2>Tarihin İnsanları • Otomatik kayıtlar</h2><p class="admin-note">Bu bölüm otomasyonun bulduğu kişileri gösterir. Burada kişi ekleme formu yoktur; kayıtlar günlük taramayla oluşur.</p><div class="admin-list">'+(peopleHtml||'<div class="admin-empty">Henüz otomatik kişi kaydı bulunmuyor.</div>')+'</div></section>';
- workspace.innerHTML='<div class="admin-grid"><section class="admin-panel"><h2>Otomatik gazete hazırlığı</h2>'+form+'</section><section class="admin-panel"><h2>Son taramalar</h2><div class="admin-list">'+(latest||'<div class="admin-empty">Henüz tarama kaydı yok.</div>')+'</div></section></div>'+peoplePanel;
+ const form='<div class="admin-form"><label>Taranacak tarih</label><input id="automation-date" type="date"><button type="button" id="run-automation">Şimdi otomatik tara</button><p class="admin-note">Zamanlanmış görev her gün Türkiye saatiyle 00.01’de çalışır. Bu düğme aynı taramayı beklemeden başlatır. Otomatik bulunan olaylar taslak ve doğrulama bekleyen kayıt olarak eklenir; kendiliğinden yayımlanmaz.</p><p class="admin-note">Otomasyon günlük doğum ve vefat kayıtlarını da araştırır. Bulunan kayıtlar Tarihin İnsanları kategorisinde, Arşiv Yönetimi altında incelenir.</p><p class="admin-note">Kişi ve olay kayıtlarının kaynakları editör tarafından ayrıca incelenmelidir. Arama sonucu tek başına tarihî kanıt değildir.</p></div>';
+ workspace.innerHTML='<div class="admin-grid"><section class="admin-panel"><h2>Otomatik gazete hazırlığı</h2>'+form+'</section><section class="admin-panel"><h2>Son taramalar</h2><div class="admin-list">'+(latest||'<div class="admin-empty">Henüz tarama kaydı yok.</div>')+'</div></section></div>';
 }
-
-
 function renderPromotion(){
   const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const label=dateTR(date);
@@ -547,7 +590,7 @@ async function saveRecord(form){
  if(kind==="dailyContent"){payload.sort_order=Number(payload.sort_order||0);payload.updated_at=new Date().toISOString();}
  if(kind==="issues"&&payload.status==="published")payload.published_at=new Date().toISOString();
  if(kind==="issues"&&payload.status&&payload.status!=="published")payload.published_at=null;
- const tableName=kind==="archiveItems"?"archive_items":kind==="editorialContent"?"newspaper_content":kind==="dailyContent"?"daily_content":kind;
+ const tableName=kind==="events"?"historical_events":kind==="people"?"historical_people":kind==="archiveItems"?"archive_items":kind==="editorialContent"?"newspaper_content":kind==="dailyContent"?"daily_content":kind;
  let query=id?supabase.from(tableName).update(payload).eq("id",Number(id)):supabase.from(tableName).insert(payload);
  const {data,error}=await query.select().single();
  if(error){say("Kayıt hatası: "+error.message,true);return;}
@@ -565,7 +608,7 @@ async function saveRecord(form){
 async function removeRecord(kind,id){
  const numericId=Number(id),isEvent=kind==="events";
  if(isEvent){
-  const row=state.events.find(x=>Number(x.id)===numericId);
+  const row=state.events.find(x=>Number(x.id)===numericId)|| (archiveView.kind==="events"?archiveView.rows.find(x=>Number(x.id)===numericId):null);
   if(!row){say("Silinecek haber bulunamadı.",true);return;}
   if(!confirm("“"+row.headline+"” haberi veri tabanından ve gazete arşivinden kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?"))return;
   try{
@@ -588,14 +631,14 @@ async function removeRecord(kind,id){
   return;
  }
  if(!confirm("Bu kaydı kalıcı olarak silmek istediğinizden emin misiniz?"))return;
- const tableName=kind==="submissions"?"reader_submissions":kind==="archiveItems"?"archive_items":kind==="editorialContent"?"newspaper_content":kind==="dailyContent"?"daily_content":kind;
+ const tableName=kind==="submissions"?"reader_submissions":kind==="events"?"historical_events":kind==="people"?"historical_people":kind==="archiveItems"?"archive_items":kind==="editorialContent"?"newspaper_content":kind==="dailyContent"?"daily_content":kind;
  const {data,error}=await supabase.from(tableName).delete().eq("id",numericId).select("id").maybeSingle();
  if(error){say("Silme işlemi başarısız: "+error.message,true);return;}
  if(!data){say("Silme işlemi tamamlanamadı: kayıt bulunamadı veya silme yetkisi yok.",true);return;}
  await audit("delete",kind,numericId,{table:tableName});
  say("Kayıt silindi.");await refresh();
 }
-workspace.addEventListener("submit",async e=>{if(state.role==="viewer"){e.preventDefault();say("Görüntüleyici yetkisi yalnızca inceleme ve görüntüleme içindir.",true);return;}if(e.target.id==="archive-edit-form"){e.preventDefault();try{await saveArchiveEditor(e.target);}catch(err){say("Arşiv kaydı güncellenemedi: "+(err?.message||"Beklenmeyen hata"),true);}return;}if(e.target.id!=="record-form")return;e.preventDefault();try{await saveRecord(e.target);}catch(err){say("Haber kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}});
+workspace.addEventListener("submit",async e=>{if(state.role==="viewer"){e.preventDefault();say("Görüntüleyici yetkisi yalnızca inceleme ve görüntüleme içindir.",true);return;}if(e.target.id==="archive-edit-form"){e.preventDefault();try{await saveArchiveEditor(e.target);}catch(err){say("Arşiv kaydı güncellenemedi: "+(err?.message||"Beklenmeyen hata"),true);}return;}if(!["record-form","archive-create-form"].includes(e.target.id))return;e.preventDefault();try{await saveRecord(e.target);}catch(err){say("Haber kaydedilemedi: "+(err?.message||"Beklenmeyen hata"),true);}});
 workspace.addEventListener("click",async e=>{
  const clearDailyDate=e.target.closest("[data-clear-daily-date]");if(clearDailyDate){state.dailyDateFilter="";renderDailyContent();return;}
  const b=e.target.closest("button, a[data-edit-profile]");if(!b)return;
@@ -615,7 +658,7 @@ workspace.addEventListener("click",async e=>{
    return;
   }
  }
- if(b.dataset.archivePage!==undefined){archiveView.page=Number(b.dataset.archivePage)||0;loadArchivePage();return;}if(b.dataset.archiveEdit){openArchiveEditor(b.dataset.archiveEdit);return;}if(b.dataset.archiveClose!==undefined){$("#archive-editor").innerHTML="";return;}if(b.dataset.archiveToggle){try{await toggleArchiveRecord(b.dataset.archiveToggle);}catch(err){say("Arşiv işlemi başarısız: "+(err?.message||"Beklenmeyen hata"),true);}return;}if(b.id==="refresh-promotion"){renderPromotion();return;}
+ if(b.dataset.archivePage!==undefined){archiveView.page=Number(b.dataset.archivePage)||0;loadArchivePage();return;}if(b.dataset.archiveNew!==undefined){const host=$("#archive-create-host");if(host){if(host.innerHTML.trim()){host.innerHTML="";}else{host.innerHTML=archiveCreateForm(archiveView.kind);host.scrollIntoView({behavior:"smooth",block:"nearest"});}}return;}if(b.dataset.archiveCreateCancel!==undefined){$("#archive-create-host").innerHTML="";return;}if(b.dataset.archiveDelete){await removeRecord(b.dataset.deleteKind,b.dataset.archiveDelete);return;}if(b.dataset.archiveEdit){openArchiveEditor(b.dataset.archiveEdit);return;}if(b.dataset.archiveClose!==undefined){$("#archive-editor").innerHTML="";return;}if(b.dataset.archiveToggle){try{await toggleArchiveRecord(b.dataset.archiveToggle);}catch(err){say("Arşiv işlemi başarısız: "+(err?.message||"Beklenmeyen hata"),true);}return;}if(b.id==="refresh-promotion"){renderPromotion();return;}
  if(b.id==="run-automation"){
   b.disabled=true;b.textContent="Taranıyor…";
   try{
