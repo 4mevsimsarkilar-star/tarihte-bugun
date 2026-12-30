@@ -920,4 +920,5 @@ body{position:relative;background:#756b58}
   min-height:0!important;
   overflow:visible!important;
   overscroll-behavior:visible!important;
+  scroll-behavior:auto!important;
 }
