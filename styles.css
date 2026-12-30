@@ -904,3 +904,11 @@ body{position:relative;background:#756b58}
 
 /* Belge bulunmayan tarih sayılarında boş arşiv bölümünü gösterme. */
 .witness[hidden]{display:none!important}
+
+/* Canlı sayı: her tarih seçildiğinde yayımlanmış kayıt adedini görünür kıl. */
+.columns .section-head .record-count{
+  margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  padding:5px 10px;border:1px solid #aa956e;border-radius:2px;
+  background:#e8dcc2;color:#70402f;font:700 11px/1.2 "Source Serif 4",serif;letter-spacing:.25px;
+}
+@media(max-width:520px){.columns .section-head .record-count{font-size:10px;padding:4px 7px}}
