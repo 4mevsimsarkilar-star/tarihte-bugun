@@ -538,9 +538,9 @@ async function persistGeneratedDailyContent(db,dateValue){
 function applyManagedDailyContent(items=[],dateValue=selectedHistoryDate){
  const sectionNodes={daily_word:"daily-word",quote:"daily-quote",poem:"daily-poem-title",recipe:"daily-recipe-title",joke:"daily-joke",riddle:"daily-riddle",fact:"daily-fact-title",proverb:"daily-proverb",discover:"daily-discover-title",music:"daily-music-title",photo:"daily-photo-image",girl_names:"daily-girl-names",boy_names:"daily-boy-names"};
  Object.entries(sectionNodes).forEach(([key,id])=>{const card=document.getElementById(id)?.closest("article");if(card)card.hidden=false;});
- const allRecords=new Map(items.map(x=>[x.section_key,x]));
- Object.entries(sectionNodes).forEach(([key,id])=>{const row=allRecords.get(key),card=document.getElementById(id)?.closest("article");if(card)card.hidden=!row||!["published","archived"].includes(row.status);});
- const records=new Map(items.filter(x=>["published","archived"].includes(x.status)).map(x=>[x.section_key,x]));
+ const allRecords=new Map(items.filter(x=>x.status==="published"&&x.is_suppressed!==true).map(x=>[x.section_key,x]));
+ Object.entries(sectionNodes).forEach(([key,id])=>{const row=allRecords.get(key),card=document.getElementById(id)?.closest("article");if(card)card.hidden=!row;});
+ const records=new Map(items.filter(x=>x.status==="published"&&x.is_suppressed!==true).map(x=>[x.section_key,x]));
  const put=(id,value)=>{const node=document.getElementById(id);if(node&&value!==undefined&&value!==null)node.textContent=value;};
  const word=records.get("daily_word");
  if(word){put("daily-word",word.title);put("daily-word-meaning",word.body);const link=document.getElementById("daily-word-link");if(link&&word.source_url)link.href=word.source_url;}
