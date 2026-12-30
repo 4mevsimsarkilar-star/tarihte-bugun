@@ -912,13 +912,3 @@ body{position:relative;background:#756b58}
   background:#e8dcc2;color:#70402f;font:700 11px/1.2 "Source Serif 4",serif;letter-spacing:.25px;
 }
 @media(max-width:520px){.columns .section-head .record-count{font-size:10px;padding:4px 7px}}
-
-/* Gazete haberlerini dar bir iç kaydırma kutusuna hapsetme: tüm kayıtlar sayfada görünür. */
-.columns .column-section .news-viewport{
-  height:auto!important;
-  max-height:none!important;
-  min-height:0!important;
-  overflow:visible!important;
-  overscroll-behavior:visible!important;
-  scroll-behavior:auto!important;
-}
