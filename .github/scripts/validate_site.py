@@ -67,26 +67,21 @@ for path, tag, line in parser.local_refs:
     if not target.is_file():
         errors.append(f"Missing local {tag} reference at index.html:{line}: {path}")
 
-required_ids = (
-    "period-archive",
-    "period-events-list",
-    "period-press-grid",
-    "period-archive-count",
-)
-missing_ids = [value for value in required_ids if value not in seen]
-if missing_ids:
-    errors.append("Required archive elements missing: " + ", ".join(missing_ids))
+if "period-archive" in seen or "period-archive-section" in index:
+    errors.append("Standalone historical archive box must stay removed")
 
 for marker, label, source in (
-    ("function renderPeriodArchive", "period archive renderer", script),
     ('from("period_history_events")', "period history database query", script),
-    ('from("period_press_items")', "period newspaper database query", script),
+    ("const periodArchiveNews=", "historical records mapped into news cards", script),
+    ("events.push(...periodArchiveNews)", "historical records merged into live news feeds", script),
+    ("ev.period_archive_record", "historical archive badge in existing news card", script),
+    ('className="news-viewport"', "existing live news feed renderer", script),
 ):
     if marker not in source:
         errors.append("Missing " + label)
 
-if ".period-archive-section" not in styles:
-    errors.append("Missing period archive CSS rules")
+if ".period-archive-section" in styles:
+    errors.append("Standalone period archive CSS rules should be removed")
 
 # Parse every first-party JavaScript file before allowing a deployment.
 js_files = sorted(ROOT.glob("*.js"))
@@ -114,4 +109,4 @@ print("PRE-DEPLOY CHECK PASSED")
 print(f" - {len(parser.ids)} HTML ids checked; no duplicates")
 print(f" - {len(parser.local_refs)} local asset/link references checked")
 print(f" - {len(js_files)} JavaScript files passed syntax checks")
-print(" - historical archive HTML/JS/CSS integration confirmed")
+print(" - historical records merge into live news feeds; no standalone archive box")
