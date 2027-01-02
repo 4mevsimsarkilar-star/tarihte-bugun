@@ -584,7 +584,6 @@ async function loadPublishedDate(dateValue){
       db.from("member_visual_submissions").select("id,user_id,visual_type,image_path,display_name,caption,created_at").eq("status","approved").order("created_at",{ascending:false}),
       db.from("newspaper_content").select("id,section_key,title,body,source_url").eq("status","published").order("published_at",{ascending:false}),
       db.from("period_history_events").select("id,day_month,event_year,event_text,source_url,source_name").eq("day_month",dateValue.slice(5)).order("event_year",{ascending:true}).limit(120),
-      db.from("period_press_items").select("id,day_month,archive_date,publication_date,newspaper_name,source_url,source_name").eq("day_month",dateValue.slice(5)).order("publication_date",{ascending:false,nullsFirst:false}).order("archive_date",{ascending:false}).limit(40),
       issue ? db.from("daily_content").select("id,issue_id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("issue_id",issue.id).neq("section_key","special_day").order("sort_order",{ascending:true}) : db.from("daily_content").select("id,issue_id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("content_date",dateValue).neq("section_key","special_day").order("sort_order",{ascending:true}),
       db.from("daily_content").select("content_date,title,body,status").eq("section_key","special_day").in("status",["published","archived"]).order("content_date",{ascending:true}).limit(1000)
     ]);
@@ -595,11 +594,11 @@ async function loadPublishedDate(dateValue){
     if(memberVisualResult.error)console.warn("Üye görsel paylaşımları yüklenemedi:",memberVisualResult.error);
     if(editorialResult.error)console.warn("Gazete içerikleri yüklenemedi:",editorialResult.error);
     if(periodHistoryResult.error)console.warn("Yıllık tarih arşivi yüklenemedi:",periodHistoryResult.error);
-    if(periodPressResult.error)console.warn("Tarihî gazete sayfaları yüklenemedi:",periodPressResult.error);
+    
     if(dailyContentResult.error)console.warn("Günlük köşeler yüklenemedi:",dailyContentResult.error);
     if(specialDayResult.error)console.warn("Özel günler yüklenemedi:",specialDayResult.error);
     let events=eventResult.data||[];
-    const people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], memberVisuals=memberVisualResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], periodPressItems=periodPressResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
+    const people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], memberVisuals=memberVisualResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
     activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
     // Köşeler yalnızca önceden hazırlanmış veritabanı kayıtlarından gösterilir; boş güne varsayılan içerik yazılmaz.
     renderSpecialCountdown(specialDayItems,dateValue);
@@ -670,40 +669,10 @@ async function loadPublishedDate(dateValue){
         period_archive_record:true
       };
     }).filter(Boolean);
-    // Tarihî gazete nüshaları da ayrı bir kutu değil, aynı haber kartı akışının parçasıdır.
-    const periodPressNews=(periodPressItems||[]).map(item=>{
-      const url=String(item.source_url||"");
-      if(!/^https:\/\//i.test(url))return null;
-      const urlDate=url.match(/\/(\d{4}-\d{2}-\d{2})\/(?:\d+)(?:[?#].*)?$/);
-      const publicationDate=String(item.publication_date|| (urlDate&&urlDate[1]) || "");
-      const yearMatch=publicationDate.match(/^(\d{4})-/);
-      const year=yearMatch?Number(yearMatch[1]):null;
-      let dateLabel=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long"}).format(new Date("2000-"+dateValue.slice(5)+"T12:00:00"));
-      if(/^\d{4}-\d{2}-\d{2}$/.test(publicationDate)){
-        const d=new Date(publicationDate+"T12:00:00");
-        if(!Number.isNaN(d.getTime()))dateLabel=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(d);
-      }
-      return {
-        id:"press-"+item.id,
-        event_date:publicationDate||dateValue,
-        event_month_day:dateValue.slice(5),
-        event_year:year,
-        country_scope:"turkiye",
-        headline:(item.newspaper_name||"Tarihî gazete")+" — "+dateLabel,
-        body:"Dijital arşivdeki tarihî gazete sayfası. Dönemin haberlerini ve manşetlerini incelemek için kaynak bağlantısını açın.",
-        source_url:url,
-        source_name:item.source_name||"Gaste Arşivi",
-        verification_status:"archival_source",
-        source_count:1,
-        independent_source_count:0,
-        quality_score:0,
-        period_press_record:true
-      };
-    }).filter(Boolean);
     // Günlük tarih kayıtları yalnızca kalıcı veritabanı arşivinden alınır; sayfa açılışında canlı tarih akışı çağrılmaz.
     // Türkçe sayfada yabancı dilde kalmış başlık/açıklamalar gösterilmez.
     events=events.filter(ev=>!isLikelyForeignLanguageEvent(String(ev.headline||"")+" "+String(ev.body||"")));
-    events.push(...periodArchiveNews,...periodPressNews);
+    events.push(...periodArchiveNews);
     // Aynı tarihî olayı farklı cümlelerle veren kayıtları tek haberde birleştir.
     const normalizeEventText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").toLocaleLowerCase("en-US").replace(/\b(19|20)\d{2}\b/g," ").replace(/[^a-z0-9]+/g," ").trim();
     const stopEventWords=new Set(["yilinda","oldu","olarak","ile","icin","bir","the","and","was","were","from","that","this","its","of","in","on","at","to","ve","da","de","nin","nın","nun","nün","sonra","once"]);
@@ -711,7 +680,6 @@ async function loadPublishedDate(dateValue){
     const getEventYear=ev=>{const explicit=Number(ev.event_year);if(Number.isInteger(explicit)&&explicit>=1)return explicit;const match=String(ev.body||ev.headline||"").match(/\b(1[0-9]{3}|20[0-2][0-9])\b/);return match?Number(match[0]):null;};
     const dedupedEvents=[];
     for(const ev of events){
-      if(ev.period_press_record){dedupedEvents.push(ev);continue;}
       const tokens=eventTokens((ev.headline||"")+" "+(ev.body||""));
       const year=getEventYear(ev);
       let duplicate=null;
@@ -794,7 +762,7 @@ async function loadPublishedDate(dateValue){
       const track=document.createElement("div");track.className="news-track";
       const makeCard=(ev,withShare=true,isLoopCopy=false)=>{
         const card=document.createElement("article");card.className="news-card";card.id="event-"+ev.id+(isLoopCopy?"-copy":"");
-        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.period_press_record?("TARİHÎ GAZETE"+(ev.event_year?" • "+ev.event_year:"")):ev.period_archive_record?("TARİHÎ ARŞİV • "+ev.event_year):ev.chronology_only?("TARİHTEN SEÇKİ • OSMANLI • "+ev.event_year):ev.source_name?("TARİHÎ KAYIT • "+ev.source_name.toLocaleUpperCase("tr-TR")):"TARİHÎ KAYIT";
+        const chip=document.createElement("span");chip.className="date-chip";chip.textContent=ev.period_archive_record?("TARİHÎ ARŞİV • "+ev.event_year):ev.chronology_only?("TARİHTEN SEÇKİ • OSMANLI • "+ev.event_year):ev.source_name?("TARİHÎ KAYIT • "+ev.source_name.toLocaleUpperCase("tr-TR")):"TARİHÎ KAYIT";
         const h=document.createElement("h3");h.textContent=ev.headline;
          const p=document.createElement("p");p.textContent=cleanShareText(ev.body||"");
         card.append(chip,h,p);
@@ -829,7 +797,7 @@ async function loadPublishedDate(dateValue){
           url:sourceRecord.source_url,
           note:sourceRecord.notes||sourceRecord.source_title||sourceRecord.institution
         }));
-        if(ev.source_url)sourceItems.push({label:ev.period_press_record?"Gazete sayfasını aç":ev.source_name||"Kaynak kaydı",url:ev.source_url,note:""});
+        if(ev.source_url)sourceItems.push({label:ev.source_name||"Kaynak kaydı",url:ev.source_url,note:""});
         const uniqueSources=[...new Map(sourceItems.map(item=>[item.url,item])).values()];
         if(uniqueSources.length){
           const sourcePanel=document.createElement("div");sourcePanel.className="event-sources";
