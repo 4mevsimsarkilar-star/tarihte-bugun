@@ -561,6 +561,54 @@ function applyManagedDailyContent(items=[],dateValue=selectedHistoryDate){
 renderDailyCulture(selectedHistoryDate);
 renderSpecialCountdown();
 
+/* Geçmiş dönem olayları ve tarihî gazete sayfaları */
+function renderPeriodArchive(events=[],pressItems=[],dateValue=selectedHistoryDate){
+  const eventList=document.getElementById("period-events-list");
+  const pressGrid=document.getElementById("period-press-grid");
+  const eventCount=document.getElementById("period-events-count");
+  const pressCount=document.getElementById("period-press-count");
+  const summary=document.getElementById("period-archive-count");
+  if(!eventList||!pressGrid)return;
+  const safeEvents=(events||[]).filter(item=>item&&Number.isFinite(Number(item.event_year))&&String(item.event_text||"").trim());
+  const safePress=(pressItems||[]).filter(item=>item&&item.source_url&&/^https:\/\//i.test(item.source_url));
+  if(eventCount)eventCount.textContent=safeEvents.length+" kayıt";
+  if(pressCount)pressCount.textContent=safePress.length+" sayfa";
+  if(summary)summary.textContent=safeEvents.length+" tarihî olay • "+safePress.length+" gazete sayfası";
+  eventList.replaceChildren();
+  if(!safeEvents.length){
+    const empty=document.createElement("li");empty.className="period-archive-empty";empty.textContent="Bu takvim günü için geçmiş dönem olayları henüz arşive alınmadı.";eventList.append(empty);
+  }else{
+    safeEvents.slice(0,120).forEach(item=>{
+      const li=document.createElement("li");li.className="period-event-item";
+      const year=document.createElement("span");year.className="period-event-year";year.textContent=String(item.event_year);
+      const body=document.createElement("div");body.className="period-event-copy";
+      const p=document.createElement("p");p.textContent=item.event_text;
+      body.append(p);
+      if(item.source_url){
+        const a=document.createElement("a");a.className="period-event-source";a.href=item.source_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Kaynağı aç ↗";body.append(a);
+      }
+      li.append(year,body);eventList.append(li);
+    });
+  }
+  pressGrid.replaceChildren();
+  if(!safePress.length){
+    const empty=document.createElement("p");empty.className="period-archive-empty";empty.textContent="Bu takvim gününe ait dijital gazete sayfaları arşiv taraması tamamlandıkça burada görünecek.";pressGrid.append(empty);
+  }else{
+    safePress.slice(0,40).forEach(item=>{
+      const card=document.createElement("article");card.className="period-press-card";
+      const copy=document.createElement("div");copy.className="period-press-copy";
+      const h=document.createElement("h4");h.textContent=item.newspaper_name||"Tarihî gazete sayfası";
+      const meta=document.createElement("p");
+      if(item.publication_date){
+        const date=new Date(item.publication_date+"T12:00:00");
+        meta.textContent=Number.isNaN(date.getTime())?"Dijital arşiv sayfası":new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(date);
+      }else meta.textContent="Dijital arşiv sayfası";
+      const a=document.createElement("a");a.href=item.source_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Gazete sayfasını aç ↗";
+      copy.append(h,meta,a);card.append(copy);pressGrid.append(card);
+    });
+  }
+}
+
 /* Supabase'den yayımlanmış tarihî sayıyı yükle */
 async function loadPublishedDate(dateValue){
   const statusNode=document.getElementById("data-status");
@@ -576,14 +624,15 @@ async function loadPublishedDate(dateValue){
     const issueResult=await db.from("issues").select("id,title,issue_date,status").eq("issue_date",dateValue).maybeSingle();
     if(issueResult.error)console.warn("Sayı bilgisi yüklenemedi:",issueResult.error);
     const issue=issueResult.data||null;
-    const [eventResult,peopleResult,archiveResult,readerResult,memberVisualResult,editorialResult,periodHistoryResult,dailyContentResult,specialDayResult]=await Promise.all([
+    const [eventResult,peopleResult,archiveResult,readerResult,memberVisualResult,editorialResult,periodHistoryResult,periodPressResult,dailyContentResult,specialDayResult]=await Promise.all([
       db.from("historical_events").select("id,event_date,event_month_day,country_scope,headline,body,category,verification_status,source_count,independent_source_count,quality_score,is_published,is_suppressed").eq("event_month_day",dateValue.slice(5)).eq("is_suppressed",false).eq("is_published",true).order("quality_score",{ascending:false}).order("created_at",{ascending:true}),
       db.from("historical_people").select("id,event_date,event_month_day,person_name,record_type,description,verification_status").eq("event_month_day",dateValue.slice(5)).order("person_name"),
       issue ? db.from("archive_items").select("id,event_id,title,media_url,origin_url,license,attribution").eq("issue_id",issue.id).order("created_at",{ascending:false}).limit(1) : Promise.resolve({data:[],error:null}),
       db.from("reader_submissions").select("id,nickname,title,body,category,created_at,user_id").eq("status","approved").order("created_at",{ascending:false}),
       db.from("member_visual_submissions").select("id,user_id,visual_type,image_path,display_name,caption,created_at").eq("status","approved").order("created_at",{ascending:false}),
       db.from("newspaper_content").select("id,section_key,title,body,source_url").eq("status","published").order("published_at",{ascending:false}),
-      db.from("period_history_events").select("id,day_month,event_year,event_text,source_url,source_name").eq("day_month",dateValue.slice(5)).order("event_year",{ascending:true}).limit(100),
+      db.from("period_history_events").select("id,day_month,event_year,event_text,source_url,source_name").eq("day_month",dateValue.slice(5)).order("event_year",{ascending:true}).limit(120),
+      db.from("period_press_items").select("id,day_month,archive_date,publication_date,newspaper_name,source_url,source_name").eq("day_month",dateValue.slice(5)).order("publication_date",{ascending:false,nullsFirst:false}).order("archive_date",{ascending:false}).limit(40),
       issue ? db.from("daily_content").select("id,issue_id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("issue_id",issue.id).neq("section_key","special_day").order("sort_order",{ascending:true}) : db.from("daily_content").select("id,issue_id,content_date,section_key,title,body,extra_text,source_url,media_url,status").eq("content_date",dateValue).neq("section_key","special_day").order("sort_order",{ascending:true}),
       db.from("daily_content").select("content_date,title,body,status").eq("section_key","special_day").in("status",["published","archived"]).order("content_date",{ascending:true}).limit(1000)
     ]);
@@ -594,10 +643,12 @@ async function loadPublishedDate(dateValue){
     if(memberVisualResult.error)console.warn("Üye görsel paylaşımları yüklenemedi:",memberVisualResult.error);
     if(editorialResult.error)console.warn("Gazete içerikleri yüklenemedi:",editorialResult.error);
     if(periodHistoryResult.error)console.warn("Yıllık tarih arşivi yüklenemedi:",periodHistoryResult.error);
+    if(periodPressResult.error)console.warn("Tarihî gazete sayfaları yüklenemedi:",periodPressResult.error);
     if(dailyContentResult.error)console.warn("Günlük köşeler yüklenemedi:",dailyContentResult.error);
     if(specialDayResult.error)console.warn("Özel günler yüklenemedi:",specialDayResult.error);
     let events=eventResult.data||[];
-    const people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], memberVisuals=memberVisualResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
+    const people=peopleResult.data||[], archiveItems=archiveResult.data||[], readerStories=readerResult.data||[], memberVisuals=memberVisualResult.data||[], editorialItems=editorialResult.data||[], periodHistoryEvents=periodHistoryResult.data||[], periodPressItems=periodPressResult.data||[], dailyContentItems=dailyContentResult.data||[], specialDayItems=specialDayResult.data||[];
+    renderPeriodArchive(periodHistoryEvents,periodPressItems,dateValue);
     activeManagedDailyDate=dateValue;activeManagedDailyItems=dailyContentItems;applyManagedDailyContent(dailyContentItems,dateValue);
     // Köşeler yalnızca önceden hazırlanmış veritabanı kayıtlarından gösterilir; boş güne varsayılan içerik yazılmaz.
     renderSpecialCountdown(specialDayItems,dateValue);
