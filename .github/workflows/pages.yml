@@ -27,6 +27,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate HTML, local files and JavaScript before deployment
+        run: python3 .github/scripts/validate_site.py
+
       - name: Refresh sitemap from published events
         id: sitemap
         continue-on-error: true
