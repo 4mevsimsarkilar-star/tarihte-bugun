@@ -912,28 +912,3 @@ body{position:relative;background:#756b58}
   background:#e8dcc2;color:#70402f;font:700 11px/1.2 "Source Serif 4",serif;letter-spacing:.25px;
 }
 @media(max-width:520px){.columns .section-head .record-count{font-size:10px;padding:4px 7px}}
-
-
-/* Geriye dönük tarih ve gazete arşivi */
-.period-archive-section{margin:26px 0 34px;padding:24px 22px;border:1px solid #b8a783;background:linear-gradient(180deg,rgba(248,241,224,.97),rgba(238,226,200,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 4px 14px rgba(75,55,32,.08)}
-.period-archive-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #b8a783}
-.period-archive-heading h2{margin:3px 0 5px;color:#493b2b;font:700 clamp(24px,3vw,34px) "Source Serif 4",Georgia,serif}
-.period-archive-heading p:not(.culture-kicker){margin:0;color:#685944;font-size:13px;line-height:1.55}
-.period-archive-count,.period-archive-panel-head span{color:#7a4a34;font:600 11px "Source Serif 4",serif;white-space:nowrap}
-.period-archive-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:18px;align-items:start}
-.period-archive-panel{min-width:0;padding:14px 15px;border:1px solid rgba(151,128,87,.55);background:rgba(255,252,242,.54)}
-.period-archive-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding-bottom:9px;border-bottom:1px dotted #b8a783}
-.period-archive-panel-head h3{margin:0;color:#59432f;font:700 19px "Source Serif 4",Georgia,serif}
-.period-events-list{display:grid;gap:0;max-height:640px;overflow:auto;margin:0;padding:0;list-style:none}
-.period-event-item{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:11px 2px;border-bottom:1px dotted rgba(151,128,87,.55)}
-.period-event-year{color:#854b34;font:700 15px "Source Serif 4",Georgia,serif;font-variant-numeric:tabular-nums}
-.period-event-copy p{margin:0;color:#3f382e;font-size:13px;line-height:1.55}
-.period-event-source{display:inline-block;margin-top:5px;color:#854b34;font-size:11px;text-decoration:none;border-bottom:1px dotted currentColor}
-.period-press-grid{display:grid;grid-template-columns:1fr;gap:8px;max-height:640px;overflow:auto}
-.period-press-card{padding:11px 12px;border:1px solid rgba(151,128,87,.45);background:rgba(255,252,242,.75)}
-.period-press-copy h4{margin:0 0 4px;color:#493b2b;font:700 16px "Source Serif 4",Georgia,serif}
-.period-press-copy p{margin:0 0 6px;color:#76654e;font-size:11px}
-.period-press-copy a{color:#854b34;font-size:11px;text-decoration:none;border-bottom:1px dotted currentColor}
-.period-archive-empty{padding:12px 4px;color:#766b59;font-size:12px;line-height:1.55;list-style:none}
-.period-archive-source{margin:13px 0 0;color:#84765f;font-size:10px;text-align:right}
-@media(max-width:760px){.period-archive-section{padding:17px 13px;margin:20px 0}.period-archive-heading{display:block}.period-archive-count{display:block;margin-top:8px}.period-archive-grid{grid-template-columns:1fr;gap:12px}.period-archive-panel{padding:11px}.period-events-list,.period-press-grid{max-height:420px}.period-event-item{grid-template-columns:48px minmax(0,1fr)}.period-event-copy p{font-size:12px}}
