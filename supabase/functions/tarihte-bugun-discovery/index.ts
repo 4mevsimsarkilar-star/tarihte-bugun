@@ -1433,69 +1433,96 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-async function searchTdvEncyclopedia(text: string, eventYear: number) {
+    async function searchTdvEncyclopedia(text: string, eventYear: number, alternateTitle = "") {
       if (tdvQueries >= 20) return [];
-      const terms = [...new Set(archiveSearchTerms(text).map(archiveNormalize)
-        .filter(term => term.length >= 4))].slice(0, 6);
-      if (terms.length < 2) return [];
       tdvQueries++;
-      // TDV araması Google HTML'e bağlıydı; Edge Runtime'da Google 503 verdiği için
-      // yalnızca Bing web sonuçlarıyla TDV alan adına daraltılmış arama yap.
-      const candidates = await searchOfficialInstitutionIndex(
-        "provider_pool",
-        ["islamansiklopedisi.org.tr"],
-        "TDV İslâm Ansiklopedisi — akademik başvuru kaynağı",
-        text,
-        eventYear,
-        ["bing"]
-      );
-      const verified: any[] = [];
+      const rawTexts = [...new Set([alternateTitle, text].map(v => String(v || "").replace(/\s+/g, " ").trim()).filter(Boolean))];
+      const allSearchText = rawTexts.join(" ").slice(0, 1800);
+      const terms = [...new Set(rawTexts.flatMap(v => archiveSearchTerms(v)).map(archiveNormalize).filter(t => t.length >= 4))].slice(0, 8);
       const yearPattern = new RegExp("(^|\\D)" + eventYear + "($|\\D)");
-      for (const candidate of candidates.slice(0, 5)) {
-        let url: URL;
-        try {
-          url = new URL(String(candidate.url || ""));
-          if (url.protocol !== "https:" || canonicalHost(url.hostname) !== "islamansiklopedisi.org.tr") continue;
-        } catch { continue; }
-        try {
-          const response = await fetch(url.toString(), {
-            headers: { accept: "text/html,application/xhtml+xml", "user-agent": "Mozilla/5.0 (compatible; TarihteBugunResearch/2.0)" },
-            signal: AbortSignal.timeout(6500),
-          });
-          if (!response.ok) continue;
-          const html = (await response.text()).slice(0, 1500000);
-          const pageText = html
-            .replace(/<(script|style|noscript|svg)[^>]*>[\s\S]*?<\/\1>/gi, " ")
-            .replace(/<[^>]+>/g, " ")
-            .replace(/&nbsp;|&#160;/gi, " ")
-            .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-            .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-            .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
-            .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)))
-            .replace(/\s+/g, " ").trim();
-          const normalized = archiveNormalize(pageText);
-          const matchedTerms = terms.filter(term => normalized.split(" ").includes(term));
-          if (!yearPattern.test(pageText) || matchedTerms.length < 2) continue;
-          const finalUrl = response.url && response.url.startsWith("https://") ? response.url : url.toString();
-          const finalHost = canonicalHost(new URL(finalUrl).hostname);
-          if (finalHost !== "islamansiklopedisi.org.tr") continue;
-          verified.push({
-            ...candidate,
-            institution: "TDV İslâm Ansiklopedisi — akademik başvuru kaynağı",
-            url: finalUrl,
-            notes: [
-              String(candidate.notes || ""),
-              "TDV'nin doğrudan madde sayfası açıldı ve madde metni incelendi.",
-              "TDV madde metninde olay yılı olarak " + eventYear + " ifadesi bulundu.",
-              "TDV madde gövdesinde ayırt edici terimler bulundu: " + matchedTerms.join(", ") + ".",
-              "Akademik başvuru kaynağıdır; tarihî olayın bağlamı ayrıca değerlendirilir."
-            ].filter(Boolean).join("\n")
-          });
-          if (verified.length >= 2) break;
-        } catch (_) { continue; }
+      const slugify = (v: string) => v.replace(/[’']/g, "").toLocaleLowerCase("tr-TR")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i")
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 90).replace(/-+$/g, "");
+      const baseTerm = (v: string) => v.replace(/(?:nin|nın|nun|nün|in|ın|un|ün)$/i, "");
+      const slugs = new Set<string>();
+      const addSlug = (v: string) => { const s=slugify(v); if(s.length>=3) slugs.add(s); };
+      for (const phrase of rawTexts) {
+        const clean=phrase.replace(/^\s*\d{1,4}\s*(?:yılında|yilinda|tarihinde)?\s*[:\-–—]?\s*/iu,"")
+          .replace(/\b\d{1,4}\b/g," ").replace(/\b(?:yılında|yilinda|tarihinde|tarihli|yıl|yili|olayında|olayinda)\b/giu," ")
+          .replace(/\s+/g," ").trim();
+        addSlug(clean);
       }
-      tdvArticles += verified.length;
-      return verified;
+      const baseTerms=terms.map(baseTerm).filter(t=>t.length>=4);
+      if(baseTerms.length) addSlug(baseTerms.slice(0,3).join(" "));
+      for(const term of baseTerms.filter(t=>t.length>=5).slice(0,2)) addSlug(term);
+
+      const decode = (v:string) => String(v||"").replace(/<[^>]*>/g," ")
+        .replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"')
+        .replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
+        .replace(/&#(\d+);/g,(_m,n)=>String.fromCodePoint(Number(n)))
+        .replace(/&#x([0-9a-f]+);/gi,(_m,n)=>String.fromCodePoint(parseInt(n,16)))
+        .replace(/\s+/g," ").trim();
+
+      const verifyPage = async (candidateUrl:string, note="") => {
+        try {
+          const response=await fetch(candidateUrl,{
+            headers:{accept:"text/html,application/xhtml+xml","user-agent":"Mozilla/5.0 (compatible; TarihteBugunResearch/3.0; TDV article lookup)"},
+            signal:AbortSignal.timeout(5000)
+          });
+          if(!response.ok) return null;
+          const finalUrl=response.url||candidateUrl;
+          const parsed=new URL(finalUrl);
+          if(parsed.protocol!=="https:"||canonicalHost(parsed.hostname)!=="islamansiklopedisi.org.tr"||parsed.pathname==="/") return null;
+          const html=(await response.text()).slice(0,1500000);
+          const h1=/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1]||"";
+          const og=/<meta\b[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1]||"";
+          const titleTag=/<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]||"";
+          const title=decode(h1||og||titleTag);
+          const pageText=decode(html.replace(/<(script|style|noscript|svg)[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<[^>]+>/g," "));
+          if(!title||!/müellif\s*:|yayımcı\s*:|yayımlayıcı\s*:|baskı tarihi\s*:/i.test(pageText)) return null;
+          if(!/tdv\s+islam\s+ansiklopedisi/i.test(archiveNormalize(pageText))||!yearPattern.test(pageText)) return null;
+          const titleTokens=new Set(archiveNormalize(title).split(" ").filter(Boolean));
+          const titleMatches=terms.filter(t=>titleTokens.has(t));
+          const bodyMatches=terms.filter(t=>archiveNormalize(pageText).split(" ").includes(t));
+          if(titleMatches.length<1&&bodyMatches.length<2) return null;
+          const canonical=/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']/i.exec(html)?.[1]||"";
+          let sourceUrl=finalUrl;
+          try { if(canonical){const u=new URL(canonical,finalUrl);if(u.protocol==="https:"&&canonicalHost(u.hostname)==="islamansiklopedisi.org.tr")sourceUrl=u.toString();} } catch {}
+          return {
+            institution:"TDV İslâm Ansiklopedisi — akademik başvuru kaynağı",
+            title:title.slice(0,240),
+            url:sourceUrl,
+            notes:[note,"TDV'nin kendi alan adındaki doğrudan ansiklopedi maddesi açıldı.","Madde başlığı: "+title+".","Madde metninde ilgili tarih/yıl doğrulandı: "+eventYear+".","Eşleşen konu terimleri: "+[...new Set([...titleMatches,...bodyMatches])].join(", ")+".","Bu bağlantı haber değil; tarihî bağlam ve biyografik bilgi için başvuru kaynağıdır."].filter(Boolean).join("\n")
+          };
+        } catch { return null; }
+      };
+
+      const directResults:any[]=[];
+      for(const slug of [...slugs].slice(0,4)){
+        const verified=await verifyPage("https://islamansiklopedisi.org.tr/"+encodeURIComponent(slug),"TDV madde başlığı doğrudan URL ile kontrol edildi.");
+        if(verified&&!directResults.some(v=>v.url===verified.url)) directResults.push(verified);
+        if(directResults.length>=2) break;
+      }
+      if(directResults.length>=1&&terms.length<2){tdvArticles+=directResults.length;return directResults.slice(0,2);}
+
+      let indexed:any[]=[];
+      if(terms.length>=2){
+        indexed=await searchOfficialInstitutionIndex(
+          "provider_pool",["islamansiklopedisi.org.tr"],
+          "TDV İslâm Ansiklopedisi — akademik başvuru kaynağı",
+          allSearchText,eventYear,["bing","duckduckgo"]
+        );
+      }
+      const results=[...directResults];
+      for(const item of indexed.slice(0,5)){
+        let u:URL;
+        try{u=new URL(String(item.url||""));if(u.protocol!=="https:"||canonicalHost(u.hostname)!=="islamansiklopedisi.org.tr")continue;}catch{continue;}
+        const verified=await verifyPage(u.toString(),String(item.notes||""));
+        if(verified&&!results.some(v=>v.url===verified.url))results.push(verified);
+        if(results.length>=2)break;
+      }
+      tdvArticles+=results.length;
+      return results.slice(0,2);
     }
 
     async function searchGdeltNews(text: string, eventYear: number) {
@@ -2314,7 +2341,7 @@ const base = "https://api.wikimedia.org/feed/v1/wikipedia";
         if (Array.isArray(item._discoverySources)) sourceRecords.push(...item._discoverySources);
         const pageTitle = Array.isArray(item.pages) ? String(item.pages[0]?.title || "").replaceAll("_", " ").trim() : "";
         const tdvRelevant = isTurkishHistoryText(text) || /islam|islâm|muslim|müslüman|osmanli|ottoman|selcuk|selçuk|halife|halifelik|vakif|vakıf|medrese|cami|tekke|tarikat|sultan|padişah|padi\u015fah/i.test(text);
-        if (tdvRelevant && tdvQueries < 20) sourceRecords.push(...await searchTdvEncyclopedia(pageTitle || text, eventYear));
+        if (tdvRelevant && tdvQueries < 20) sourceRecords.push(...await searchTdvEncyclopedia(text, eventYear, pageTitle));
         sourceRecords.push(...(providerSearchResults[itemIndex] || []));
         if (batchOffset === 0 && locQueries < 1) sourceRecords.push(...await searchLibraryOfCongress(pageTitle || text, eventYear));
         if (batchOffset === 0 && added < 2) {
