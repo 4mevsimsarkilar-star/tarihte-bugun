@@ -678,7 +678,7 @@ async function loadPublishedDate(dateValue){
       const publicationDate=String(item.publication_date|| (urlDate&&urlDate[1]) || "");
       const yearMatch=publicationDate.match(/^(\d{4})-/);
       const year=yearMatch?Number(yearMatch[1]):null;
-      let dateLabel="2 "+new Intl.DateTimeFormat("tr-TR",{month:"long"}).format(new Date("2000-"+dateValue.slice(5)+"T12:00:00"));
+      let dateLabel=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long"}).format(new Date("2000-"+dateValue.slice(5)+"T12:00:00"));
       if(/^\d{4}-\d{2}-\d{2}$/.test(publicationDate)){
         const d=new Date(publicationDate+"T12:00:00");
         if(!Number.isNaN(d.getTime()))dateLabel=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(d);
