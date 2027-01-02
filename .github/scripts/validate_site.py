@@ -72,10 +72,8 @@ if "period-archive" in seen or "period-archive-section" in index:
 
 for marker, label, source in (
     ('from("period_history_events")', "period history database query", script),
-    ('from("period_press_items")', "historical newspaper database query", script),
     ("const periodArchiveNews=", "historical records mapped into news cards", script),
-    ("events.push(...periodArchiveNews,...periodPressNews)", "historical events and newspaper pages merged into live news feeds", script),
-    ("period_press_record", "historical newspaper cards in the live feed", script),
+    ("events.push(...periodArchiveNews)", "past-year events merged into live news feeds", script),
     ("ev.period_archive_record", "historical archive badge in existing news card", script),
     ('className="news-viewport"', "existing live news feed renderer", script),
 ):
@@ -111,4 +109,4 @@ print("PRE-DEPLOY CHECK PASSED")
 print(f" - {len(parser.ids)} HTML ids checked; no duplicates")
 print(f" - {len(parser.local_refs)} local asset/link references checked")
 print(f" - {len(js_files)} JavaScript files passed syntax checks")
-print(" - historical events and newspaper scans merge into live news feeds; no standalone archive box")
+print(" - past-year historical events merge into live news feeds; no standalone archive box or fake newspaper stories")
